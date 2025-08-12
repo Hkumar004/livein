@@ -1,0 +1,219 @@
+<?xml version="1.0" encoding="utf-8"?>
+<navigation
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/nav_graph"
+    app:startDestination="@id/loginFragment">
+
+    <!-- Fragment Destinations -->
+    <fragment
+        android:id="@+id/loginFragment"
+        android:name="com.livein.tenant.onboarding.ui.fragments.LoginFragment"
+        android:label="Login" />
+
+    <fragment
+        android:id="@+id/registerFragment"
+        android:name="com.livein.tenant.onboarding.ui.fragments.RegisterFragment"
+        android:label="Register" />
+
+    <fragment
+        android:id="@+id/accountSetupFragment"
+        android:name="com.livein.tenant.account.ui.fragments.AccountSetupFragment"
+        android:label="Account Setup" />
+
+    <fragment
+        android:id="@+id/accountUpdateFragment"
+        android:name="com.livein.tenant.account.ui.fragments.AccountUpdateFragment"
+        android:label="Account Update" />
+
+    <fragment
+        android:id="@+id/accountApprovalFragment"
+        android:name="com.livein.tenant.account.ui.fragments.AccountApprovalFragment"
+        android:label="Account Approval" />
+
+    <fragment
+        android:id="@+id/homeFragment"
+        android:name="com.livein.tenant.home.ui.fragments.HomeTabFragment"
+        android:label="Home" />
+
+    <fragment
+        android:id="@+id/communityFragment"
+        android:name="com.livein.tenant.community.ui.fragments.CommunityTabFragment"
+        android:label="Community" />
+
+    <fragment
+        android:id="@+id/bookingsFragment"
+        android:name="com.livein.tenant.bookings.ui.fragments.BookingsFragment"
+        android:label="Bookings" />
+
+    <fragment
+        android:id="@+id/pollsFragment"
+        android:name="com.livein.tenant.polls.ui.fragments.PollsTabFragment"
+        android:label="Polls" />
+
+    <fragment
+        android:id="@+id/billsFragment"
+        android:name="com.livein.tenant.services.ui.fragments.ServicesTabFragment"
+        android:label="Bills" />
+
+    <fragment
+        android:id="@+id/eventDetailsFragment"
+        android:name="com.livein.tenant.community.ui.fragments.EventDetailsFragment"
+        android:label="Event Details" />
+
+    <fragment
+        android:id="@+id/settingsFragment"
+        android:name="com.livein.tenant.SettingsFragment"
+        android:label="Settings" />
+
+    <fragment
+        android:id="@+id/payBillsFragment"
+        android:name="com.livein.tenant.services.ui.fragments.PayBillsFragment"
+        android:label="Pay Bills" />
+
+    <fragment
+        android:id="@+id/notificationsFragment"
+        android:name="com.livein.tenant.NotificationsFragment"
+        android:label="Notifications" />
+
+    <fragment
+        android:id="@+id/visitorsFragment"
+        android:name="com.livein.tenant.VisitorsFragment"
+        android:label="Visitors" />
+
+    <fragment
+        android:id="@+id/bookedFacilitiesFragment"
+        android:name="com.livein.tenant.bookings.ui.fragments.BookedFacilitiesFragment"
+        android:label="Booked Facilities" />
+
+    <fragment
+        android:id="@+id/attendingEventsFragment"
+        android:name="com.livein.tenant.community.ui.fragments.AttendingEventsFragment"
+        android:label="Attending Events" />
+
+    <fragment
+        android:id="@+id/postDetailsFragment"
+        android:name="com.livein.tenant.home.ui.fragments.PostDetailsFragment"
+        android:label="Post Details" />
+
+    <fragment
+        android:id="@+id/searchResultFragment"
+        android:name="com.livein.tenant.SearchResultFragment"
+        android:label="Search Results" />
+
+    <fragment
+        android:id="@+id/helpDeskFragment"
+        android:name="com.livein.tenant.community.ui.fragments.HelpDeskFragment"
+        android:label="Help Desk" />
+
+    <fragment
+        android:id="@+id/dailyHelpFragment"
+        android:name="com.livein.tenant.community.ui.fragments.DailyHelpFragment"
+        android:label="Daily Help" />
+
+    <fragment
+        android:id="@+id/vehiclesParkedFragment"
+        android:name="com.livein.tenant.community.ui.fragments.VehiclesParkedFragment"
+        android:label="Vehicles Parked" />
+
+    <fragment
+        android:id="@+id/societyResidentsFragment"
+        android:name="com.livein.tenant.community.ui.fragments.SocietyResidentsFragment"
+        android:label="Society Residents" />
+
+    <fragment
+        android:id="@+id/localDirectoryFragment"
+        android:name="com.livein.tenant.community.ui.fragments.LocalDirectoryFragment"
+        android:label="Local Directory" />
+
+    <fragment
+        android:id="@+id/emergencyNumbersFragment"
+        android:name="com.livein.tenant.community.ui.fragments.EmergencyNumbersFragment"
+        android:label="Emergency Numbers" />
+
+    <fragment
+        android:id="@+id/newPostFragment"
+        android:name="com.livein.tenant.home.ui.fragments.NewPostFragment"
+        android:label="New Post" />
+
+    <!-- Global Actions for Every Destination -->
+    <action
+        android:id="@+id/action_global_loginFragment"
+        app:destination="@id/loginFragment" />
+    <action
+        android:id="@+id/action_global_registerFragment"
+        app:destination="@id/registerFragment" />
+    <action
+        android:id="@+id/action_global_accountSetupFragment"
+        app:destination="@id/accountSetupFragment" />
+    <action
+        android:id="@+id/action_global_accountUpdateFragment"
+        app:destination="@id/accountUpdateFragment" />
+    <action
+        android:id="@+id/action_global_accountApprovalFragment"
+        app:destination="@id/accountApprovalFragment" />
+    <action
+        android:id="@+id/action_global_homeFragment"
+        app:destination="@id/homeFragment" />
+    <action
+        android:id="@+id/action_global_communityFragment"
+        app:destination="@id/communityFragment" />
+    <action
+        android:id="@+id/action_global_bookingsFragment"
+        app:destination="@id/bookingsFragment" />
+    <action
+        android:id="@+id/action_global_pollsFragment"
+        app:destination="@id/pollsFragment" />
+    <action
+        android:id="@+id/action_global_billsFragment"
+        app:destination="@id/billsFragment" />
+    <action
+        android:id="@+id/action_global_eventDetailsFragment"
+        app:destination="@id/eventDetailsFragment" />
+    <action
+        android:id="@+id/action_global_settingsFragment"
+        app:destination="@id/settingsFragment" />
+    <action
+        android:id="@+id/action_global_payBillsFragment"
+        app:destination="@id/payBillsFragment" />
+    <action
+        android:id="@+id/action_global_notificationsFragment"
+        app:destination="@id/notificationsFragment" />
+    <action
+        android:id="@+id/action_global_visitorsFragment"
+        app:destination="@id/visitorsFragment" />
+    <action
+        android:id="@+id/action_global_bookedFacilitiesFragment"
+        app:destination="@id/bookedFacilitiesFragment" />
+    <action
+        android:id="@+id/action_global_attendingEventsFragment"
+        app:destination="@id/attendingEventsFragment" />
+    <action
+        android:id="@+id/action_global_postDetailsFragment"
+        app:destination="@id/postDetailsFragment" />
+    <action
+        android:id="@+id/action_global_searchResultFragment"
+        app:destination="@id/searchResultFragment" />
+    <action
+        android:id="@+id/action_global_helpDeskFragment"
+        app:destination="@id/helpDeskFragment" />
+    <action
+        android:id="@+id/action_global_dailyHelpFragment"
+        app:destination="@id/dailyHelpFragment" />
+    <action
+        android:id="@+id/action_global_vehiclesParkedFragment"
+        app:destination="@id/vehiclesParkedFragment" />
+    <action
+        android:id="@+id/action_global_societyResidentsFragment"
+        app:destination="@id/societyResidentsFragment" />
+    <action
+        android:id="@+id/action_global_localDirectoryFragment"
+        app:destination="@id/localDirectoryFragment" />
+    <action
+        android:id="@+id/action_global_emergencyNumbersFragment"
+        app:destination="@id/emergencyNumbersFragment" />
+    <action
+        android:id="@+id/action_global_newPostFragment"
+        app:destination="@id/newPostFragment" />
+
+</navigation>

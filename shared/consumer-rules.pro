@@ -1,0 +1,1 @@
+-keep class com.livein.tenant.shared.components.PieSlice

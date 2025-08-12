@@ -1,0 +1,4 @@
+-keepattributes *Annotation*
+-keepattributes Signature
+-keep class **.R
+-dontwarn java.lang.invoke.StringConcatFactory

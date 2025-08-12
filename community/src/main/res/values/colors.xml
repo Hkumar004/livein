@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="black">#FF000000</color>
+    <color name="white">#FFFFFFFF</color>
+    <color name="main_theme_color">#00ADC8</color>
+    <color name="main_status_color">#FFFEF7FF</color>
+    <color name="color_chip_events">#FF622D</color>
+
+
+    <color name="chip_background">#FCE8E3</color>
+    <color name="chip_text">#FF622D</color>
+    <color name="chip_stroke">#BDBDBD</color>
+    <color name="chip_icon">#FF622D</color>
+
+    <color name="event_primary_background_color">#FFFFFF</color>
+    <color name="event_secondary_background_color">#F8F8F8</color>
+
+    <color name="event_primary_action_color">#FF622D</color>
+    <color name="event_secondary_action_color">#FCE8E3</color>
+</resources>

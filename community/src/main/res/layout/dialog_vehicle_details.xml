@@ -1,0 +1,38 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:padding="16dp">
+
+    <TextView
+        android:id="@+id/text_driverName"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Driver Name: Rahul Sharma"
+        android:textColor="@color/black"
+        android:textSize="16sp" />
+
+    <TextView
+        android:id="@+id/text_driverContact"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Driver Contact: 9392009882"
+        android:textColor="@color/black"
+        android:textSize="16sp" />
+
+    <TextView
+        android:id="@+id/text_entryDate"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Entry Date: 23-02-2025"
+        android:textColor="@color/black"
+        android:textSize="16sp" />
+
+    <TextView
+        android:id="@+id/text_vehicleType"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Vehicle Type: Car"
+        android:textColor="@color/black"
+        android:textSize="16sp" />
+</LinearLayout>

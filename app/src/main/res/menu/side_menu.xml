@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+
+    <item
+        android:id="@+id/item_menu_settings"
+        android:title="Settings"
+        android:icon="@drawable/ic_settings">
+    </item>
+
+
+
+    <item
+        android:id="@+id/item_menu_visitor"
+        android:title="Visitors"
+        android:icon="@drawable/ic_profile">
+    </item>
+
+
+
+    <item
+        android:id="@+id/item_menu_events"
+        android:title="Attending Events"
+        android:icon="@drawable/ic_events_outline">
+    </item>
+
+
+
+    <item
+        android:id="@+id/item_menu_facilities"
+        android:title="Booked Facilities"
+        android:icon="@drawable/ic_bookings_outline">
+    </item>
+
+
+
+    <item
+        android:id="@+id/menu_logout"
+        android:title="Logout"
+        android:icon="@drawable/ic_logout">
+    </item>
+
+
+</menu>
