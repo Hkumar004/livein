@@ -11,6 +11,8 @@ sealed class Destination {
     object AccountApprovalFragment : Destination()
     object HomeFragment : Destination()
     object CommunityFragment : Destination()
+    object LocalShopsFragment : Destination()
+    object CityShopsFragment : Destination()
     object BookingsFragment : Destination()
     object PollsFragment : Destination()
     object BillsFragment : Destination()
@@ -30,6 +32,16 @@ sealed class Destination {
     object EmergencyNumbersFragment : Destination()
     object NewPostFragment : Destination()
     object PostDetailsFragment : Destination()
+    data class CreateShopFragment(val shopType: String = "society_shop") : Destination()
+    object MyShopOwner : Destination()
+    data class ShopOrders(val shopId: String) : Destination()
+    object CustomerOrders : Destination()
+    object Cart : Destination()
+    object EditShop : Destination()
+    data class AddEditProduct(val shopId: String, val productId: String? = null) : Destination()
+    object ExploreShops : Destination()
+    data class ProductList(val shopId: String) : Destination()
+    data class ProductDetails(val shopId: String, val productId: String) : Destination()
 }
 
 interface AppNavigator {

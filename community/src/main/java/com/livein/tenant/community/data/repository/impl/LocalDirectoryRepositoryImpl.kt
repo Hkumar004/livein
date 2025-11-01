@@ -31,7 +31,7 @@ class LocalDirectoryRepositoryImpl : LocalDirectoryRepository {
             }
             override fun onCancelled(error: DatabaseError) {
                 trySend(Resource.Error(error.message, error.toException()))
-                close(error.toException())
+                close()
             }
         }
         ref.addValueEventListener(listener)

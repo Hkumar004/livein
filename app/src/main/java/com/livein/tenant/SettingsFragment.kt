@@ -11,6 +11,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.Toast
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.database.FirebaseDatabase
 import com.livein.tenant.databinding.FragmentSettingsBinding
 import com.livein.tenant.core.navigation.AppNavigator
 import com.livein.tenant.core.navigation.Destination
@@ -66,6 +67,10 @@ class SettingsFragment : Fragment() {
                 }
                 startActivity(intent)
             }
+
+            cardSettingsMyOrders.setOnClickListener {
+                navigator?.navigateTo(Destination.CustomerOrders)
+            }
             cardSettings4.setOnClickListener {
                 val packageName = requireActivity().packageName // Get your app's package name
                 val playStoreLink = "https://play.google.com/store/apps/details?id=$packageName"
@@ -87,17 +92,6 @@ class SettingsFragment : Fragment() {
                 startActivity(intent)
             }
 
-            cardSettings7.setOnClickListener {
-                val intent = Intent(Intent.ACTION_SENDTO).apply {
-                    data = Uri.parse("mailto:slotinsolutions@gmail.com?subject=${Uri.encode("Livein Tenant App Feedback")}")
-                }
-                if (intent.resolveActivity(requireActivity().packageManager) != null) {
-                    startActivity(intent)
-                } else {
-                    Toast.makeText(requireContext(), "No email app found", Toast.LENGTH_SHORT).show()
-                }
-
-            }
             cardSettings8.setOnClickListener {
                 FirebaseAuth.getInstance().signOut()
                 navigator?.navigateTo(Destination.LoginFragment)

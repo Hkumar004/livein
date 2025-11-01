@@ -27,11 +27,14 @@ android {
         versionName = "1.5"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        
+        // Enable multi-dex support
+        multiDexEnabled = true
     }
 
     buildTypes {
         release {
-            isMinifyEnabled = true  // Set to true to enable minification
+            isMinifyEnabled = false  // Temporarily disabled to test
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
@@ -60,6 +63,7 @@ dependencies {
     implementation(project(":firebase"))
     implementation(project(":core"))
     implementation(project(":shared"))
+    implementation(project(":shops"))
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.appcompat)
@@ -76,4 +80,7 @@ dependencies {
     implementation(libs.androidx.navigation.ui.ktx)
     implementation(libs.glide)
     implementation(libs.whynotimagecarousel)
+    
+    // MultiDex support for handling large apps
+    implementation("androidx.multidex:multidex:2.0.1")
 }

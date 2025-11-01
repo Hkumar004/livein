@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:ns1="http://schemas.android.com/tools">
+    <color name="black">#FF000000</color>
+    <color name="error_color">#FF5252</color>
+    <color name="grey">#808080</color>
+    <color name="main_status_color">#FFFEF7FF</color>
+    <color name="main_theme_color">#00ADC8</color>
+    <color name="primary_action_color">#FF622D</color>
+    <color name="primary_background_color">#FFFFFF</color>
+    <color name="primary_color">#00ADC8</color>
+    <color name="secondary_action_color">#FCE8E3</color>
+    <color name="secondary_background_color">#F8F8F8</color>
+    <color name="secondary_text_color">#80000000</color>
+    <color name="white">#FFFFFFFF</color>
+    <style name="Base.Theme.Livein" parent="Theme.Material3.Light.NoActionBar">
+        <item name="android:statusBarColor">@color/white</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:forceDarkAllowed" ns1:targetApi="q">false</item>
+        <item name="android:windowBackground">@color/primary_background_color</item>
+    </style>
+</resources>

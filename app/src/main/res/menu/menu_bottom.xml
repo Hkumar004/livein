@@ -11,12 +11,12 @@
         android:id="@+id/communityFragment"
         android:icon="@drawable/ic_selector_community" />
     <item
-        android:title="Bookings"
-        android:id="@+id/bookingsFragment"
+        android:title="Local Shops"
+        android:id="@+id/localShopsFragment"
         android:icon="@drawable/ic_selector_bookings" />
     <item
-        android:title="Polls"
-        android:id="@+id/pollsFragment"
+        android:title="City Shops"
+        android:id="@+id/cityShopsFragment"
         android:icon="@drawable/ic_selector_polls" />
 
     <item

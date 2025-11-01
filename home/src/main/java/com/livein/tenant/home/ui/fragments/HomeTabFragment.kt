@@ -45,9 +45,9 @@ import com.livein.tenant.home.data.model.Post
 import com.livein.tenant.home.databinding.FragmentHomeBinding
 import com.livein.tenant.home.databinding.ItemRvAnnouncementBinding
 import com.livein.tenant.home.ui.adapters.TabAdapter
-import com.livein.tenant.home.ui.viewmodels.CollectionsViewModel
 import com.livein.tenant.home.ui.viewmodels.ExpensesViewModel
 import com.livein.tenant.home.ui.viewmodels.HomeTabViewModel
+import com.livein.tenant.home.ui.viewmodels.CollectionsViewModel
 import com.livein.tenant.shared.adapters.GenericAdapter
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
@@ -77,6 +77,7 @@ class HomeTabFragment : Fragment() {
     private lateinit var fab1: FloatingActionButton
     private lateinit var fab2: FloatingActionButton
     private lateinit var fab3: FloatingActionButton
+    private lateinit var fab5: FloatingActionButton
 
     private var isAnnouncementsLoaded: Boolean = false
     private var isBillsLoaded: Boolean = false
@@ -142,6 +143,9 @@ class HomeTabFragment : Fragment() {
         }
         binding.floatingActionButton3.setOnClickListener {
             navigator?.navigateTo(Destination.VisitorsFragment)
+        }
+        binding.floatingActionButton5.setOnClickListener {
+            navigator?.navigateTo(Destination.MyShopOwner)
         }
 
 
@@ -351,10 +355,12 @@ class HomeTabFragment : Fragment() {
         fab1 = view.findViewById(R.id.floatingActionButton1)
         fab2 = view.findViewById(R.id.floatingActionButton2)
         fab3 = view.findViewById(R.id.floatingActionButton3)
+        fab5 = view.findViewById(R.id.floatingActionButton5)
 
         fab1.visibility = View.INVISIBLE
         fab2.visibility = View.INVISIBLE
         fab3.visibility = View.INVISIBLE
+        fab5.visibility = View.INVISIBLE
 
         mainFab.setOnClickListener {
             if (isFabOpen) closeFabMenu() else openFabMenu()
@@ -369,6 +375,7 @@ class HomeTabFragment : Fragment() {
         fab1.visibility = View.VISIBLE
         fab2.visibility = View.VISIBLE
         fab3.visibility = View.VISIBLE
+        fab5.visibility = View.VISIBLE
 
         binding.cardApproveVisitor.visibility = View.VISIBLE
         binding.cardNewPost.visibility = View.VISIBLE
@@ -379,6 +386,8 @@ class HomeTabFragment : Fragment() {
         fab2.animate().translationY(-resources.getDimension(R.dimen.fab2_translation))
             .setDuration(200).start()
         fab3.animate().translationY(-resources.getDimension(R.dimen.fab3_translation))
+            .setDuration(200).start()
+        fab5.animate().translationY(-resources.getDimension(R.dimen.fab5_translation))
             .setDuration(200).start()
         binding.cardApproveVisitor.animate()
             .translationY(-resources.getDimension(R.dimen.fab3_translation)).setDuration(200)
@@ -403,6 +412,8 @@ class HomeTabFragment : Fragment() {
             .withEndAction { fab2.visibility = View.INVISIBLE }.start()
         fab3.animate().translationY(0f).setDuration(200)
             .withEndAction { fab3.visibility = View.INVISIBLE }.start()
+        fab5.animate().translationY(0f).setDuration(200)
+            .withEndAction { fab5.visibility = View.INVISIBLE }.start()
         binding.cardApproveVisitor.animate().translationY(0f).setDuration(200)
             .withEndAction { binding.cardApproveVisitor.visibility = View.INVISIBLE }.start()
         binding.cardNewPost.animate().translationY(0f).setDuration(200)
@@ -574,6 +585,7 @@ class HomeTabFragment : Fragment() {
         isFinancialsLoaded = true
         checkLoadState()
     }
+
 
     private fun checkLoadState() {
 

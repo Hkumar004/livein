@@ -27,8 +27,8 @@ class EventRepositoryImpl : EventRepository {
                 trySend(Resource.Success(list))
             }
             override fun onCancelled(error: DatabaseError) {
-                close(error.toException())
                 trySend(Resource.Error(error.message, error.toException()))
+                close()
             }
         }
         ref.addValueEventListener(listener)
@@ -50,7 +50,7 @@ class EventRepositoryImpl : EventRepository {
             }
             override fun onCancelled(error: DatabaseError) {
                 trySend(Resource.Error(error.message, error.toException()))
-                close(error.toException())
+                close()
             }
         }
         ref.addValueEventListener(listener)

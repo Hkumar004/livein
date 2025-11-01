@@ -190,6 +190,11 @@ class ServicesTabFragment : Fragment() {
         binding.cardServiceCleaning.setOnClickListener { showServiceDialog("Cleaning") }
         binding.cardServiceOther.setOnClickListener { showServiceDialog("Other") }
 
+        // Community Services card listeners.
+        binding.cardExploreShops.setOnClickListener {
+            navigator?.navigateTo(com.livein.tenant.core.navigation.Destination.ExploreShops)
+        }
+
         binding.floatingActionButton1.setOnClickListener {
             val intent = Intent(Intent.ACTION_SENDTO).apply {
                 data = Uri.parse("mailto:slotinsolutions@gmail.com?subject=${Uri.encode("Livein Tenant Complaint: UserID - $userId")}")

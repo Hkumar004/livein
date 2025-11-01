@@ -65,7 +65,12 @@
 -dontwarn com.livein.tenant.onboarding.ui.fragments.LoginFragment
 -dontwarn com.livein.tenant.onboarding.ui.fragments.RegisterFragment
 
+# Keep Application class and MainActivity
+-keep class com.livein.tenant.App { *; }
 -keep class com.livein.tenant.MainActivity { *; }
+
+# Keep all classes in the main package
+-keep class com.livein.tenant.** { *; }
 -keepclassmembers class * {
     public static ** newInstance(...);
 }
@@ -94,6 +99,36 @@
 -dontwarn com.livein.tenant.onboarding.ui.fragments.RegisterFragment$Companion
 -dontwarn com.livein.tenant.polls.ui.fragments.PollsFragment$Companion
 -dontwarn com.livein.tenant.polls.ui.fragments.PollsFragment
+-dontwarn com.livein.tenant.shops.ui.fragments.ExploreShopsFragment$Companion
+-keep class com.livein.tenant.shops.ui.fragments.ExploreShopsFragment { *; }
+-keep class com.livein.tenant.shops.ui.fragments.ExploreShopsFragment$Companion { *; }
+
+# Keep all databinding classes to prevent multi-dex issues
+-keep class com.livein.tenant.**.databinding.** { *; }
+-keep class com.livein.tenant.shops.databinding.** { *; }
+-dontwarn com.livein.tenant.shops.databinding.**
+
+# CRITICAL: Keep specific binding classes in primary dex to prevent NoClassDefFoundError
+-keep class com.livein.tenant.shops.databinding.FragmentExploreShopsBinding { *; }
+-keepclassmembers class com.livein.tenant.shops.databinding.FragmentExploreShopsBinding { *; }
+
+# Keep all fragments, especially navigation fragments, to prevent multi-dex issues
+-keep class com.livein.tenant.onboarding.ui.fragments.** { *; }
+-keep class com.livein.tenant.account.ui.fragments.** { *; }
+-keep class com.livein.tenant.home.ui.fragments.** { *; }
+-keep class com.livein.tenant.community.ui.fragments.** { *; }
+-keep class com.livein.tenant.bookings.ui.fragments.** { *; }
+-keep class com.livein.tenant.polls.ui.fragments.** { *; }
+-keep class com.livein.tenant.services.ui.fragments.** { *; }
+-keep class com.livein.tenant.shops.ui.fragments.** { *; }
+-keep class com.livein.tenant.events.ui.fragments.** { *; }
+
+# CRITICAL: Keep fragment classes that are navigation start destinations or commonly used
+-keep class com.livein.tenant.shops.ui.fragments.ExploreShopsFragment { *; }
+-keep class com.livein.tenant.onboarding.ui.fragments.LoginFragment { *; }
+-keep class com.livein.tenant.onboarding.ui.fragments.RegisterFragment { *; }
+-keep class com.livein.tenant.LocalShopsFragment { *; }
+-keep class com.livein.tenant.CityShopsFragment { *; }
 
 -keep class com.livein.tenant.core.navigation.AppNavigator { *; }
 -keep class com.livein.tenant.core.navigation.Destination { *; }

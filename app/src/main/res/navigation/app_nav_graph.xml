@@ -2,6 +2,7 @@
 <navigation
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/nav_graph"
     app:startDestination="@id/loginFragment">
 
@@ -42,6 +43,21 @@
         android:label="Community" />
 
     <fragment
+        android:id="@+id/localShopsFragment"
+        android:name="com.livein.tenant.LocalShopsFragment"
+        android:label="Local Shops" />
+
+    <fragment
+        android:id="@+id/cityShopsFragment"
+        android:name="com.livein.tenant.CityShopsFragment"
+        android:label="City Shops" />
+
+    <fragment
+        android:id="@+id/billsFragment"
+        android:name="com.livein.tenant.services.ui.fragments.ServicesTabFragment"
+        android:label="Bills" />
+
+    <fragment
         android:id="@+id/bookingsFragment"
         android:name="com.livein.tenant.bookings.ui.fragments.BookingsFragment"
         android:label="Bookings" />
@@ -50,11 +66,6 @@
         android:id="@+id/pollsFragment"
         android:name="com.livein.tenant.polls.ui.fragments.PollsTabFragment"
         android:label="Polls" />
-
-    <fragment
-        android:id="@+id/billsFragment"
-        android:name="com.livein.tenant.services.ui.fragments.ServicesTabFragment"
-        android:label="Bills" />
 
     <fragment
         android:id="@+id/eventDetailsFragment"
@@ -136,6 +147,75 @@
         android:name="com.livein.tenant.home.ui.fragments.NewPostFragment"
         android:label="New Post" />
 
+    <fragment
+        android:id="@+id/createShopFragment"
+        android:name="com.livein.tenant.shops.ui.fragments.CreateShopFragment"
+        android:label="Create Shop" />
+
+    <fragment
+        android:id="@+id/shopDetailsOwnerFragment"
+        android:name="com.livein.tenant.shops.ui.fragments.ShopDetailsOwnerFragment"
+        android:label="My Shop" />
+
+    <fragment
+        android:id="@+id/shopOrdersFragment"
+        android:name="com.livein.tenant.shops.ui.fragments.ShopOrdersFragment"
+        android:label="Shop Orders">
+        <argument
+            android:name="shopId"
+            app:argType="string" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/customerOrdersFragment"
+        android:name="com.livein.tenant.shops.ui.fragments.CustomerOrdersFragment"
+        android:label="My Orders" />
+
+    <fragment
+        android:id="@+id/cartFragment"
+        android:name="com.livein.tenant.shops.ui.fragments.CartFragment"
+        android:label="Shopping Cart" />
+
+    <fragment
+        android:id="@+id/addEditProductFragment"
+            android:name="com.livein.tenant.shops.ui.fragments.AddEditProductFragment"
+            android:label="Add/Edit Product">
+            <argument
+                android:name="shopId"
+                app:argType="string" />
+            <argument
+                android:name="productId"
+                app:argType="string"
+                app:nullable="true"
+                android:defaultValue="@null" />
+        </fragment>
+
+        <fragment
+            android:id="@+id/exploreShopsFragment"
+            android:name="com.livein.tenant.shops.ui.fragments.ExploreShopsFragment"
+            android:label="Explore Shops" />
+
+        <fragment
+            android:id="@+id/productListFragment"
+            android:name="com.livein.tenant.shops.ui.fragments.ProductListFragment"
+            android:label="Products">
+            <argument
+                android:name="shopId"
+                app:argType="string" />
+        </fragment>
+
+        <fragment
+            android:id="@+id/productDetailsFragment"
+            android:name="com.livein.tenant.shops.ui.fragments.ProductDetailsFragment"
+            android:label="Product Details">
+            <argument
+                android:name="shopId"
+                app:argType="string" />
+            <argument
+                android:name="productId"
+                app:argType="string" />
+        </fragment>
+
     <!-- Global Actions for Every Destination -->
     <action
         android:id="@+id/action_global_loginFragment"
@@ -159,14 +239,20 @@
         android:id="@+id/action_global_communityFragment"
         app:destination="@id/communityFragment" />
     <action
+        android:id="@+id/action_global_localShopsFragment"
+        app:destination="@id/localShopsFragment" />
+    <action
+        android:id="@+id/action_global_cityShopsFragment"
+        app:destination="@id/cityShopsFragment" />
+    <action
+        android:id="@+id/action_global_billsFragment"
+        app:destination="@id/billsFragment" />
+    <action
         android:id="@+id/action_global_bookingsFragment"
         app:destination="@id/bookingsFragment" />
     <action
         android:id="@+id/action_global_pollsFragment"
         app:destination="@id/pollsFragment" />
-    <action
-        android:id="@+id/action_global_billsFragment"
-        app:destination="@id/billsFragment" />
     <action
         android:id="@+id/action_global_eventDetailsFragment"
         app:destination="@id/eventDetailsFragment" />
@@ -215,5 +301,38 @@
     <action
         android:id="@+id/action_global_newPostFragment"
         app:destination="@id/newPostFragment" />
+    <action
+        android:id="@+id/action_global_createShopFragment"
+        app:destination="@id/createShopFragment" />
+    <action
+        android:id="@+id/action_global_shopDetailsOwnerFragment"
+        app:destination="@id/shopDetailsOwnerFragment" />
+    <fragment
+        android:id="@+id/editShopFragment"
+        android:name="com.livein.tenant.shops.ui.fragments.EditShopFragment"
+        android:label="Edit Shop"
+        tools:layout="@layout/fragment_edit_shop" />
+
+    <action
+        android:id="@+id/action_global_shopOrdersFragment"
+        app:destination="@id/shopOrdersFragment" />
+    <action
+        android:id="@+id/action_global_customerOrdersFragment"
+        app:destination="@id/customerOrdersFragment" />
+    <action
+        android:id="@+id/action_global_cartFragment"
+        app:destination="@id/cartFragment" />
+    <action
+        android:id="@+id/action_global_addEditProductFragment"
+        app:destination="@id/addEditProductFragment" />
+    <action
+        android:id="@+id/action_global_exploreShopsFragment"
+        app:destination="@id/exploreShopsFragment" />
+    <action
+        android:id="@+id/action_global_productListFragment"
+        app:destination="@id/productListFragment" />
+    <action
+        android:id="@+id/action_global_productDetailsFragment"
+        app:destination="@id/productDetailsFragment" />
 
 </navigation>

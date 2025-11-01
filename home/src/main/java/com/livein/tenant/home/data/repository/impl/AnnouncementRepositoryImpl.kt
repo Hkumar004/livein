@@ -26,8 +26,8 @@ class AnnouncementRepositoryImpl : AnnouncementsRepository {
                 trySend(Resource.Success(list))
             }
             override fun onCancelled(error: DatabaseError) {
-                close(error.toException())
                 trySend(Resource.Error(error.message, error.toException()))
+                close()
             }
         }
         ref.addValueEventListener(listener)

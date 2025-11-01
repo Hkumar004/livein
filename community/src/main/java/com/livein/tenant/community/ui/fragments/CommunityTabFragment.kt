@@ -173,6 +173,10 @@ class CommunityTabFragment : Fragment() {
         binding.cardView66.setOnClickListener { navigator?.navigateTo(Destination.SocietyResidentsFragment) }
         binding.cardView77.setOnClickListener { navigator?.navigateTo(Destination.LocalDirectoryFragment) }
         binding.cardView88.setOnClickListener { navigator?.navigateTo(Destination.EmergencyNumbersFragment) }
+        
+        // Quick Access buttons
+        binding.cardBookings.setOnClickListener { navigator?.navigateTo(Destination.BookingsFragment) }
+        binding.cardPolls.setOnClickListener { navigator?.navigateTo(Destination.PollsFragment) }
     }
 
     private fun setupMeetingsRecyclerView(meetings: List<Meeting>) {

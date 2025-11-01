@@ -1,0 +1,13 @@
+[debug] [2025-11-01T11:15:19.013Z] ----------------------------------------------------------------------
+[debug] [2025-11-01T11:15:19.017Z] Command:       /usr/local/Cellar/node/24.6.0/bin/node /usr/local/bin/firebase login --reauth
+[debug] [2025-11-01T11:15:19.018Z] CLI Version:   14.14.0
+[debug] [2025-11-01T11:15:19.018Z] Platform:      darwin
+[debug] [2025-11-01T11:15:19.018Z] Node Version:  v24.6.0
+[debug] [2025-11-01T11:15:19.018Z] Time:          Sat Nov 01 2025 16:45:19 GMT+0530 (India Standard Time)
+[debug] [2025-11-01T11:15:19.018Z] ----------------------------------------------------------------------
+[debug] 
+[info] 
+[info] Visit this URL on this device to log in:
+[info] https://accounts.google.com/o/oauth2/auth?client_id=563584335869-fgrhgmd47bqnekij5i8b5pr03ho849e6.apps.googleusercontent.com&scope=email%20openid%20https%3A%2F%2Fwww.googleapis.com%2Fauth%2Fcloudplatformprojects.readonly%20https%3A%2F%2Fwww.googleapis.com%2Fauth%2Ffirebase%20https%3A%2F%2Fwww.googleapis.com%2Fauth%2Fcloud-platform&response_type=code&state=1036136647&redirect_uri=http%3A%2F%2Flocalhost%3A9005&login_hint=nextservesolutions%40gmail.com
+[info] 
+[info] Waiting for authentication...

@@ -17,6 +17,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.cardview.widget.CardView
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.view.GravityCompat
+import androidx.core.os.bundleOf
 import androidx.drawerlayout.widget.DrawerLayout
 import androidx.navigation.NavController
 import androidx.navigation.NavOptions
@@ -59,8 +60,8 @@ class MainActivity : AppCompatActivity(), AppNavigator {
             val showToolAndNavBar = destination.id in listOf(
                 R.id.homeFragment,
                 R.id.communityFragment,
-                R.id.bookingsFragment,
-                R.id.pollsFragment,
+                R.id.localShopsFragment,
+                R.id.cityShopsFragment,
                 R.id.billsFragment
 
             )
@@ -245,9 +246,11 @@ class MainActivity : AppCompatActivity(), AppNavigator {
             Destination.AccountApprovalFragment -> navController.navigate(R.id.action_global_accountApprovalFragment, null, navOptionsClearBackStack)
             Destination.HomeFragment -> navController.navigate(R.id.action_global_homeFragment, null, navOptionsClearBackStack)
             Destination.CommunityFragment -> navController.navigate(R.id.action_global_communityFragment, null, navOptions)
+            Destination.LocalShopsFragment -> navController.navigate(R.id.action_global_localShopsFragment, null, navOptions)
+            Destination.CityShopsFragment -> navController.navigate(R.id.action_global_cityShopsFragment, null, navOptions)
             Destination.BillsFragment -> navController.navigate(R.id.action_global_billsFragment, null, navOptions)
-            Destination.BookingsFragment -> navController.navigate(R.id.action_global_bookingsFragment, null, navOptions)
-            Destination.PollsFragment -> navController.navigate(R.id.action_global_pollsFragment, null, navOptions)
+            Destination.BookingsFragment -> navController.navigate(R.id.action_global_bookingsFragment, null, navOptionsSlide)
+            Destination.PollsFragment -> navController.navigate(R.id.action_global_pollsFragment, null, navOptionsSlide)
             Destination.EventDetailsFragment -> navController.navigate(R.id.action_global_eventDetailsFragment, null, navOptionsSlide)
             Destination.SettingsFragment -> navController.navigate(R.id.action_global_settingsFragment, null, navOptionsSlide)
             Destination.PayBillsFragment -> navController.navigate(R.id.action_global_payBillsFragment, null, navOptionsSlide)
@@ -264,6 +267,37 @@ class MainActivity : AppCompatActivity(), AppNavigator {
             Destination.SocietyResidentsFragment -> navController.navigate(R.id.action_global_societyResidentsFragment, null, navOptionsSlide)
             Destination.VehiclesParkedFragment -> navController.navigate(R.id.action_global_vehiclesParkedFragment, null, navOptionsSlide)
             Destination.NewPostFragment -> navController.navigate(R.id.action_global_newPostFragment, null, navOptionsSlide)
+            is Destination.CreateShopFragment -> {
+                val bundle = bundleOf("shopType" to destination.shopType)
+                navController.navigate(R.id.action_global_createShopFragment, bundle, navOptionsSlide)
+            }
+            Destination.MyShopOwner -> navController.navigate(R.id.action_global_shopDetailsOwnerFragment, null, navOptionsSlide)
+            is Destination.ShopOrders -> {
+                val bundle = bundleOf("shopId" to destination.shopId)
+                navController.navigate(R.id.action_global_shopOrdersFragment, bundle, navOptionsSlide)
+            }
+            Destination.CustomerOrders -> navController.navigate(R.id.action_global_customerOrdersFragment, null, navOptionsSlide)
+            Destination.Cart -> navController.navigate(R.id.action_global_cartFragment, null, navOptionsSlide)
+            Destination.EditShop -> navController.navigate(R.id.editShopFragment, null, navOptionsSlide)
+            is Destination.AddEditProduct -> {
+                val bundle = bundleOf(
+                    "shopId" to destination.shopId,
+                    "productId" to destination.productId
+                )
+                navController.navigate(R.id.action_global_addEditProductFragment, bundle, navOptionsSlide)
+            }
+            Destination.ExploreShops -> navController.navigate(R.id.action_global_exploreShopsFragment, null, navOptionsSlide)
+            is Destination.ProductList -> {
+                val bundle = bundleOf("shopId" to destination.shopId)
+                navController.navigate(R.id.action_global_productListFragment, bundle, navOptionsSlide)
+            }
+            is Destination.ProductDetails -> {
+                val bundle = bundleOf(
+                    "shopId" to destination.shopId,
+                    "productId" to destination.productId
+                )
+                navController.navigate(R.id.action_global_productDetailsFragment, bundle, navOptionsSlide)
+            }
         }
     }
 
