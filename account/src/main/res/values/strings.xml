@@ -5,6 +5,8 @@
     <string-array name="you_are_options">
         <item>Owner</item>
         <item>Tenant</item>
+        <item>Admin</item>
+        <item>Shop Owner</item>
     </string-array>
 
 </resources>

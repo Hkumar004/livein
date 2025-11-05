@@ -24,14 +24,14 @@ class CreateShopViewModel : ViewModel() {
     
     private var isInitialState = true
 
-    fun createShop(name: String, location: String, phoneNumber: String, shopType: String, societyId: String, imageUri: Uri?) {
+    fun createShop(name: String, location: String, phoneNumber: String, shopType: String, societyId: String, category: String, imageUri: Uri?) {
         // Mark that we're no longer in initial state
         isInitialState = false
         // Reset to Loading first
         _createShopResult.value = Resource.Loading
         
         // Validate input fields
-        if (name.isBlank() || location.isBlank() || phoneNumber.isBlank()) {
+        if (name.isBlank() || location.isBlank() || phoneNumber.isBlank() || category.isBlank()) {
             _createShopResult.value = Resource.Error("Please fill in all fields")
             return
         }
@@ -49,7 +49,7 @@ class CreateShopViewModel : ViewModel() {
 
         viewModelScope.launch {
             try {
-                Log.d("CreateShopViewModel", "Starting shop creation with type: $shopType, societyId: $societyId")
+                Log.d("CreateShopViewModel", "Starting shop creation with type: $shopType, societyId: $societyId, category: $category")
                 _createShopResult.value = Resource.Loading
                 
                 val shop = Shop(
@@ -57,7 +57,8 @@ class CreateShopViewModel : ViewModel() {
                     location = location.trim(),
                     phoneNumber = phoneNumber.trim(),
                     shopType = shopType,
-                    societyId = societyId
+                    societyId = societyId,
+                    category = category.trim()
                 )
                 
                 Log.d("CreateShopViewModel", "Shop data: $shop")

@@ -4,17 +4,20 @@ package com.livein.tenant.shops.databinding;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.FrameLayout;
 import android.widget.ImageButton;
+import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.cardview.widget.CardView;
 import androidx.constraintlayout.widget.ConstraintLayout;
+import androidx.core.widget.NestedScrollView;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.viewbinding.ViewBinding;
 import androidx.viewbinding.ViewBindings;
 import com.google.android.material.button.MaterialButton;
+import com.google.android.material.card.MaterialCardView;
 import com.livein.tenant.shops.R;
 import java.lang.NullPointerException;
 import java.lang.Override;
@@ -25,10 +28,19 @@ public final class FragmentExploreShopsBinding implements ViewBinding {
   private final ConstraintLayout rootView;
 
   @NonNull
-  public final CardView cardViewTopbarExploreShops;
+  public final LinearLayout bottomButtonsContainer;
 
   @NonNull
-  public final TextView cartButton;
+  public final MaterialCardView cardViewTopbarExploreShops;
+
+  @NonNull
+  public final TextView cartBadge;
+
+  @NonNull
+  public final MaterialButton cartButton;
+
+  @NonNull
+  public final FrameLayout cartButtonContainer;
 
   @NonNull
   public final MaterialButton createShopButton;
@@ -40,7 +52,7 @@ public final class FragmentExploreShopsBinding implements ViewBinding {
   public final ImageButton imgBack;
 
   @NonNull
-  public final TextView myOrdersButton;
+  public final MaterialButton myOrdersButton;
 
   @NonNull
   public final MaterialButton myShopButton;
@@ -49,26 +61,36 @@ public final class FragmentExploreShopsBinding implements ViewBinding {
   public final ProgressBar progressBar;
 
   @NonNull
+  public final NestedScrollView scrollView;
+
+  @NonNull
   public final RecyclerView shopsRecyclerView;
 
   @NonNull
   public final TextView textPageTitleExploreShops;
 
   private FragmentExploreShopsBinding(@NonNull ConstraintLayout rootView,
-      @NonNull CardView cardViewTopbarExploreShops, @NonNull TextView cartButton,
+      @NonNull LinearLayout bottomButtonsContainer,
+      @NonNull MaterialCardView cardViewTopbarExploreShops, @NonNull TextView cartBadge,
+      @NonNull MaterialButton cartButton, @NonNull FrameLayout cartButtonContainer,
       @NonNull MaterialButton createShopButton, @NonNull TextView emptyShopsMessage,
-      @NonNull ImageButton imgBack, @NonNull TextView myOrdersButton,
+      @NonNull ImageButton imgBack, @NonNull MaterialButton myOrdersButton,
       @NonNull MaterialButton myShopButton, @NonNull ProgressBar progressBar,
-      @NonNull RecyclerView shopsRecyclerView, @NonNull TextView textPageTitleExploreShops) {
+      @NonNull NestedScrollView scrollView, @NonNull RecyclerView shopsRecyclerView,
+      @NonNull TextView textPageTitleExploreShops) {
     this.rootView = rootView;
+    this.bottomButtonsContainer = bottomButtonsContainer;
     this.cardViewTopbarExploreShops = cardViewTopbarExploreShops;
+    this.cartBadge = cartBadge;
     this.cartButton = cartButton;
+    this.cartButtonContainer = cartButtonContainer;
     this.createShopButton = createShopButton;
     this.emptyShopsMessage = emptyShopsMessage;
     this.imgBack = imgBack;
     this.myOrdersButton = myOrdersButton;
     this.myShopButton = myShopButton;
     this.progressBar = progressBar;
+    this.scrollView = scrollView;
     this.shopsRecyclerView = shopsRecyclerView;
     this.textPageTitleExploreShops = textPageTitleExploreShops;
   }
@@ -100,15 +122,33 @@ public final class FragmentExploreShopsBinding implements ViewBinding {
     // This is done to optimize the compiled bytecode for size and performance.
     int id;
     missingId: {
+      id = R.id.bottomButtonsContainer;
+      LinearLayout bottomButtonsContainer = ViewBindings.findChildViewById(rootView, id);
+      if (bottomButtonsContainer == null) {
+        break missingId;
+      }
+
       id = R.id.cardView_topbar_explore_shops;
-      CardView cardViewTopbarExploreShops = ViewBindings.findChildViewById(rootView, id);
+      MaterialCardView cardViewTopbarExploreShops = ViewBindings.findChildViewById(rootView, id);
       if (cardViewTopbarExploreShops == null) {
         break missingId;
       }
 
+      id = R.id.cartBadge;
+      TextView cartBadge = ViewBindings.findChildViewById(rootView, id);
+      if (cartBadge == null) {
+        break missingId;
+      }
+
       id = R.id.cartButton;
-      TextView cartButton = ViewBindings.findChildViewById(rootView, id);
+      MaterialButton cartButton = ViewBindings.findChildViewById(rootView, id);
       if (cartButton == null) {
+        break missingId;
+      }
+
+      id = R.id.cartButtonContainer;
+      FrameLayout cartButtonContainer = ViewBindings.findChildViewById(rootView, id);
+      if (cartButtonContainer == null) {
         break missingId;
       }
 
@@ -131,7 +171,7 @@ public final class FragmentExploreShopsBinding implements ViewBinding {
       }
 
       id = R.id.myOrdersButton;
-      TextView myOrdersButton = ViewBindings.findChildViewById(rootView, id);
+      MaterialButton myOrdersButton = ViewBindings.findChildViewById(rootView, id);
       if (myOrdersButton == null) {
         break missingId;
       }
@@ -148,6 +188,12 @@ public final class FragmentExploreShopsBinding implements ViewBinding {
         break missingId;
       }
 
+      id = R.id.scrollView;
+      NestedScrollView scrollView = ViewBindings.findChildViewById(rootView, id);
+      if (scrollView == null) {
+        break missingId;
+      }
+
       id = R.id.shopsRecyclerView;
       RecyclerView shopsRecyclerView = ViewBindings.findChildViewById(rootView, id);
       if (shopsRecyclerView == null) {
@@ -160,9 +206,10 @@ public final class FragmentExploreShopsBinding implements ViewBinding {
         break missingId;
       }
 
-      return new FragmentExploreShopsBinding((ConstraintLayout) rootView,
-          cardViewTopbarExploreShops, cartButton, createShopButton, emptyShopsMessage, imgBack,
-          myOrdersButton, myShopButton, progressBar, shopsRecyclerView, textPageTitleExploreShops);
+      return new FragmentExploreShopsBinding((ConstraintLayout) rootView, bottomButtonsContainer,
+          cardViewTopbarExploreShops, cartBadge, cartButton, cartButtonContainer, createShopButton,
+          emptyShopsMessage, imgBack, myOrdersButton, myShopButton, progressBar, scrollView,
+          shopsRecyclerView, textPageTitleExploreShops);
     }
     String missingId = rootView.getResources().getResourceName(id);
     throw new NullPointerException("Missing required view with ID: ".concat(missingId));

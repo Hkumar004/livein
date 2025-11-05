@@ -25,6 +25,9 @@ public final class FragmentCartBinding implements ViewBinding {
   private final ConstraintLayout rootView;
 
   @NonNull
+  public final MaterialCardView appBarCard;
+
+  @NonNull
   public final RecyclerView cartRecyclerView;
 
   @NonNull
@@ -52,12 +55,13 @@ public final class FragmentCartBinding implements ViewBinding {
   public final TextView totalPriceTextView;
 
   private FragmentCartBinding(@NonNull ConstraintLayout rootView,
-      @NonNull RecyclerView cartRecyclerView, @NonNull MaterialButton checkoutButton,
-      @NonNull TextView emptyCartMessage, @NonNull ImageButton imgBack,
-      @NonNull ProgressBar progressBar, @NonNull TextView title,
+      @NonNull MaterialCardView appBarCard, @NonNull RecyclerView cartRecyclerView,
+      @NonNull MaterialButton checkoutButton, @NonNull TextView emptyCartMessage,
+      @NonNull ImageButton imgBack, @NonNull ProgressBar progressBar, @NonNull TextView title,
       @NonNull MaterialCardView totalCardView, @NonNull TextView totalLabel,
       @NonNull TextView totalPriceTextView) {
     this.rootView = rootView;
+    this.appBarCard = appBarCard;
     this.cartRecyclerView = cartRecyclerView;
     this.checkoutButton = checkoutButton;
     this.emptyCartMessage = emptyCartMessage;
@@ -96,6 +100,12 @@ public final class FragmentCartBinding implements ViewBinding {
     // This is done to optimize the compiled bytecode for size and performance.
     int id;
     missingId: {
+      id = R.id.appBarCard;
+      MaterialCardView appBarCard = ViewBindings.findChildViewById(rootView, id);
+      if (appBarCard == null) {
+        break missingId;
+      }
+
       id = R.id.cartRecyclerView;
       RecyclerView cartRecyclerView = ViewBindings.findChildViewById(rootView, id);
       if (cartRecyclerView == null) {
@@ -150,8 +160,8 @@ public final class FragmentCartBinding implements ViewBinding {
         break missingId;
       }
 
-      return new FragmentCartBinding((ConstraintLayout) rootView, cartRecyclerView, checkoutButton,
-          emptyCartMessage, imgBack, progressBar, title, totalCardView, totalLabel,
+      return new FragmentCartBinding((ConstraintLayout) rootView, appBarCard, cartRecyclerView,
+          checkoutButton, emptyCartMessage, imgBack, progressBar, title, totalCardView, totalLabel,
           totalPriceTextView);
     }
     String missingId = rootView.getResources().getResourceName(id);

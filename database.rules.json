@@ -1,25 +1,39 @@
 {
   "rules": {
     // Existing rules for users, events, community, etc. would go here
-    // This file contains only the new rules for the shops feature
+    // Updated to support Shop Owner role and approvals
+
+    "users": {
+      "$uid": {
+        ".read": "auth != null && auth.uid == $uid",
+        ".write": "auth != null && auth.uid == $uid",
+        "status": {
+          ".write": "(newData.val() == 'Approved' && newData.parent().child('role').val() == 'tenant') || newData.val() == 'pending'"
+        },
+        "role": {
+          ".write": "newData.val() != 'admin'"
+        }
+      }
+    },
     
     "shops": {
       // Any authenticated user can read the list of approved shops
       ".read": "auth != null",
+      ".indexOn": ["category_society_status", "category_status"],
       "$shopId": {
-        // A user can CREATE a new shop if they are the owner and status is "pending" or "approved"
-        // A user can UPDATE their shop if they are the owner
-        ".write": "auth != null && 
-                   ( (!data.exists() && newData.child('ownerUserId').val() == auth.uid && 
-                     (newData.child('status').val() == 'pending' || newData.child('status').val() == 'approved') ) || 
-                     (data.exists() && data.child('ownerUserId').val() == auth.uid) )",
+        // Only an APPROVED shop_owner can create/update their shop
+        ".write": "auth != null &&
+                    root.child('users').child(auth.uid).child('role').val() == 'shop_owner' &&
+                    root.child('users').child(auth.uid).child('status').val() == 'Approved' &&
+                    (( !data.exists() && newData.child('ownerUserId').val() == auth.uid && newData.child('status').val() == 'pending') ||
+                     ( data.exists() && data.child('ownerUserId').val() == auth.uid))",
         
         "status": {
           // The 'status' field is special.
           // An owner can set it to 'pending' on create, but ONLY an admin can change it to 'approved' or 'rejected'.
           // Admin is defined as a user with status "Approved" and role "admin"
-          ".write": "(newData.val() == 'pending' && (!data.exists() || data.val() == 'pending')) || 
-                     (root.child('users').child(auth.uid).child('status').val() == 'Approved' && 
+          ".write": "(newData.val() == 'pending' && (!data.exists() || data.val() == 'pending')) ||
+                     (root.child('users').child(auth.uid).child('status').val() == 'Approved' &&
                       root.child('users').child(auth.uid).child('role').val() == 'admin')" 
         }
       }

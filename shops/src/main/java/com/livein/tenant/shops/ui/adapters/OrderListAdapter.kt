@@ -5,11 +5,13 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.DiffUtil
+import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import com.livein.tenant.shops.R
 import com.livein.tenant.shops.data.model.Order
 import com.livein.tenant.shops.databinding.ItemOrderBinding
+import com.livein.tenant.shops.ui.adapters.OrderProductAdapter
 import java.text.SimpleDateFormat
 import java.util.*
 
@@ -35,7 +37,29 @@ class OrderListAdapter(
             binding.apply {
                 orderIdTextView.text = "Order #${order.orderId.takeLast(6)}"
                 orderTotalTextView.text = "₹ ${String.format("%.2f", order.totalPrice)}"
-                orderItemsTextView.text = formatOrderItems(order.items)
+                
+                // Setup product list recycler view - Vertical list of product cards
+                if (order.items.isNotEmpty()) {
+                    productsRecyclerView.visibility = View.VISIBLE
+                    
+                    // Create or reuse adapter for vertical product list
+                    val productAdapter = if (productsRecyclerView.adapter == null) {
+                        OrderProductAdapter().also {
+                            val layoutManager = LinearLayoutManager(
+                                root.context,
+                                LinearLayoutManager.VERTICAL,
+                                false
+                            )
+                            productsRecyclerView.layoutManager = layoutManager
+                            productsRecyclerView.adapter = it
+                        }
+                    } else {
+                        productsRecyclerView.adapter as OrderProductAdapter
+                    }
+                    productAdapter.submitList(order.items)
+                } else {
+                    productsRecyclerView.visibility = View.GONE
+                }
                 
                 // Show pre-order tag if applicable
                 if (order.isPreOrder) {
@@ -90,15 +114,22 @@ class OrderListAdapter(
                 }
                 
                 // Show/hide status update buttons for shop owner only
+                // Note: actionButtonsLayout is a LinearLayout, not directly in binding
+                // We'll control button visibility directly
                 if (isShopOwner) {
                     when (order.orderStatus.lowercase()) {
                         "placed" -> {
                             markCompletedButton.visibility = View.VISIBLE
                             cancelOrderButton.visibility = View.VISIBLE
+                            // Find parent LinearLayout and show it
+                            val parent = markCompletedButton.parent as? ViewGroup
+                            parent?.visibility = View.VISIBLE
                         }
                         else -> {
                             markCompletedButton.visibility = View.GONE
                             cancelOrderButton.visibility = View.GONE
+                            val parent = markCompletedButton.parent as? ViewGroup
+                            parent?.visibility = View.GONE
                         }
                     }
                     
@@ -112,6 +143,8 @@ class OrderListAdapter(
                 } else {
                     markCompletedButton.visibility = View.GONE
                     cancelOrderButton.visibility = View.GONE
+                    val parent = markCompletedButton.parent as? ViewGroup
+                    parent?.visibility = View.GONE
                 }
             }
         }

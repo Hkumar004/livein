@@ -13,10 +13,12 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
-class ExploreShopsViewModel(private val shopType: String? = null) : ViewModel() {
+class ExploreShopsViewModel(
+    private val filterType: String = "",
+    private val category: String = ""
+) : ViewModel() {
 
     private val repository = ShopRepositoryImpl() // Direct instantiation as per project pattern
-    private val getApprovedShopsUseCase = GetApprovedShopsUseCase(repository)
     private val auth = FirebaseAuth.getInstance()
 
     private val _shops = MutableStateFlow<Resource<List<Shop>>>(Resource.Loading)
@@ -26,22 +28,31 @@ class ExploreShopsViewModel(private val shopType: String? = null) : ViewModel() 
     val userHasShop: StateFlow<Boolean> = _userHasShop
 
     init {
-        fetchApprovedShops()
+        fetchShops()
         checkUserShop()
     }
 
-    private fun fetchApprovedShops() {
+    private fun fetchShops() {
         viewModelScope.launch {
-            if (shopType != null) {
-                // Get societyId for filtering local shops
+            if (filterType.isNotEmpty() && category.isNotEmpty()) {
+                // Use new getShops method with filterType and category
+                repository.getShops(filterType, category).collectLatest { resource ->
+                    _shops.value = resource
+                }
+            } else if (filterType.isNotEmpty() && category.isEmpty()) {
+                // Shop owner flow: Show all shops for the filterType (Local or City)
                 val societyId = SharedPrefManager.getString("societyId", "")
-                // Fetch shops filtered by type and society (if applicable)
+                val shopType = when (filterType) {
+                    "Local" -> "society_shop"
+                    "City" -> "city_shop"
+                    else -> "society_shop"
+                }
                 repository.getApprovedShopsByTypeAndSociety(shopType, societyId).collectLatest { resource ->
                     _shops.value = resource
                 }
             } else {
-                // Fetch all approved shops
-                getApprovedShopsUseCase().collectLatest { resource ->
+                // Fallback: Fetch all approved shops if no filter/category
+                repository.getApprovedShops().collectLatest { resource ->
                     _shops.value = resource
                 }
             }

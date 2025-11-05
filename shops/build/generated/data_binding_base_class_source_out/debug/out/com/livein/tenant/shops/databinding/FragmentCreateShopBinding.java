@@ -4,6 +4,7 @@ package com.livein.tenant.shops.databinding;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.AutoCompleteTextView;
 import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.ProgressBar;
@@ -25,6 +26,9 @@ import java.lang.String;
 public final class FragmentCreateShopBinding implements ViewBinding {
   @NonNull
   private final ConstraintLayout rootView;
+
+  @NonNull
+  public final AutoCompleteTextView autoCompleteCategory;
 
   @NonNull
   public final MaterialButton btnCreateShop;
@@ -63,6 +67,9 @@ public final class FragmentCreateShopBinding implements ViewBinding {
   public final TextInputLayout textInputLayoutPhoneNumber;
 
   @NonNull
+  public final TextInputLayout textInputLayoutShopCategory;
+
+  @NonNull
   public final TextInputLayout textInputLayoutShopLocation;
 
   @NonNull
@@ -75,17 +82,19 @@ public final class FragmentCreateShopBinding implements ViewBinding {
   public final TextView textTitleCreateShop;
 
   private FragmentCreateShopBinding(@NonNull ConstraintLayout rootView,
-      @NonNull MaterialButton btnCreateShop, @NonNull MaterialCardView cardCancelImg,
-      @NonNull MaterialCardView cardImagePreview, @NonNull ConstraintLayout createShopRoot,
-      @NonNull TextInputEditText editTextPhoneNumber,
+      @NonNull AutoCompleteTextView autoCompleteCategory, @NonNull MaterialButton btnCreateShop,
+      @NonNull MaterialCardView cardCancelImg, @NonNull MaterialCardView cardImagePreview,
+      @NonNull ConstraintLayout createShopRoot, @NonNull TextInputEditText editTextPhoneNumber,
       @NonNull TextInputEditText editTextShopLocation, @NonNull TextInputEditText editTextShopName,
       @NonNull ImageButton imgBackCreateShop, @NonNull ImageView imgCancel,
       @NonNull ImageView imgShopPreview, @NonNull ProgressBar progressCreateShop,
       @NonNull TextInputLayout textInputLayoutPhoneNumber,
+      @NonNull TextInputLayout textInputLayoutShopCategory,
       @NonNull TextInputLayout textInputLayoutShopLocation,
       @NonNull TextInputLayout textInputLayoutShopName, @NonNull TextView textSelectImage,
       @NonNull TextView textTitleCreateShop) {
     this.rootView = rootView;
+    this.autoCompleteCategory = autoCompleteCategory;
     this.btnCreateShop = btnCreateShop;
     this.cardCancelImg = cardCancelImg;
     this.cardImagePreview = cardImagePreview;
@@ -98,6 +107,7 @@ public final class FragmentCreateShopBinding implements ViewBinding {
     this.imgShopPreview = imgShopPreview;
     this.progressCreateShop = progressCreateShop;
     this.textInputLayoutPhoneNumber = textInputLayoutPhoneNumber;
+    this.textInputLayoutShopCategory = textInputLayoutShopCategory;
     this.textInputLayoutShopLocation = textInputLayoutShopLocation;
     this.textInputLayoutShopName = textInputLayoutShopName;
     this.textSelectImage = textSelectImage;
@@ -131,6 +141,12 @@ public final class FragmentCreateShopBinding implements ViewBinding {
     // This is done to optimize the compiled bytecode for size and performance.
     int id;
     missingId: {
+      id = R.id.autoComplete_category;
+      AutoCompleteTextView autoCompleteCategory = ViewBindings.findChildViewById(rootView, id);
+      if (autoCompleteCategory == null) {
+        break missingId;
+      }
+
       id = R.id.btnCreateShop;
       MaterialButton btnCreateShop = ViewBindings.findChildViewById(rootView, id);
       if (btnCreateShop == null) {
@@ -199,6 +215,12 @@ public final class FragmentCreateShopBinding implements ViewBinding {
         break missingId;
       }
 
+      id = R.id.textInputLayout_shopCategory;
+      TextInputLayout textInputLayoutShopCategory = ViewBindings.findChildViewById(rootView, id);
+      if (textInputLayoutShopCategory == null) {
+        break missingId;
+      }
+
       id = R.id.textInputLayout_shopLocation;
       TextInputLayout textInputLayoutShopLocation = ViewBindings.findChildViewById(rootView, id);
       if (textInputLayoutShopLocation == null) {
@@ -223,11 +245,12 @@ public final class FragmentCreateShopBinding implements ViewBinding {
         break missingId;
       }
 
-      return new FragmentCreateShopBinding((ConstraintLayout) rootView, btnCreateShop,
-          cardCancelImg, cardImagePreview, createShopRoot, editTextPhoneNumber,
+      return new FragmentCreateShopBinding((ConstraintLayout) rootView, autoCompleteCategory,
+          btnCreateShop, cardCancelImg, cardImagePreview, createShopRoot, editTextPhoneNumber,
           editTextShopLocation, editTextShopName, imgBackCreateShop, imgCancel, imgShopPreview,
-          progressCreateShop, textInputLayoutPhoneNumber, textInputLayoutShopLocation,
-          textInputLayoutShopName, textSelectImage, textTitleCreateShop);
+          progressCreateShop, textInputLayoutPhoneNumber, textInputLayoutShopCategory,
+          textInputLayoutShopLocation, textInputLayoutShopName, textSelectImage,
+          textTitleCreateShop);
     }
     String missingId = rootView.getResources().getResourceName(id);
     throw new NullPointerException("Missing required view with ID: ".concat(missingId));

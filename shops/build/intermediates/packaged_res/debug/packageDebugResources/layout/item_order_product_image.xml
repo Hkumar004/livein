@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="70dp"
+    android:layout_height="70dp"
+    android:layout_marginEnd="6dp">
+
+    <ImageView
+        android:id="@+id/productImage"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:scaleType="centerCrop"
+        android:background="@drawable/rounded_corner_background"
+        android:padding="2dp"
+        android:contentDescription="Product Image"
+        tools:src="@drawable/ic_add" />
+
+    <!-- Quantity Badge -->
+    <TextView
+        android:id="@+id/quantityBadge"
+        android:layout_width="20dp"
+        android:layout_height="20dp"
+        android:layout_gravity="bottom|end"
+        android:layout_margin="3dp"
+        android:background="@drawable/circle_background_primary"
+        android:fontFamily="@font/nunito_bold"
+        android:gravity="center"
+        android:text="1"
+        android:textColor="@color/white"
+        android:textSize="10sp"
+        android:visibility="gone"
+        tools:text="2"
+        tools:visibility="visible" />
+
+</FrameLayout>

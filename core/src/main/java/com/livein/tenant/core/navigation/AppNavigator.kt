@@ -11,8 +11,10 @@ sealed class Destination {
     object AccountApprovalFragment : Destination()
     object HomeFragment : Destination()
     object CommunityFragment : Destination()
-    object LocalShopsFragment : Destination()
-    object CityShopsFragment : Destination()
+    object LocalShops : Destination() // Entry point tab - navigates to ShopCategories
+    object CityShops : Destination() // Entry point tab - navigates to ShopCategories
+    data class ShopCategories(val filterType: String) : Destination() // Category grid screen
+    data class ExploreShops(val filterType: String, val category: String) : Destination() // Filtered shop list
     object BookingsFragment : Destination()
     object PollsFragment : Destination()
     object BillsFragment : Destination()
@@ -39,7 +41,6 @@ sealed class Destination {
     object Cart : Destination()
     object EditShop : Destination()
     data class AddEditProduct(val shopId: String, val productId: String? = null) : Destination()
-    object ExploreShops : Destination()
     data class ProductList(val shopId: String) : Destination()
     data class ProductDetails(val shopId: String, val productId: String) : Destination()
 }

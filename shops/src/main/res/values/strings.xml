@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="category_icon">Category Icon</string>
+    
+    <string-array name="shop_categories">
+        <item>Restaurant</item>
+        <item>Hotel</item>
+        <item>General Store</item>
+        <item>Grocery</item>
+        <item>Pharmacy</item>
+        <item>Clothing</item>
+        <item>Electronics</item>
+        <item>Beauty Salon</item>
+        <item>Hardware</item>
+        <item>Stationery</item>
+        <item>Gift Shop</item>
+        <item>Book Store</item>
+        <item>Fitness Center</item>
+        <item>Pet Shop</item>
+        <item>Other</item>
+    </string-array>
+    
+    <string-array name="shop_types">
+        <item>Society Shop</item>
+        <item>City Shop</item>
+    </string-array>
+</resources>
+

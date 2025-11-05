@@ -30,17 +30,28 @@ class CartAdapter(
         fun bind(cartItem: CartItem) {
             binding.apply {
                 productNameTextView.text = cartItem.productName
-                productPriceTextView.text = "₹ ${String.format("%.2f", cartItem.price)}"
+                productPriceTextView.text = "₹ ${String.format("%.2f", cartItem.price)} per unit"
                 quantityTextView.text = cartItem.quantity.toString()
                 
                 val itemTotal = cartItem.price * cartItem.quantity
                 itemTotalTextView.text = "₹ ${String.format("%.2f", itemTotal)}"
 
-                // Load product image (CartItem doesn't have image URL, so use placeholder)
-                Glide.with(productImageView.context)
-                    .load(R.drawable.ic_add)
-                    .placeholder(R.drawable.ic_add)
-                    .into(productImageView)
+                // Load product image
+                if (cartItem.productImage.isNotEmpty()) {
+                    Glide.with(productImageView.context)
+                        .load(cartItem.productImage)
+                        .placeholder(R.drawable.ic_add)
+                        .error(R.drawable.ic_add)
+                        .centerCrop()
+                        .into(productImageView)
+                } else {
+                    Glide.with(productImageView.context)
+                        .load(R.drawable.ic_add)
+                        .placeholder(R.drawable.ic_add)
+                        .error(R.drawable.ic_add)
+                        .centerCrop()
+                        .into(productImageView)
+                }
 
                 // Click listeners
                 increaseQuantityButton.setOnClickListener {

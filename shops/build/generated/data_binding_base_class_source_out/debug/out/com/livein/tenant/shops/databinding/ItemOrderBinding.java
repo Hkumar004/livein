@@ -4,9 +4,11 @@ package com.livein.tenant.shops.databinding;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.recyclerview.widget.RecyclerView;
 import androidx.viewbinding.ViewBinding;
 import androidx.viewbinding.ViewBindings;
 import com.google.android.material.button.MaterialButton;
@@ -21,6 +23,12 @@ public final class ItemOrderBinding implements ViewBinding {
   private final MaterialCardView rootView;
 
   @NonNull
+  public final LinearLayout actionButtonsLayout;
+
+  @NonNull
+  public final LinearLayout bottomRow;
+
+  @NonNull
   public final MaterialButton cancelOrderButton;
 
   @NonNull
@@ -28,9 +36,6 @@ public final class ItemOrderBinding implements ViewBinding {
 
   @NonNull
   public final TextView orderIdTextView;
-
-  @NonNull
-  public final TextView orderItemsTextView;
 
   @NonNull
   public final TextView orderStatusTextView;
@@ -45,23 +50,29 @@ public final class ItemOrderBinding implements ViewBinding {
   public final TextView preOrderTag;
 
   @NonNull
+  public final RecyclerView productsRecyclerView;
+
+  @NonNull
   public final TextView shopNameTextView;
 
   private ItemOrderBinding(@NonNull MaterialCardView rootView,
+      @NonNull LinearLayout actionButtonsLayout, @NonNull LinearLayout bottomRow,
       @NonNull MaterialButton cancelOrderButton, @NonNull MaterialButton markCompletedButton,
-      @NonNull TextView orderIdTextView, @NonNull TextView orderItemsTextView,
-      @NonNull TextView orderStatusTextView, @NonNull TextView orderTimestampTextView,
-      @NonNull TextView orderTotalTextView, @NonNull TextView preOrderTag,
+      @NonNull TextView orderIdTextView, @NonNull TextView orderStatusTextView,
+      @NonNull TextView orderTimestampTextView, @NonNull TextView orderTotalTextView,
+      @NonNull TextView preOrderTag, @NonNull RecyclerView productsRecyclerView,
       @NonNull TextView shopNameTextView) {
     this.rootView = rootView;
+    this.actionButtonsLayout = actionButtonsLayout;
+    this.bottomRow = bottomRow;
     this.cancelOrderButton = cancelOrderButton;
     this.markCompletedButton = markCompletedButton;
     this.orderIdTextView = orderIdTextView;
-    this.orderItemsTextView = orderItemsTextView;
     this.orderStatusTextView = orderStatusTextView;
     this.orderTimestampTextView = orderTimestampTextView;
     this.orderTotalTextView = orderTotalTextView;
     this.preOrderTag = preOrderTag;
+    this.productsRecyclerView = productsRecyclerView;
     this.shopNameTextView = shopNameTextView;
   }
 
@@ -92,6 +103,18 @@ public final class ItemOrderBinding implements ViewBinding {
     // This is done to optimize the compiled bytecode for size and performance.
     int id;
     missingId: {
+      id = R.id.actionButtonsLayout;
+      LinearLayout actionButtonsLayout = ViewBindings.findChildViewById(rootView, id);
+      if (actionButtonsLayout == null) {
+        break missingId;
+      }
+
+      id = R.id.bottomRow;
+      LinearLayout bottomRow = ViewBindings.findChildViewById(rootView, id);
+      if (bottomRow == null) {
+        break missingId;
+      }
+
       id = R.id.cancelOrderButton;
       MaterialButton cancelOrderButton = ViewBindings.findChildViewById(rootView, id);
       if (cancelOrderButton == null) {
@@ -107,12 +130,6 @@ public final class ItemOrderBinding implements ViewBinding {
       id = R.id.orderIdTextView;
       TextView orderIdTextView = ViewBindings.findChildViewById(rootView, id);
       if (orderIdTextView == null) {
-        break missingId;
-      }
-
-      id = R.id.orderItemsTextView;
-      TextView orderItemsTextView = ViewBindings.findChildViewById(rootView, id);
-      if (orderItemsTextView == null) {
         break missingId;
       }
 
@@ -140,15 +157,22 @@ public final class ItemOrderBinding implements ViewBinding {
         break missingId;
       }
 
+      id = R.id.productsRecyclerView;
+      RecyclerView productsRecyclerView = ViewBindings.findChildViewById(rootView, id);
+      if (productsRecyclerView == null) {
+        break missingId;
+      }
+
       id = R.id.shopNameTextView;
       TextView shopNameTextView = ViewBindings.findChildViewById(rootView, id);
       if (shopNameTextView == null) {
         break missingId;
       }
 
-      return new ItemOrderBinding((MaterialCardView) rootView, cancelOrderButton,
-          markCompletedButton, orderIdTextView, orderItemsTextView, orderStatusTextView,
-          orderTimestampTextView, orderTotalTextView, preOrderTag, shopNameTextView);
+      return new ItemOrderBinding((MaterialCardView) rootView, actionButtonsLayout, bottomRow,
+          cancelOrderButton, markCompletedButton, orderIdTextView, orderStatusTextView,
+          orderTimestampTextView, orderTotalTextView, preOrderTag, productsRecyclerView,
+          shopNameTextView);
     }
     String missingId = rootView.getResources().getResourceName(id);
     throw new NullPointerException("Missing required view with ID: ".concat(missingId));

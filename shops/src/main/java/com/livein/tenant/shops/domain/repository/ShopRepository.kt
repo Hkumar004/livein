@@ -79,6 +79,13 @@ interface ShopRepository {
     fun getApprovedShopsByTypeAndSociety(shopType: String, societyId: String): Flow<Resource<List<Shop>>>
 
     /**
+     * Gets shops filtered by filterType ("Local" or "City") and category.
+     * For "Local": filters by category_society_status = "${category}_${societyId}_approved"
+     * For "City": filters by category_status = "${category}_approved"
+     */
+    fun getShops(filterType: String, category: String): Flow<Resource<List<Shop>>>
+
+    /**
      * Gets the public details for a single shop.
      */
     fun getShopDetails(shopId: String): Flow<Resource<Shop>>

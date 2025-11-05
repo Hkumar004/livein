@@ -61,17 +61,29 @@ class ShopRepositoryImpl : ShopRepository {
             
             Log.d("ShopRepositoryImpl", "Image uploaded successfully. Download URL: $downloadUrl")
 
-            // 3. Create the final Shop object
+            // 3. Get societyId and create composite keys
+            val societyId = shop.societyId
+            val status = "pending"
+            val category = shop.category
+            
+            // Create composite keys for efficient querying
+            val categorySocietyStatus = "${category}_${societyId}_${status}"
+            val categoryStatus = "${category}_${status}"
+            
+            // 4. Create the final Shop object with composite keys
             val newShop = shop.copy(
                 shopId = shopId,
                 ownerUserId = uid,
                 shopImage = downloadUrl,
-                status = "pending" // Requires admin approval
+                status = status, // Requires admin approval
+                category_society_status = categorySocietyStatus,
+                category_status = categoryStatus
             )
 
             Log.d("ShopRepositoryImpl", "Final shop object: $newShop")
+            Log.d("ShopRepositoryImpl", "Composite keys - category_society_status: $categorySocietyStatus, category_status: $categoryStatus")
 
-            // 4. Save to Realtime Database
+            // 5. Save to Realtime Database
             shopsRef.child(shopId).setValue(newShop).await()
             Log.d("ShopRepositoryImpl", "Shop saved to database successfully")
             
@@ -110,8 +122,25 @@ class ShopRepositoryImpl : ShopRepository {
                 downloadUrl = snapshot.storage.downloadUrl.await().toString()
             }
 
-            // Update shop data
-            val updatedShop = shop.copy(shopImage = downloadUrl)
+            // Update shop data and composite keys if status changed
+            val updatedShop = if (shop.status != existingShop?.status) {
+                // Status changed - update composite keys
+                val category = shop.category.ifEmpty { existingShop?.category ?: "" }
+                val societyId = shop.societyId.ifEmpty { existingShop?.societyId ?: "" }
+                val status = shop.status
+                
+                val categorySocietyStatus = "${category}_${societyId}_${status}"
+                val categoryStatus = "${category}_${status}"
+                
+                shop.copy(
+                    shopImage = downloadUrl,
+                    category_society_status = categorySocietyStatus,
+                    category_status = categoryStatus
+                )
+            } else {
+                shop.copy(shopImage = downloadUrl)
+            }
+            
             shopRef.setValue(updatedShop).await()
 
             Log.d("ShopRepository", "Shop updated successfully: ${shop.shopId}")
@@ -439,6 +468,92 @@ class ShopRepositoryImpl : ShopRepository {
         awaitClose { query.removeEventListener(listener) }
     }
 
+    override fun getShops(filterType: String, category: String): Flow<Resource<List<Shop>>> = callbackFlow {
+        trySend(Resource.Loading)
+        
+        val query = when (filterType) {
+            "Local" -> {
+                // For Local shops: query by status (approved), then filter by category, shopType, and societyId
+                val societyId = SharedPrefManager.getString("societyId", "")
+                if (societyId.isEmpty()) {
+                    // No society ID - return empty result
+                    Log.d("ShopRepositoryImpl", "getShops: No society ID for Local shops")
+                    trySend(Resource.Success(emptyList()))
+                    close()
+                    return@callbackFlow
+                }
+                Log.d("ShopRepositoryImpl", "getShops Local: category=$category, societyId=$societyId")
+                // Simple query by status - no need to check composite keys
+                shopsRef.orderByChild("status").equalTo("approved")
+            }
+            "City" -> {
+                // For City shops: query by status (approved), then filter by category and shopType
+                Log.d("ShopRepositoryImpl", "getShops City: category=$category")
+                // Simple query by status - no need to check composite keys
+                shopsRef.orderByChild("status").equalTo("approved")
+            }
+            else -> {
+                // Fallback: query all approved shops
+                Log.d("ShopRepositoryImpl", "getShops: Fallback query for all approved shops")
+                shopsRef.orderByChild("status").equalTo("approved")
+            }
+        }
+        
+        val listener = object : ValueEventListener {
+            override fun onDataChange(snapshot: DataSnapshot) {
+                val shops = mutableListOf<Shop>()
+                val totalShops = snapshot.childrenCount
+                Log.d("ShopRepositoryImpl", "getShops onDataChange: Found $totalShops shops in snapshot")
+                
+                snapshot.children.forEach { shopSnapshot ->
+                    val shopId = shopSnapshot.key ?: return@forEach
+                    val shop = shopSnapshot.getValue(Shop::class.java)
+                    shop?.let {
+                        Log.d("ShopRepositoryImpl", "getShops: Processing shop $shopId - status=${it.status}, shopType=${it.shopType}, category=${it.category}, category_status=${it.category_status}")
+                        
+                        // Only include approved shops - no need to check composite keys
+                        // If status is approved and matches category/shopType, include it
+                        if (it.status.equals("approved", ignoreCase = true)) {
+                            val shouldInclude = when (filterType) {
+                                "Local" -> {
+                                    // For Local: must be society_shop AND match category AND match societyId
+                                    val societyId = SharedPrefManager.getString("societyId", "")
+                                    it.shopType == "society_shop" && 
+                                    it.societyId == societyId &&
+                                    it.category.equals(category, ignoreCase = true)
+                                }
+                                "City" -> {
+                                    // For City: must be city_shop AND match category
+                                    it.shopType == "city_shop" && 
+                                    it.category.equals(category, ignoreCase = true)
+                                }
+                                else -> true
+                            }
+                            if (shouldInclude) {
+                                shops.add(it.copy(shopId = shopId))
+                                Log.d("ShopRepositoryImpl", "getShops: Added shop $shopId to results")
+                            } else {
+                                Log.d("ShopRepositoryImpl", "getShops: Shop $shopId excluded - shopType=${it.shopType}, category=${it.category}, expected category=$category")
+                            }
+                        } else {
+                            Log.d("ShopRepositoryImpl", "getShops: Shop $shopId excluded - status is ${it.status}, not approved")
+                        }
+                    }
+                }
+                Log.d("ShopRepositoryImpl", "getShops: Returning ${shops.size} shops")
+                trySend(Resource.Success(shops))
+            }
+
+            override fun onCancelled(error: DatabaseError) {
+                Log.e("ShopRepositoryImpl", "getShops onCancelled: ${error.message}")
+                trySend(Resource.Error(error.message, error.toException()))
+                close()
+            }
+        }
+        query.addValueEventListener(listener)
+        awaitClose { query.removeEventListener(listener) }
+    }
+
     override fun getShopDetails(shopId: String): Flow<Resource<Shop>> = callbackFlow {
         trySend(Resource.Loading)
 
@@ -675,6 +790,7 @@ class ShopRepositoryImpl : ShopRepository {
                 productId = product.productId,
                 shopId = product.shopId,
                 productName = product.productName,
+                productImage = product.productImage,
                 price = product.price,
                 quantity = quantity
             )
@@ -700,9 +816,21 @@ class ShopRepositoryImpl : ShopRepository {
         val listener = object : ValueEventListener {
             override fun onDataChange(snapshot: DataSnapshot) {
                 val cartItems = snapshot.children.mapNotNull { it.getValue(CartItem::class.java) }
-                trySend(Resource.Success(cartItems))
+                
+                // Fetch product images for cart items that don't have them
+                val updatedCartItems = cartItems.map { cartItem ->
+                    if (cartItem.productImage.isEmpty()) {
+                        // Try to fetch product image asynchronously
+                        // For now, return cart item as-is - we'll update it in placeOrderFromCart
+                        cartItem
+                    } else {
+                        cartItem
+                    }
+                }
+                
+                trySend(Resource.Success(updatedCartItems))
             }
-            
+
             override fun onCancelled(error: DatabaseError) {
                 trySend(Resource.Error(error.message, error.toException()))
                 close()
@@ -767,10 +895,34 @@ class ShopRepositoryImpl : ShopRepository {
             }
 
             // Filter cart items for the specific shop
-            val shopCartItems = cartItems.filter { it.shopId == shopId }
+            var shopCartItems = cartItems.filter { it.shopId == shopId }
 
             if (shopCartItems.isEmpty()) {
                 return Resource.Error("No items from this shop in cart")
+            }
+
+            // Fetch product images for cart items that don't have them
+            shopCartItems = shopCartItems.map { cartItem ->
+                if (cartItem.productImage.isEmpty()) {
+                    // Fetch product image from product details
+                    try {
+                        val productSnapshot = productsRef.child(shopId).child(cartItem.productId).get().await()
+                        val product = productSnapshot.getValue(Product::class.java)
+                        val updatedCartItem = cartItem.copy(productImage = product?.productImage ?: "")
+                        
+                        // Update cart item in database with product image for future use
+                        if (product?.productImage?.isNotEmpty() == true) {
+                            cartRef.child(uid).child(cartItem.productId).child("productImage").setValue(product.productImage).await()
+                        }
+                        
+                        updatedCartItem
+                    } catch (e: Exception) {
+                        // If fetching fails, use cart item as-is
+                        cartItem
+                    }
+                } else {
+                    cartItem
+                }
             }
 
             // Get user details

@@ -12,4 +12,11 @@
     <color name="primary_color">#00ADC8</color>
     <color name="error_color">#FF5252</color>
     <color name="grey">#808080</color>
+    <color name="product_list_red_bg">#E53E3E</color>
+    <color name="product_card_white">#FFFFFF</color>
+    <color name="price_badge_yellow">#FFEB3B</color>
+    <color name="add_button_green">#C8E6C9</color>
+    <color name="add_button_green_dark">#4CAF50</color>
+    <color name="strikethrough_grey">#9E9E9E</color>
+    <color name="vegetarian_green">#4CAF50</color>
 </resources>

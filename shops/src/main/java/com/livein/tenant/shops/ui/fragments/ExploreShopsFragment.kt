@@ -18,6 +18,8 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.LinearLayoutManager
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.database.FirebaseDatabase
 import com.livein.tenant.core.navigation.AppNavigator
 import com.livein.tenant.core.navigation.Destination
 import com.livein.tenant.core.utils.Resource
@@ -33,13 +35,14 @@ class ExploreShopsFragment : Fragment() {
     // Using manual view inflation instead of binding due to multi-dex issues
     private var rootView: View? = null
     
-    private var shopType: String? = null
+    private var filterType: String? = null
+    private var category: String? = null
     private var hideBackButton: Boolean = false
     private var customTitle: String? = null
     
-    // Removed companion object to avoid multi-dex class loading issues
-    // Using a private constant instead
-    private val argShopType = "shop_type"
+    // Argument keys
+    private val argFilterType = "filterType"
+    private val argCategory = "category"
     private val argHideBackButton = "hide_back_button"
     private val argCustomTitle = "custom_title"
     
@@ -47,7 +50,7 @@ class ExploreShopsFragment : Fragment() {
         object : ViewModelProvider.Factory {
             override fun <T : ViewModel> create(modelClass: Class<T>): T {
                 @Suppress("UNCHECKED_CAST")
-                return ExploreShopsViewModel(shopType) as T
+                return ExploreShopsViewModel(filterType ?: "", category ?: "") as T
             }
         }
     }
@@ -66,9 +69,22 @@ class ExploreShopsFragment : Fragment() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        shopType = arguments?.getString(argShopType)
+        filterType = arguments?.getString(argFilterType)
+        category = arguments?.getString(argCategory)
         hideBackButton = arguments?.getBoolean(argHideBackButton, false) ?: false
         customTitle = arguments?.getString(argCustomTitle)
+        
+        // Fallback: Support old shop_type argument for backward compatibility
+        if (filterType == null && category == null) {
+            val shopType = arguments?.getString("shop_type")
+            if (shopType != null) {
+                filterType = when (shopType) {
+                    "society_shop" -> "Local"
+                    "city_shop" -> "City"
+                    else -> "Local"
+                }
+            }
+        }
     }
 
     override fun onCreateView(
@@ -155,8 +171,8 @@ class ExploreShopsFragment : Fragment() {
         val pageTitle = findView<TextView>(com.livein.tenant.shops.R.id.textPageTitle_explore_shops)
         val myShopButton = findView<Button>(com.livein.tenant.shops.R.id.myShopButton)
         val createShopButton = findView<Button>(com.livein.tenant.shops.R.id.createShopButton)
-        val myOrdersButton = findView<TextView>(com.livein.tenant.shops.R.id.myOrdersButton)
-        val cartButton = findView<TextView>(com.livein.tenant.shops.R.id.cartButton)
+        val myOrdersButton = findView<com.google.android.material.button.MaterialButton>(com.livein.tenant.shops.R.id.myOrdersButton)
+        val cartButton = findView<com.google.android.material.button.MaterialButton>(com.livein.tenant.shops.R.id.cartButton)
         
         // Hide back button if requested (when embedded in another fragment)
         if (hideBackButton) {
@@ -175,16 +191,25 @@ class ExploreShopsFragment : Fragment() {
         // Hide My Shop button - users can directly click on their shop in the list
         myShopButton.visibility = View.GONE
 
+        // Gate Create Shop button: only approved shop_owner can see it
+        gateCreateShopButton(createShopButton)
+
         createShopButton.setOnClickListener {
-            navigator?.navigateTo(Destination.CreateShopFragment(shopType ?: "society_shop"))
+            // Determine shopType from filterType
+            val shopType = when (filterType) {
+                "Local" -> "society_shop"
+                "City" -> "city_shop"
+                else -> "society_shop"
+            }
+            navigator?.navigateTo(Destination.CreateShopFragment(shopType))
         }
         
-        // Update button text based on shop type
-        when (shopType) {
-            "society_shop" -> {
+        // Update button text based on filterType
+        when (filterType) {
+            "Local" -> {
                 (createShopButton as? Button)?.text = "Create Society Shop"
             }
-            "city_shop" -> {
+            "City" -> {
                 (createShopButton as? Button)?.text = "Create City Shop"
             }
             else -> {
@@ -198,6 +223,35 @@ class ExploreShopsFragment : Fragment() {
 
         cartButton.setOnClickListener {
             navigator?.navigateTo(Destination.Cart)
+        }
+    }
+
+    private fun gateCreateShopButton(createShopButton: Button) {
+        val uid = FirebaseAuth.getInstance().currentUser?.uid
+        if (uid == null) {
+            createShopButton.visibility = View.GONE
+            return
+        }
+        val ref = FirebaseDatabase.getInstance().reference.child("users").child(uid)
+        ref.get().addOnSuccessListener { snapshot ->
+            val roleRaw = (snapshot.child("role").value as? String) ?: ""
+            val statusRaw = (snapshot.child("status").value as? String) ?: ""
+            val role = roleRaw.trim().lowercase()
+            val status = statusRaw.trim()
+            val isApprovedShopOwner = (role == "shop_owner" && status.equals("Approved", ignoreCase = true))
+            val isPendingShopOwner = (role == "shop_owner" && status.equals("pending", ignoreCase = true))
+            if (isApprovedShopOwner) {
+                createShopButton.visibility = View.VISIBLE
+            } else {
+                createShopButton.visibility = View.GONE
+                // Only show toast for pending shop owners, not for tenants/users who can view and order
+                if (isPendingShopOwner) {
+                    Toast.makeText(requireContext(), "Your Shop Owner account is pending approval.", Toast.LENGTH_LONG).show()
+                }
+                // Tenants and other users can view shops and order products - no restriction message needed
+            }
+        }.addOnFailureListener {
+            createShopButton.visibility = View.GONE
         }
     }
 

@@ -6,6 +6,8 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.ArrayAdapter
+import android.widget.AutoCompleteTextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.fragment.app.Fragment
@@ -73,12 +75,17 @@ class CreateShopFragment : Fragment() {
     }
     
     private fun setupUI() {
-        // Update button text based on shop type
+        // Update button text based on shop type (determined from which fragment they came from)
         binding.btnCreateShop.text = when (shopType) {
             "society_shop" -> "Create Society Shop"
             "city_shop" -> "Create City Shop"
             else -> "Create Shop"
         }
+        
+        // Setup category dropdown
+        val categories = resources.getStringArray(R.array.shop_categories)
+        val categoryAdapter = ArrayAdapter(requireContext(), android.R.layout.simple_dropdown_item_1line, categories)
+        binding.autoCompleteCategory.setAdapter(categoryAdapter)
     }
 
     private fun setupClickListeners() {
@@ -98,8 +105,17 @@ class CreateShopFragment : Fragment() {
             val shopName = binding.editTextShopName.text.toString()
             val shopLocation = binding.editTextShopLocation.text.toString()
             val phoneNumber = binding.editTextPhoneNumber.text.toString()
+            val category = binding.autoCompleteCategory.text.toString()
             val societyId = SharedPrefManager.getString("societyId", "")
-            viewModel.createShop(shopName, shopLocation, phoneNumber, shopType, societyId, selectedImageUri)
+            
+            if (category.isBlank()) {
+                Toast.makeText(requireContext(), "Please select a shop category", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+            
+            // Shop type is automatically determined from which fragment (Local/City) the user came from
+            // It's already set in shopType variable from arguments
+            viewModel.createShop(shopName, shopLocation, phoneNumber, shopType, societyId, category, selectedImageUri)
         }
     }
 
@@ -155,6 +171,7 @@ class CreateShopFragment : Fragment() {
         binding.editTextShopName.text?.clear()
         binding.editTextShopLocation.text?.clear()
         binding.editTextPhoneNumber.text?.clear()
+        binding.autoCompleteCategory.text?.clear()
         clearImageSelection()
         viewModel.resetState()
     }

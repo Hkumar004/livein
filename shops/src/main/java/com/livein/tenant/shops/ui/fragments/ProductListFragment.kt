@@ -57,9 +57,16 @@ class ProductListFragment : Fragment() {
     }
 
     private fun setupRecyclerView() {
-        productAdapter = ProductListAdapter { product ->
-            navigator?.navigateTo(Destination.ProductDetails(shopId, product.productId))
-        }
+        productAdapter = ProductListAdapter(
+            onProductClick = { product ->
+                navigator?.navigateTo(Destination.ProductDetails(shopId, product.productId))
+            },
+            onAddClick = { product ->
+                // Navigate to product details screen to see detailed options and order
+                navigator?.navigateTo(Destination.ProductDetails(shopId, product.productId))
+            },
+            isShopOwner = viewModel.isShopOwner
+        )
         binding.productsRecyclerView.apply {
             layoutManager = androidx.recyclerview.widget.GridLayoutManager(requireContext(), 2)
             adapter = productAdapter
@@ -95,6 +102,9 @@ class ProductListFragment : Fragment() {
                                 binding.btnViewOrders.visibility = if (viewModel.isShopOwner) View.VISIBLE else View.GONE
                                 binding.btnEditShop.visibility = if (viewModel.isShopOwner) View.VISIBLE else View.GONE
                                 binding.btnDeleteShop.visibility = if (viewModel.isShopOwner) View.VISIBLE else View.GONE
+                                
+                                // Update adapter to hide ADD button for shop owners
+                                productAdapter.updateShopOwnerStatus(viewModel.isShopOwner)
                             }
                             is Resource.Error -> {
                                 binding.progressBar.visibility = View.GONE
@@ -146,7 +156,7 @@ class ProductListFragment : Fragment() {
                                 binding.progressBar.visibility = View.GONE
                                 Toast.makeText(requireContext(), "Shop deleted successfully", Toast.LENGTH_SHORT).show()
                                 // Navigate back to explore shops
-                                navigator?.navigateTo(Destination.ExploreShops)
+                                navigator?.navigateTo(Destination.HomeFragment)
                             }
                             is Resource.Error -> {
                                 binding.progressBar.visibility = View.GONE

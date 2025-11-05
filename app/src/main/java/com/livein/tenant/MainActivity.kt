@@ -246,8 +246,25 @@ class MainActivity : AppCompatActivity(), AppNavigator {
             Destination.AccountApprovalFragment -> navController.navigate(R.id.action_global_accountApprovalFragment, null, navOptionsClearBackStack)
             Destination.HomeFragment -> navController.navigate(R.id.action_global_homeFragment, null, navOptionsClearBackStack)
             Destination.CommunityFragment -> navController.navigate(R.id.action_global_communityFragment, null, navOptions)
-            Destination.LocalShopsFragment -> navController.navigate(R.id.action_global_localShopsFragment, null, navOptions)
-            Destination.CityShopsFragment -> navController.navigate(R.id.action_global_cityShopsFragment, null, navOptions)
+            Destination.LocalShops -> {
+                // Check if user is shop owner - if yes, go directly to shop list, otherwise show categories
+                checkUserRoleAndNavigate("Local")
+            }
+            Destination.CityShops -> {
+                // Check if user is shop owner - if yes, go directly to shop list, otherwise show categories
+                checkUserRoleAndNavigate("City")
+            }
+            is Destination.ShopCategories -> {
+                val bundle = bundleOf("filterType" to destination.filterType)
+                navController.navigate(R.id.action_global_shopCategoriesFragment, bundle, navOptionsSlide)
+            }
+            is Destination.ExploreShops -> {
+                val bundle = bundleOf(
+                    "filterType" to destination.filterType,
+                    "category" to destination.category
+                )
+                navController.navigate(R.id.action_global_exploreShopsFragment, bundle, navOptionsSlide)
+            }
             Destination.BillsFragment -> navController.navigate(R.id.action_global_billsFragment, null, navOptions)
             Destination.BookingsFragment -> navController.navigate(R.id.action_global_bookingsFragment, null, navOptionsSlide)
             Destination.PollsFragment -> navController.navigate(R.id.action_global_pollsFragment, null, navOptionsSlide)
@@ -286,7 +303,6 @@ class MainActivity : AppCompatActivity(), AppNavigator {
                 )
                 navController.navigate(R.id.action_global_addEditProductFragment, bundle, navOptionsSlide)
             }
-            Destination.ExploreShops -> navController.navigate(R.id.action_global_exploreShopsFragment, null, navOptionsSlide)
             is Destination.ProductList -> {
                 val bundle = bundleOf("shopId" to destination.shopId)
                 navController.navigate(R.id.action_global_productListFragment, bundle, navOptionsSlide)
@@ -298,6 +314,54 @@ class MainActivity : AppCompatActivity(), AppNavigator {
                 )
                 navController.navigate(R.id.action_global_productDetailsFragment, bundle, navOptionsSlide)
             }
+        }
+    }
+
+    private fun checkUserRoleAndNavigate(filterType: String) {
+        val uid = FirebaseAuth.getInstance().currentUser?.uid
+        
+        // Create nav options for tab navigation
+        val navOptionsForTab = NavOptions.Builder()
+            .setLaunchSingleTop(true)
+            .setRestoreState(true)
+            .setEnterAnim(R.anim.fade_in)
+            .setExitAnim(R.anim.fade_out)
+            .setPopEnterAnim(R.anim.fragment_pop_enter)
+            .setPopExitAnim(R.anim.fade_out)
+            .build()
+            
+        if (uid == null) {
+            // Not logged in - show categories (default flow)
+            val bundle = bundleOf("filterType" to filterType)
+            navController.navigate(R.id.action_global_shopCategoriesFragment, bundle, navOptionsForTab)
+            return
+        }
+        
+        val databaseRef = FirebaseDatabase.getInstance().getReference("users").child(uid)
+        databaseRef.get().addOnSuccessListener { snapshot ->
+            val roleRaw = (snapshot.child("role").value as? String) ?: ""
+            val statusRaw = (snapshot.child("status").value as? String) ?: ""
+            val role = roleRaw.trim().lowercase()
+            val status = statusRaw.trim()
+            
+            val isApprovedShopOwner = (role == "shop_owner" && status.equals("Approved", ignoreCase = true))
+            
+            if (isApprovedShopOwner) {
+                // Shop owner: Navigate directly to shop list (no category filter, shows all shops)
+                val bundle = bundleOf(
+                    "filterType" to filterType,
+                    "category" to "" // Empty category means show all shops
+                )
+                navController.navigate(R.id.action_global_exploreShopsFragment, bundle, navOptionsForTab)
+            } else {
+                // Regular user or tenant: Show category grid first
+                val bundle = bundleOf("filterType" to filterType)
+                navController.navigate(R.id.action_global_shopCategoriesFragment, bundle, navOptionsForTab)
+            }
+        }.addOnFailureListener {
+            // On error, default to category grid
+            val bundle = bundleOf("filterType" to filterType)
+            navController.navigate(R.id.action_global_shopCategoriesFragment, bundle, navOptionsForTab)
         }
     }
 

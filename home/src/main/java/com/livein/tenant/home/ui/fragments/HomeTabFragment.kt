@@ -84,6 +84,9 @@ class HomeTabFragment : Fragment() {
     private var isFinancialsLoaded: Boolean = false
     private var isPostsLoaded: Boolean = false
 
+    private var isApprovedShopOwner: Boolean = false
+    private var isPendingShopOwner: Boolean = false
+
     private val viewModel: HomeTabViewModel by viewModels()
     private val expensesViewModel: ExpensesViewModel by viewModels()
     private val collectionsViewModel: CollectionsViewModel by viewModels()
@@ -151,6 +154,7 @@ class HomeTabFragment : Fragment() {
 
         setupTabs()
         setupFAB(view)
+        loadUserRoleForShopAccess()
 
         // Fetch data via ViewModel
         val safeContext = context ?: return
@@ -375,7 +379,14 @@ class HomeTabFragment : Fragment() {
         fab1.visibility = View.VISIBLE
         fab2.visibility = View.VISIBLE
         fab3.visibility = View.VISIBLE
-        fab5.visibility = View.VISIBLE
+        if (isApprovedShopOwner) {
+            fab5.visibility = View.VISIBLE
+        } else {
+            fab5.visibility = View.INVISIBLE
+            if (isPendingShopOwner) {
+                Toast.makeText(requireContext(), "Your Shop Owner account is pending approval.", Toast.LENGTH_LONG).show()
+            }
+        }
 
         binding.cardApproveVisitor.visibility = View.VISIBLE
         binding.cardNewPost.visibility = View.VISIBLE
@@ -398,6 +409,19 @@ class HomeTabFragment : Fragment() {
         binding.cardCallSecurity.animate()
             .translationY(-resources.getDimension(R.dimen.fab1_translation)).setDuration(200)
             .start()
+    }
+
+    private fun loadUserRoleForShopAccess() {
+        val uid = FirebaseAuth.getInstance().currentUser?.uid ?: return
+        val ref = FirebaseDatabase.getInstance().reference.child("users").child(uid)
+        ref.get().addOnSuccessListener { snapshot ->
+            val roleRaw = (snapshot.child("role").value as? String) ?: ""
+            val statusRaw = (snapshot.child("status").value as? String) ?: ""
+            val role = roleRaw.trim().lowercase()
+            val status = statusRaw.trim()
+            isApprovedShopOwner = (role == "shop_owner" && status.equals("Approved", ignoreCase = true))
+            isPendingShopOwner = (role == "shop_owner" && status.equals("pending", ignoreCase = true))
+        }
     }
 
     private fun closeFabMenu() {

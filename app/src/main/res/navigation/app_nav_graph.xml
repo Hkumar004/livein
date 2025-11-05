@@ -191,9 +191,27 @@
         </fragment>
 
         <fragment
+            android:id="@+id/shopCategoriesFragment"
+            android:name="com.livein.tenant.shops.ui.fragments.ShopCategoriesFragment"
+            android:label="Shop Categories">
+            <argument
+                android:name="filterType"
+                app:argType="string" />
+        </fragment>
+
+        <fragment
             android:id="@+id/exploreShopsFragment"
             android:name="com.livein.tenant.shops.ui.fragments.ExploreShopsFragment"
-            android:label="Explore Shops" />
+            android:label="Explore Shops">
+            <argument
+                android:name="filterType"
+                app:argType="string"
+                app:nullable="true" />
+            <argument
+                android:name="category"
+                app:argType="string"
+                app:nullable="true" />
+        </fragment>
 
         <fragment
             android:id="@+id/productListFragment"
@@ -325,6 +343,9 @@
     <action
         android:id="@+id/action_global_addEditProductFragment"
         app:destination="@id/addEditProductFragment" />
+    <action
+        android:id="@+id/action_global_shopCategoriesFragment"
+        app:destination="@id/shopCategoriesFragment" />
     <action
         android:id="@+id/action_global_exploreShopsFragment"
         app:destination="@id/exploreShopsFragment" />

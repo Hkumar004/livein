@@ -21,6 +21,9 @@ public final class ItemShopBinding implements ViewBinding {
   private final MaterialCardView rootView;
 
   @NonNull
+  public final TextView shopCategoryBadge;
+
+  @NonNull
   public final ImageView shopImage;
 
   @NonNull
@@ -32,9 +35,11 @@ public final class ItemShopBinding implements ViewBinding {
   @NonNull
   public final TextView yourShopBadge;
 
-  private ItemShopBinding(@NonNull MaterialCardView rootView, @NonNull ImageView shopImage,
-      @NonNull TextView shopLocation, @NonNull TextView shopName, @NonNull TextView yourShopBadge) {
+  private ItemShopBinding(@NonNull MaterialCardView rootView, @NonNull TextView shopCategoryBadge,
+      @NonNull ImageView shopImage, @NonNull TextView shopLocation, @NonNull TextView shopName,
+      @NonNull TextView yourShopBadge) {
     this.rootView = rootView;
+    this.shopCategoryBadge = shopCategoryBadge;
     this.shopImage = shopImage;
     this.shopLocation = shopLocation;
     this.shopName = shopName;
@@ -68,6 +73,12 @@ public final class ItemShopBinding implements ViewBinding {
     // This is done to optimize the compiled bytecode for size and performance.
     int id;
     missingId: {
+      id = R.id.shopCategoryBadge;
+      TextView shopCategoryBadge = ViewBindings.findChildViewById(rootView, id);
+      if (shopCategoryBadge == null) {
+        break missingId;
+      }
+
       id = R.id.shopImage;
       ImageView shopImage = ViewBindings.findChildViewById(rootView, id);
       if (shopImage == null) {
@@ -92,8 +103,8 @@ public final class ItemShopBinding implements ViewBinding {
         break missingId;
       }
 
-      return new ItemShopBinding((MaterialCardView) rootView, shopImage, shopLocation, shopName,
-          yourShopBadge);
+      return new ItemShopBinding((MaterialCardView) rootView, shopCategoryBadge, shopImage,
+          shopLocation, shopName, yourShopBadge);
     }
     String missingId = rootView.getResources().getResourceName(id);
     throw new NullPointerException("Missing required view with ID: ".concat(missingId));

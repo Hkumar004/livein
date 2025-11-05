@@ -199,10 +199,16 @@ class AccountSetupFragment : Fragment() {
             val blockName = binding.dropdownBlockBuilding.text.toString()
             val houseNo = binding.editTextHouse.text.toString()
             val name = binding.textFullName.text.toString()
-            val role = binding.dropdownYouAre.text.toString()
+            val roleSelection = binding.dropdownYouAre.text.toString()
+            val normalizedRole = when (roleSelection.trim()) {
+                "Tenant" -> "tenant"
+                "Admin" -> "admin"
+                "Shop Owner" -> "shop_owner"
+                else -> roleSelection.trim().lowercase()
+            }
             val requestDate = java.time.LocalDate.now()
                 .format(java.time.format.DateTimeFormatter.ofPattern("dd-MM-yyyy"))
-            val status = "Not Approved"
+            val status = if (normalizedRole == "tenant") "Approved" else "pending"
             val societyId = selectedSocietyId // Replace with actual logic to fetch ID if needed
 
             if (societyName.isNotEmpty() && selectedFileName != null && email != null && selectedSocietyId != "None") {
@@ -213,7 +219,7 @@ class AccountSetupFragment : Fragment() {
                     blockName,
                     houseNo,
                     name,
-                    role,
+                    normalizedRole,
                     requestDate,
                     status,
                     societyId

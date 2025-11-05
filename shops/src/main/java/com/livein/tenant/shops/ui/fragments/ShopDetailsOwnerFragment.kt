@@ -230,7 +230,7 @@ class ShopDetailsOwnerFragment : Fragment() {
                             binding.progressShopDetails.visibility = View.GONE
                             Toast.makeText(requireContext(), "Shop deleted successfully", Toast.LENGTH_SHORT).show()
                             // Navigate back to explore shops
-                            navigator?.navigateTo(Destination.ExploreShops)
+                            navigator?.navigateTo(Destination.HomeFragment)
                         }
 
                         is Resource.Error -> {

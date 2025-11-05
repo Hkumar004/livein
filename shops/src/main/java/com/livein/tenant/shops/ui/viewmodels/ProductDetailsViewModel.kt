@@ -103,6 +103,7 @@ class ProductDetailsViewModel(
                 productId = product.productId,
                 shopId = product.shopId,
                 productName = product.productName,
+                productImage = product.productImage,
                 price = product.price,
                 quantity = quantity
             )

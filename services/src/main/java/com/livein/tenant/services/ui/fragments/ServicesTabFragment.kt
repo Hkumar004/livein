@@ -192,7 +192,7 @@ class ServicesTabFragment : Fragment() {
 
         // Community Services card listeners.
         binding.cardExploreShops.setOnClickListener {
-            navigator?.navigateTo(com.livein.tenant.core.navigation.Destination.ExploreShops)
+            navigator?.navigateTo(com.livein.tenant.core.navigation.Destination.LocalShops)
         }
 
         binding.floatingActionButton1.setOnClickListener {

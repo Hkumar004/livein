@@ -32,13 +32,28 @@ class ShopListAdapter(
             binding.apply {
                 shopName.text = shop.shopName
                 shopLocation.text = shop.location
-                Glide.with(root.context).load(shop.shopImage).into(shopImage)
+                
+                // Load shop image with Glide
+                Glide.with(root.context)
+                    .load(shop.shopImage)
+                    .centerCrop()
+                    .placeholder(com.livein.tenant.shops.R.drawable.ic_add)
+                    .error(com.livein.tenant.shops.R.drawable.ic_add)
+                    .into(shopImage)
 
                 // Show "Your Shop" badge if this shop belongs to the current user
                 if (currentUserId != null && shop.ownerUserId == currentUserId) {
                     yourShopBadge.visibility = View.VISIBLE
                 } else {
                     yourShopBadge.visibility = View.GONE
+                }
+                
+                // Show category badge if category is available
+                if (!shop.category.isNullOrEmpty()) {
+                    shopCategoryBadge.text = shop.category
+                    shopCategoryBadge.visibility = View.VISIBLE
+                } else {
+                    shopCategoryBadge.visibility = View.GONE
                 }
 
                 root.setOnClickListener { onShopClick(shop) }

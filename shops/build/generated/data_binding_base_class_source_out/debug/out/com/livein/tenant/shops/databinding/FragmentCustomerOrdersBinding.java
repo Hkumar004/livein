@@ -13,6 +13,7 @@ import androidx.constraintlayout.widget.ConstraintLayout;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.viewbinding.ViewBinding;
 import androidx.viewbinding.ViewBindings;
+import com.google.android.material.card.MaterialCardView;
 import com.livein.tenant.shops.R;
 import java.lang.NullPointerException;
 import java.lang.Override;
@@ -21,6 +22,9 @@ import java.lang.String;
 public final class FragmentCustomerOrdersBinding implements ViewBinding {
   @NonNull
   private final ConstraintLayout rootView;
+
+  @NonNull
+  public final MaterialCardView appBarCard;
 
   @NonNull
   public final TextView emptyOrdersMessage;
@@ -38,10 +42,11 @@ public final class FragmentCustomerOrdersBinding implements ViewBinding {
   public final TextView title;
 
   private FragmentCustomerOrdersBinding(@NonNull ConstraintLayout rootView,
-      @NonNull TextView emptyOrdersMessage, @NonNull ImageButton imgBack,
-      @NonNull RecyclerView ordersRecyclerView, @NonNull ProgressBar progressBar,
-      @NonNull TextView title) {
+      @NonNull MaterialCardView appBarCard, @NonNull TextView emptyOrdersMessage,
+      @NonNull ImageButton imgBack, @NonNull RecyclerView ordersRecyclerView,
+      @NonNull ProgressBar progressBar, @NonNull TextView title) {
     this.rootView = rootView;
+    this.appBarCard = appBarCard;
     this.emptyOrdersMessage = emptyOrdersMessage;
     this.imgBack = imgBack;
     this.ordersRecyclerView = ordersRecyclerView;
@@ -76,6 +81,12 @@ public final class FragmentCustomerOrdersBinding implements ViewBinding {
     // This is done to optimize the compiled bytecode for size and performance.
     int id;
     missingId: {
+      id = R.id.appBarCard;
+      MaterialCardView appBarCard = ViewBindings.findChildViewById(rootView, id);
+      if (appBarCard == null) {
+        break missingId;
+      }
+
       id = R.id.emptyOrdersMessage;
       TextView emptyOrdersMessage = ViewBindings.findChildViewById(rootView, id);
       if (emptyOrdersMessage == null) {
@@ -106,8 +117,8 @@ public final class FragmentCustomerOrdersBinding implements ViewBinding {
         break missingId;
       }
 
-      return new FragmentCustomerOrdersBinding((ConstraintLayout) rootView, emptyOrdersMessage,
-          imgBack, ordersRecyclerView, progressBar, title);
+      return new FragmentCustomerOrdersBinding((ConstraintLayout) rootView, appBarCard,
+          emptyOrdersMessage, imgBack, ordersRecyclerView, progressBar, title);
     }
     String missingId = rootView.getResources().getResourceName(id);
     throw new NullPointerException("Missing required view with ID: ".concat(missingId));
