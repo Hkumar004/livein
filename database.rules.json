@@ -69,6 +69,29 @@
         ".read": "auth != null && auth.uid == $uid",
         ".write": "auth != null && auth.uid == $uid"
       }
+    },
+
+    // FCM token storage for push notifications
+    "user_tokens": {
+      "$societyId": {
+        "$userId": {
+          // Users can read/write their own token
+          // Cloud Functions (admin) can read all tokens
+          ".read": "auth != null && (auth.uid == $userId || root.child('users').child(auth.uid).child('role').val() == 'admin')",
+          ".write": "auth != null && auth.uid == $userId"
+        }
+      }
+    },
+
+    // Notification queue for FCM push notifications
+    // Cloud Functions will process these and send FCM messages
+    "notification_queue": {
+      ".read": "auth != null",
+      ".write": "auth != null",
+      "$notificationId": {
+        // Validate notification structure
+        ".validate": "newData.hasChildren(['type', 'recipientUserId', 'title', 'body']) && newData.child('type').isString() && newData.child('recipientUserId').isString() && newData.child('title').isString() && newData.child('body').isString()"
+      }
     }
   }
 }

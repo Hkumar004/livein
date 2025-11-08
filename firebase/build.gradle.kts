@@ -50,6 +50,9 @@ dependencies {
     api(libs.play.services.auth)
     api(libs.play.services.basement)
     api(libs.firebase.messaging.ktx)
+    
+    // Coroutines for Firebase tasks
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.7.3")
 
 
 }

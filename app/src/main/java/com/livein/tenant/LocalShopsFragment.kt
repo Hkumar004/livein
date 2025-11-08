@@ -43,6 +43,8 @@ class LocalShopsFragment : Fragment() {
         
         val databaseRef = FirebaseDatabase.getInstance().getReference("users").child(uid)
         databaseRef.get().addOnSuccessListener { snapshot ->
+            if (!isAdded || activity == null) return@addOnSuccessListener
+            
             val roleRaw = (snapshot.child("role").value as? String) ?: ""
             val statusRaw = (snapshot.child("status").value as? String) ?: ""
             val role = roleRaw.trim().lowercase()
@@ -58,23 +60,32 @@ class LocalShopsFragment : Fragment() {
                 loadCategoryFragment(filterType)
             }
         }.addOnFailureListener {
+            if (!isAdded || activity == null) return@addOnFailureListener
             // On error, default to category grid
             loadCategoryFragment(filterType)
         }
     }
     
     private fun loadCategoryFragment(filterType: String) {
+        if (!isAdded || activity == null) return
+        
         val fragment = ShopCategoriesFragment().apply {
             arguments = Bundle().apply {
                 putString("filterType", filterType)
             }
         }
-        childFragmentManager.beginTransaction()
-            .replace(R.id.localShopsContainer, fragment)
-            .commit()
+        try {
+            childFragmentManager.beginTransaction()
+                .replace(R.id.localShopsContainer, fragment)
+                .commitAllowingStateLoss()
+        } catch (e: IllegalStateException) {
+            // Fragment state was lost, ignore
+        }
     }
     
     private fun loadShopListFragment(filterType: String) {
+        if (!isAdded || activity == null) return
+        
         val fragment = ExploreShopsFragment().apply {
             arguments = Bundle().apply {
                 putString("filterType", filterType)
@@ -83,9 +94,13 @@ class LocalShopsFragment : Fragment() {
                 putString("custom_title", "Explore Your Society Shops")
             }
         }
-        childFragmentManager.beginTransaction()
-            .replace(R.id.localShopsContainer, fragment)
-            .commit()
+        try {
+            childFragmentManager.beginTransaction()
+                .replace(R.id.localShopsContainer, fragment)
+                .commitAllowingStateLoss()
+        } catch (e: IllegalStateException) {
+            // Fragment state was lost, ignore
+        }
     }
 }
 

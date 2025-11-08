@@ -217,6 +217,8 @@ class LoginFragment : Fragment() {
         val databaseRef = FirebaseDatabase.getInstance().getReference("users").child(uid)
         databaseRef.get().addOnSuccessListener { dataSnapshot ->
             if (dataSnapshot.exists() && dataSnapshot.child("name").value != null) {
+                // Save user ID for FCM token management
+                SharedPrefManager.putString("userId", uid)
                 SharedPrefManager.putString("societyId", dataSnapshot.child("societyId").value.toString())
                 SharedPrefManager.putString("userName", dataSnapshot.child("name").value.toString())
                 SharedPrefManager.putString("societyName", dataSnapshot.child("societyName").value.toString())

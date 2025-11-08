@@ -15,6 +15,7 @@ import com.livein.tenant.shops.data.model.Product
 import com.livein.tenant.shops.data.model.Order
 import com.livein.tenant.shops.data.model.CartItem
 import com.livein.tenant.shops.domain.repository.ShopRepository
+import com.livein.tenant.shops.utils.OrderNotificationHelper
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
@@ -679,6 +680,16 @@ class ShopRepositoryImpl : ShopRepository {
                 Log.d("ShopRepositoryImpl", "Pre-order placed: orderId=${newOrder.orderId}, shopId=$shopId, isPreOrder=${newOrder.isPreOrder}, date=${newOrder.preOrderDate}, time=${newOrder.preOrderTime}")
             }
             
+            // 5. Send notification to shop owner about new order
+            shop?.let {
+                try {
+                    OrderNotificationHelper.notifyShopOwnerNewOrder(newOrder, it)
+                } catch (e: Exception) {
+                    Log.e("ShopRepositoryImpl", "Failed to send notification to shop owner", e)
+                    // Don't fail the order placement if notification fails
+                }
+            }
+            
             Resource.Success(Unit)
         } catch (e: Exception) {
             Resource.Error(e.message ?: "Failed to place order")
@@ -984,6 +995,16 @@ class ShopRepositoryImpl : ShopRepository {
                 cartRef.child(uid).child(item.productId).removeValue().await()
             }
 
+            // Send notification to shop owner about new order
+            shop?.let {
+                try {
+                    OrderNotificationHelper.notifyShopOwnerNewOrder(newOrder, it)
+                } catch (e: Exception) {
+                    Log.e("ShopRepositoryImpl", "Failed to send notification to shop owner", e)
+                    // Don't fail the order placement if notification fails
+                }
+            }
+
             Resource.Success(Unit)
         } catch (e: Exception) {
             Resource.Error(e.message ?: "Failed to place order from cart")
@@ -998,6 +1019,23 @@ class ShopRepositoryImpl : ShopRepository {
                 "user_orders/${order.customerUserId}/${order.orderId}" to updatedOrder
             )
             dbRef.updateChildren(updateMap).await()
+            
+            // Send notification to customer based on status
+            try {
+                when (newStatus.lowercase()) {
+                    "completed" -> {
+                        OrderNotificationHelper.notifyCustomerOrderCompleted(updatedOrder)
+                    }
+                    "cancelled" -> {
+                        OrderNotificationHelper.notifyCustomerOrderCancelled(updatedOrder)
+                    }
+                    // For other statuses, you can add more notification types if needed
+                }
+            } catch (e: Exception) {
+                Log.e("ShopRepositoryImpl", "Failed to send notification to customer", e)
+                // Don't fail the status update if notification fails
+            }
+            
             Resource.Success(Unit)
         } catch (e: Exception) {
             Resource.Error(e.message ?: "Failed to update order status")

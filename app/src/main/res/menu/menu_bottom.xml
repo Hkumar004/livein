@@ -6,10 +6,13 @@
         android:title="Home"
         android:id="@+id/homeFragment"
         android:icon="@drawable/ic_selector_home" />
+    <!-- Community fragment hidden from bottom navigation -->
+    <!--
     <item
         android:title="Community"
         android:id="@+id/communityFragment"
         android:icon="@drawable/ic_selector_community" />
+    -->
     <item
         android:title="Local Shops"
         android:id="@+id/localShopsFragment"
@@ -19,9 +22,12 @@
         android:id="@+id/cityShopsFragment"
         android:icon="@drawable/ic_selector_polls" />
 
+    <!-- Services fragment hidden from bottom navigation -->
+    <!--
     <item
         android:title="Services"
         android:id="@+id/billsFragment"
         android:icon="@drawable/ic_selector_bills" />
+    -->
 
 </menu>

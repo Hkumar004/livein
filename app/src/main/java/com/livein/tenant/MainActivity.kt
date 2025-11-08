@@ -59,10 +59,10 @@ class MainActivity : AppCompatActivity(), AppNavigator {
             // List destination IDs where UI should be hidden.
             val showToolAndNavBar = destination.id in listOf(
                 R.id.homeFragment,
-                R.id.communityFragment,
+                // R.id.communityFragment, // Hidden from bottom navigation
                 R.id.localShopsFragment,
                 R.id.cityShopsFragment,
-                R.id.billsFragment
+                // R.id.billsFragment // Hidden from bottom navigation
 
             )
             if (showToolAndNavBar) {
@@ -91,7 +91,11 @@ class MainActivity : AppCompatActivity(), AppNavigator {
         }
 
         if (savedInstanceState == null) {
-            navigateTo(Destination.LoginFragment)
+            // Check if app was opened from a notification
+            handleNotificationNavigation(intent)
+            if (intent.extras?.getString("notification_screen") == null) {
+                navigateTo(Destination.LoginFragment)
+            }
         }
 
         binding.sideNavigationView.setNavigationItemSelectedListener { menuItem ->
@@ -398,6 +402,29 @@ class MainActivity : AppCompatActivity(), AppNavigator {
         }
     }
 
+    /**
+     * Handle navigation when app is opened from a notification
+     */
+    private fun handleNotificationNavigation(intent: android.content.Intent?) {
+        val screen = intent?.getStringExtra("notification_screen")
+        val shopId = intent?.getStringExtra("notification_shopId")
+        
+        if (screen != null) {
+            when (screen) {
+                "shop_orders" -> {
+                    // Navigate to shop orders page
+                    shopId?.let {
+                        navigateTo(Destination.ShopOrders(it))
+                    }
+                }
+                "customer_orders" -> {
+                    // Navigate to customer orders page
+                    navigateTo(Destination.CustomerOrders)
+                }
+            }
+        }
+    }
+
     private fun createNotificationChannel() {
         val channel = NotificationChannel(
             "announcements_channel",
@@ -406,6 +433,12 @@ class MainActivity : AppCompatActivity(), AppNavigator {
         ).apply { description = "New society announcements" }
         val notificationManager = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
         notificationManager.createNotificationChannel(channel)
+    }
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        // Handle notification navigation when app is already running
+        handleNotificationNavigation(intent)
     }
 
     private val requestPermissionLauncher = registerForActivityResult(

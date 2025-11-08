@@ -30,7 +30,7 @@ import com.google.android.material.snackbar.Snackbar
 import com.google.android.material.tabs.TabLayoutMediator
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.database.FirebaseDatabase
-import com.google.firebase.messaging.FirebaseMessaging
+import com.livein.tenant.firebase.messaging.FCMTokenManager
 import com.livein.tenant.core.navigation.AppNavigator
 import com.livein.tenant.core.navigation.Destination
 import com.livein.tenant.core.utils.DateAndTimeUtils
@@ -125,7 +125,7 @@ class HomeTabFragment : Fragment() {
 
 
         if (societyId.isNotEmpty() && userId.isNotEmpty()) {
-            // Register for notifications
+            // Register for notifications using FCMTokenManager
             registerForNotifications(societyId, userId)
 
             // Request notification permission (Android 13+)
@@ -147,8 +147,10 @@ class HomeTabFragment : Fragment() {
         binding.floatingActionButton3.setOnClickListener {
             navigator?.navigateTo(Destination.VisitorsFragment)
         }
+        // Remove click listener for shop owners - they can access shops through shops section
         binding.floatingActionButton5.setOnClickListener {
-            navigator?.navigateTo(Destination.MyShopOwner)
+            // Do nothing - shop owners should not access "My Shops" from home FAB
+            // They can access their shop through the shops section
         }
 
 
@@ -379,13 +381,10 @@ class HomeTabFragment : Fragment() {
         fab1.visibility = View.VISIBLE
         fab2.visibility = View.VISIBLE
         fab3.visibility = View.VISIBLE
-        if (isApprovedShopOwner) {
-            fab5.visibility = View.VISIBLE
-        } else {
-            fab5.visibility = View.INVISIBLE
-            if (isPendingShopOwner) {
-                Toast.makeText(requireContext(), "Your Shop Owner account is pending approval.", Toast.LENGTH_LONG).show()
-            }
+        // Hide fab5 (My Shops) for shop owners - they can access shops through shops section
+        fab5.visibility = View.INVISIBLE
+        if (isPendingShopOwner) {
+            Toast.makeText(requireContext(), "Your Shop Owner account is pending approval.", Toast.LENGTH_LONG).show()
         }
 
         binding.cardApproveVisitor.visibility = View.VISIBLE
@@ -398,8 +397,7 @@ class HomeTabFragment : Fragment() {
             .setDuration(200).start()
         fab3.animate().translationY(-resources.getDimension(R.dimen.fab3_translation))
             .setDuration(200).start()
-        fab5.animate().translationY(-resources.getDimension(R.dimen.fab5_translation))
-            .setDuration(200).start()
+        // fab5 animation removed - button is hidden for all users
         binding.cardApproveVisitor.animate()
             .translationY(-resources.getDimension(R.dimen.fab3_translation)).setDuration(200)
             .start()
@@ -436,8 +434,7 @@ class HomeTabFragment : Fragment() {
             .withEndAction { fab2.visibility = View.INVISIBLE }.start()
         fab3.animate().translationY(0f).setDuration(200)
             .withEndAction { fab3.visibility = View.INVISIBLE }.start()
-        fab5.animate().translationY(0f).setDuration(200)
-            .withEndAction { fab5.visibility = View.INVISIBLE }.start()
+        // fab5 animation removed - button is hidden for all users
         binding.cardApproveVisitor.animate().translationY(0f).setDuration(200)
             .withEndAction { binding.cardApproveVisitor.visibility = View.INVISIBLE }.start()
         binding.cardNewPost.animate().translationY(0f).setDuration(200)
@@ -636,41 +633,23 @@ class HomeTabFragment : Fragment() {
     }
 
     private fun registerForNotifications(societyId: String, userId: String) {
-        if (societyId.isNotEmpty()) {
-            // Subscribe to society-specific topic
-            val topicName = "society_$societyId"
-            FirebaseMessaging.getInstance().subscribeToTopic(topicName)
-                .addOnCompleteListener { task ->
-                    if (task.isSuccessful) {
-                        Log.d(TAG, "Subscribed to topic: $topicName")
+        if (societyId.isNotEmpty() && userId.isNotEmpty()) {
+            viewLifecycleOwner.lifecycleScope.launch {
+                try {
+                    // Subscribe to society-specific topic
+                    FCMTokenManager.subscribeToSocietyTopic(societyId)
+                    
+                    // Generate and save FCM token
+                    val token = FCMTokenManager.generateAndSaveToken(societyId, userId)
+                    if (token != null) {
+                        Log.d(TAG, "✅ FCM token registered successfully")
                     } else {
-                        Log.e(TAG, "Failed to subscribe to topic: $topicName")
+                        Log.e(TAG, "❌ Failed to register FCM token")
                     }
+                } catch (e: Exception) {
+                    Log.e(TAG, "❌ Error registering for notifications", e)
                 }
-
-            // Get and save FCM token
-            FirebaseMessaging.getInstance().token
-                .addOnCompleteListener { task ->
-                    if (task.isSuccessful) {
-                        val token = task.result
-
-                        // Save token to Firebase
-                        val database = FirebaseDatabase.getInstance()
-                        val tokenRef = database.getReference("user_tokens")
-                            .child(societyId)
-                            .child(userId.ifEmpty { "anonymous_${System.currentTimeMillis()}" })
-
-                        tokenRef.setValue(token)
-                            .addOnSuccessListener {
-                                Log.d(TAG, "Token saved successfully")
-                            }
-                            .addOnFailureListener { e ->
-                                Log.e(TAG, "Failed to save token: ${e.message}")
-                            }
-                    } else {
-                        Log.e(TAG, "Failed to get FCM token", task.exception)
-                    }
-                }
+            }
         }
     }
 

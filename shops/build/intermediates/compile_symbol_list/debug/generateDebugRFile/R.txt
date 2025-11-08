@@ -96,6 +96,7 @@ int id createShopRoot 0x0
 int id datePicker 0x0
 int id decreaseQuantityButton 0x0
 int id deleteProductButton 0x0
+int id dividerView 0x0
 int id editProductButton 0x0
 int id editTextPhoneNumber 0x0
 int id editTextShopLocation 0x0
@@ -132,6 +133,7 @@ int id layout_actionButtons 0x0
 int id markCompletedButton 0x0
 int id myOrdersButton 0x0
 int id myShopButton 0x0
+int id myShopOrdersButton 0x0
 int id orderIdTextView 0x0
 int id orderOnWhatsAppButton 0x0
 int id orderStatusTextView 0x0

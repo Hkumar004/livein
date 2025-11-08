@@ -2,13 +2,17 @@ package com.livein.tenant
 
 import android.util.Log
 import androidx.multidex.MultiDexApplication
-import com.google.firebase.database.FirebaseDatabase
-import com.google.firebase.messaging.FirebaseMessaging
+import com.livein.tenant.firebase.messaging.FCMTokenManager
 import com.livein.tenant.core.utils.SharedPrefManager
 import com.livein.tenant.firebase.utils.FirebaseModule
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 
 class App : MultiDexApplication() {
     private val TAG = "App"
+    private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     override fun onCreate() {
         super.onCreate()
@@ -42,43 +46,28 @@ class App : MultiDexApplication() {
         }
     }
 
-    // Call this method after user logs in
+    /**
+     * Register for notifications using FCMTokenManager
+     * Call this method after user logs in
+     */
     fun registerForNotifications(societyId: String, userId: String) {
-        if (societyId.isNotEmpty()) {
-            // Subscribe to society-specific topic
-            val topicName = "society_$societyId"
-            FirebaseMessaging.getInstance().subscribeToTopic(topicName)
-                .addOnCompleteListener { task ->
-                    if (task.isSuccessful) {
-                        Log.d(TAG, "Subscribed to topic: $topicName")
+        if (societyId.isNotEmpty() && userId.isNotEmpty()) {
+            appScope.launch {
+                try {
+                    // Subscribe to society-specific topic
+                    FCMTokenManager.subscribeToSocietyTopic(societyId)
+                    
+                    // Generate and save FCM token
+                    val token = FCMTokenManager.generateAndSaveToken(societyId, userId)
+                    if (token != null) {
+                        Log.d(TAG, "✅ FCM token registered successfully via App.kt")
                     } else {
-                        Log.e(TAG, "Failed to subscribe to topic: $topicName")
+                        Log.e(TAG, "❌ Failed to register FCM token via App.kt")
                     }
+                } catch (e: Exception) {
+                    Log.e(TAG, "❌ Error registering for notifications", e)
                 }
-
-            // Get and save FCM token
-            FirebaseMessaging.getInstance().token
-                .addOnCompleteListener { task ->
-                    if (task.isSuccessful) {
-                        val token = task.result
-
-                        // Save token to Firebase
-                        val database = FirebaseDatabase.getInstance()
-                        val tokenRef = database.getReference("user_tokens")
-                            .child(societyId)
-                            .child(userId.ifEmpty { "anonymous_${System.currentTimeMillis()}" })
-
-                        tokenRef.setValue(token)
-                            .addOnSuccessListener {
-                                Log.d(TAG, "Token saved successfully")
-                            }
-                            .addOnFailureListener { e ->
-                                Log.e(TAG, "Failed to save token: ${e.message}")
-                            }
-                    } else {
-                        Log.e(TAG, "Failed to get FCM token", task.exception)
-                    }
-                }
+            }
         }
     }
 }

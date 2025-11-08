@@ -97,6 +97,7 @@ id createShopRoot
 id datePicker
 id decreaseQuantityButton
 id deleteProductButton
+id dividerView
 id editProductButton
 id editTextPhoneNumber
 id editTextShopLocation
@@ -133,6 +134,7 @@ id layout_actionButtons
 id markCompletedButton
 id myOrdersButton
 id myShopButton
+id myShopOrdersButton
 id orderIdTextView
 id orderOnWhatsAppButton
 id orderStatusTextView

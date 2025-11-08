@@ -171,7 +171,7 @@
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent">
 
-        <!-- Orders Button (50% width) -->
+        <!-- Orders Button (50% width) - For regular users -->
         <com.google.android.material.button.MaterialButton
             android:id="@+id/myOrdersButton"
             android:layout_width="0dp"
@@ -197,13 +197,41 @@
             app:iconTint="@color/white"
             app:iconPadding="8dp" />
 
+        <!-- My Shop Orders Button (100% width) - For shop owners -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/myShopOrdersButton"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:minWidth="0dp"
+            android:insetLeft="0dp"
+            android:insetRight="0dp"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:text="My Shop Orders"
+            android:textSize="14sp"
+            android:textAllCaps="false"
+            android:fontFamily="@font/nunito_bold"
+            android:textColor="@color/white"
+            android:backgroundTint="@color/primary_action_color"
+            android:visibility="gone"
+            app:cornerRadius="0dp"
+            app:strokeWidth="0dp"
+            app:elevation="0dp"
+            app:icon="@drawable/ic_orders"
+            app:iconGravity="textStart"
+            app:iconSize="20dp"
+            app:iconTint="@color/white"
+            app:iconPadding="8dp" />
+
         <!-- Divider -->
         <View
+            android:id="@+id/dividerView"
             android:layout_width="1dp"
             android:layout_height="match_parent"
             android:background="@color/secondary_background_color" />
 
-        <!-- Cart Button (50% width) with Badge Support -->
+        <!-- Cart Button (50% width) with Badge Support - For regular users -->
         <FrameLayout
             android:id="@+id/cartButtonContainer"
             android:layout_width="0dp"
