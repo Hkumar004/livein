@@ -36,7 +36,7 @@ class LocalShopsFragment : Fragment() {
     private fun checkUserRoleAndLoadFragment(filterType: String) {
         val uid = FirebaseAuth.getInstance().currentUser?.uid
         if (uid == null) {
-            // Not logged in - show categories
+            // Not logged in - should not reach here, but if it does, show categories
             loadCategoryFragment(filterType)
             return
         }
@@ -45,10 +45,24 @@ class LocalShopsFragment : Fragment() {
         databaseRef.get().addOnSuccessListener { snapshot ->
             if (!isAdded || activity == null) return@addOnSuccessListener
             
+            // Check if user profile exists and is approved
+            if (!snapshot.exists() || snapshot.child("name").value == null) {
+                // Profile not set up - should not reach here, but handle gracefully
+                loadCategoryFragment(filterType)
+                return@addOnSuccessListener
+            }
+            
             val roleRaw = (snapshot.child("role").value as? String) ?: ""
             val statusRaw = (snapshot.child("status").value as? String) ?: ""
             val role = roleRaw.trim().lowercase()
             val status = statusRaw.trim()
+            
+            // Check if user is approved
+            if (!status.equals("Approved", ignoreCase = true)) {
+                // User not approved - should not reach here, but handle gracefully
+                loadCategoryFragment(filterType)
+                return@addOnSuccessListener
+            }
             
             val isApprovedShopOwner = (role == "shop_owner" && status.equals("Approved", ignoreCase = true))
             

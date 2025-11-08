@@ -235,9 +235,9 @@ class RegisterFragment : Fragment() {
                 editor.apply()
 
                 if (dataSnapshot.child("status").value == "Approved") {
-                    Log.d(TAG, "checkUserProfile: Verified, navigating to HomeFragment")
+                    Log.d(TAG, "checkUserProfile: Verified, navigating to Society Shops")
                     binding.root.removeView(progressBar)
-                    navigator?.navigateTo(Destination.HomeFragment)
+                    navigator?.navigateTo(Destination.LocalShops) // Navigate to Society Shops by default
                 } else {
                     Log.d(TAG, "checkUserProfile: Not verified, navigating to AccountApprovalFragment")
                     binding.root.removeView(progressBar)

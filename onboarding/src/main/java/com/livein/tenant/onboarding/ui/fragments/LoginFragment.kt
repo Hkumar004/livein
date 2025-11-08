@@ -80,7 +80,7 @@ class LoginFragment : Fragment() {
     private fun handleExistingUser() {
         if (isProfileCreated) {
             if (isUserVerified) {
-                navigator?.navigateTo(Destination.HomeFragment)
+                navigator?.navigateTo(Destination.LocalShops) // Navigate to Society Shops by default
             } else {
                 navigator?.navigateTo(Destination.AccountApprovalFragment)
             }
@@ -236,7 +236,7 @@ class LoginFragment : Fragment() {
                     editor.putBoolean("isUserVerified", true)
                     editor.apply()
                     (binding.root as ViewGroup).removeView(progressBar)
-                    navigator?.navigateTo(Destination.HomeFragment)
+                    navigator?.navigateTo(Destination.LocalShops) // Navigate to Society Shops by default
                 } else {
                     (binding.root as ViewGroup).removeView(progressBar)
                     navigator?.navigateTo(Destination.AccountApprovalFragment)

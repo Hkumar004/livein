@@ -70,6 +70,12 @@ class AccountApprovalFragment : Fragment() {
         // Listen for user status changes in real-time
         userStatusListener = object : ValueEventListener {
             override fun onDataChange(snapshot: DataSnapshot) {
+                // Check if fragment is still attached before processing
+                if (!isAdded || activity == null) {
+                    Log.d(TAG, "Fragment not attached, skipping status check")
+                    return
+                }
+                
                 val roleRaw = (snapshot.child("role").value as? String) ?: ""
                 val statusRaw = (snapshot.child("status").value as? String) ?: ""
                 val role = roleRaw.trim().lowercase()
@@ -81,10 +87,11 @@ class AccountApprovalFragment : Fragment() {
                 if (status.equals("Approved", ignoreCase = true)) {
                     // User account is approved - navigate to home
                     // Shop status doesn't block app access, it only affects shop functionality
+                    Log.d(TAG, "User is approved, navigating to Society Shops")
                     navigateToHome()
                 } else {
                     // User not approved yet - keep showing pending screen
-                    Log.d(TAG, "User status is not approved: $status")
+                    Log.d(TAG, "User status is not approved: $status - staying on approval screen")
                 }
             }
             
@@ -104,8 +111,8 @@ class AccountApprovalFragment : Fragment() {
         // Remove listeners before navigating
         cleanupListeners()
         
-        // Navigate to home
-        navigator?.navigateTo(Destination.HomeFragment)
+        // Navigate to Society Shops (Local Shops) by default
+        navigator?.navigateTo(Destination.LocalShops)
     }
     
     private fun cleanupListeners() {

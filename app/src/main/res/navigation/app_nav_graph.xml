@@ -45,7 +45,7 @@
     <fragment
         android:id="@+id/localShopsFragment"
         android:name="com.livein.tenant.LocalShopsFragment"
-        android:label="Local Shops" />
+        android:label="Society Shops" />
 
     <fragment
         android:id="@+id/cityShopsFragment"

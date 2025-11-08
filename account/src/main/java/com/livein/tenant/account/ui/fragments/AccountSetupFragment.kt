@@ -1,10 +1,7 @@
 package com.livein.tenant.account.ui.fragments
 
-import android.app.Activity
 import android.content.Context
-import android.content.Intent
 import android.content.SharedPreferences
-import android.net.Uri
 import android.os.Bundle
 import android.util.Log
 import android.view.LayoutInflater
@@ -16,7 +13,6 @@ import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.fragment.app.Fragment
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.database.FirebaseDatabase
-import com.google.firebase.storage.FirebaseStorage
 import com.livein.tenant.account.R
 import com.livein.tenant.account.databinding.FragmentAccountSetupBinding
 import com.livein.tenant.core.navigation.AppNavigator
@@ -35,7 +31,7 @@ class AccountSetupFragment : Fragment() {
     private lateinit var navigator: AppNavigator
     private var selectedSocietyId: String = "None"
     private var selectedBlock: String = "None"
-    private var selectedFileName: String? = null
+    // selectedFileName removed - document upload no longer required
     private lateinit var sharedPref: SharedPreferences
     private var isProfileCreated: Boolean = false
     lateinit var progressBar: ProgressBar
@@ -66,27 +62,12 @@ class AccountSetupFragment : Fragment() {
         val youAreAdapter =
             ArrayAdapter(requireContext(), android.R.layout.simple_dropdown_item_1line, options)
         binding.dropdownYouAre.setAdapter(youAreAdapter)
-        setupFileSelector()
+        // setupFileSelector() removed - document upload no longer required
         fetchSocieties()
         setupCreateProfileButton()
     }
 
-    private fun setupFileSelector() {
-        val fileSelectorListener = {
-            val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
-                addCategory(Intent.CATEGORY_OPENABLE)
-                type = "*/*" // Adjust the MIME type as needed (e.g., "application/pdf")
-                putExtra(Intent.EXTRA_ALLOW_MULTIPLE, false)
-            }
-            startActivityForResult(intent, FILE_PICKER_REQUEST_CODE)
-
-        }
-
-        // Attach listener to all relevant views
-        binding.textView3.setOnClickListener { fileSelectorListener() }
-        binding.textView4.setOnClickListener { fileSelectorListener() }
-        binding.imageView.setOnClickListener { fileSelectorListener() }
-    }
+    // setupFileSelector() method removed - document upload no longer required
 
     private fun fetchSocieties() {
         CoroutineScope(Dispatchers.IO).launch {
@@ -208,10 +189,11 @@ class AccountSetupFragment : Fragment() {
             }
             val requestDate = java.time.LocalDate.now()
                 .format(java.time.format.DateTimeFormatter.ofPattern("dd-MM-yyyy"))
-            val status = if (normalizedRole == "tenant") "Approved" else "pending"
+            // All users start with "Pending" status - must be approved by admin
+            val status = "Pending"
             val societyId = selectedSocietyId // Replace with actual logic to fetch ID if needed
 
-            if (societyName.isNotEmpty() && selectedFileName != null && email != null && selectedSocietyId != "None") {
+            if (societyName.isNotEmpty() && email != null && selectedSocietyId != "None") {
                 uploadDataToFirebase(
                     societyName,
                     contactNo,
@@ -226,7 +208,8 @@ class AccountSetupFragment : Fragment() {
                 )
             } else {
                 // Show error or handle missing data
-                binding.textView5.text = "Please select file and fill all  details"
+                binding.textView5.text = "Please fill all required details"
+                binding.textView5.visibility = View.VISIBLE
             }
         }
     }
@@ -244,86 +227,56 @@ class AccountSetupFragment : Fragment() {
         societyId: String
     ) {
         val safeContext = context ?: return
-        selectedFileName?.let { fileUriString ->
-            val fileUri = Uri.parse(fileUriString)
-            safeContext.contentResolver.takePersistableUriPermission(
-                fileUri,
-                Intent.FLAG_GRANT_READ_URI_PERMISSION
-            )
-            val storageRef =
-                FirebaseStorage.getInstance().reference.child("documents/${fileUri.lastPathSegment ?: "file"}")
+        
+        CoroutineScope(Dispatchers.IO).launch {
+            try {
+                // Prepare data to upload (without document_url)
+                val tenantData = mapOf(
+                    "societyName" to societyName,
+                    "contact_no" to contactNo,
+                    "email" to email,
+                    "block" to blockName,
+                    "apartment_no" to houseNo,
+                    "name" to name,
+                    "role" to role,
+                    "request_date" to requestDate,
+                    "status" to status,
+                    "societyId" to societyId
+                )
 
-            CoroutineScope(Dispatchers.IO).launch {
-                try {
-                    // Upload document to Firebase Storage
-                    val uploadTask = storageRef.putFile(fileUri).await()
-                    val documentUrl = uploadTask.storage.downloadUrl.await().toString()
+                // Save data in Firebase Realtime Database
+                val currentUserUid = FirebaseAuth.getInstance().currentUser?.uid
+                val path = "users/$currentUserUid"
+                FirebaseDatabaseManager.writeData(path, tenantData)
 
-                    // Prepare data to upload
-                    val tenantData = mapOf(
-                        "societyName" to societyName,
-                        "contact_no" to contactNo,
-                        "email" to email,
-                        "block" to blockName,
-                        "apartment_no" to houseNo,
-                        "name" to name,
-                        "role" to role,
-                        "request_date" to requestDate,
-                        "status" to status,
-                        "societyId" to societyId,
-                        "document_url" to documentUrl
-                    )
+                withContext(Dispatchers.Main) {
+                    val editor = sharedPref.edit()
+                    editor.putBoolean("isProfileCreated", true)
+                    editor.apply()
 
-                    // Save data in Firebase Realtime Database
-                    val currentUserUid = FirebaseAuth.getInstance().currentUser?.uid
-                    val path = "users/$currentUserUid"
-                    FirebaseDatabaseManager.writeData(path, tenantData)
+                    SharedPrefManager.putString("societyId",societyId)
+                    SharedPrefManager.putString("userName",name)
+                    SharedPrefManager.putString("flatDetails",blockName +" - $houseNo")
+                    SharedPrefManager.putString("contactNo",contactNo)
 
-                    withContext(Dispatchers.Main) {
-                        val editor = sharedPref.edit()
-                        editor.putBoolean("isProfileCreated", true)
-                        editor.apply()
-
-                        SharedPrefManager.putString("societyId",societyId)
-                        SharedPrefManager.putString("userName",name)
-                        SharedPrefManager.putString("flatDetails",blockName +" - $houseNo")
-                        SharedPrefManager.putString("contactNo",contactNo)
-
-                        binding.constraintLayoutAccSetup.removeView(progressBar)
-                        navigator.navigateTo(Destination.AccountApprovalFragment)
-                    }
-                } catch (e: Exception) {
-                    Log.e(TAG, "Error uploading document or data: ${e.message}", e)
-                    withContext(Dispatchers.Main) {
-                        binding.textView5.text = "Upload failed: ${e.message}"
-                    }
+                    binding.constraintLayoutAccSetup.removeView(progressBar)
+                    navigator.navigateTo(Destination.AccountApprovalFragment)
+                }
+            } catch (e: Exception) {
+                Log.e(TAG, "Error uploading data: ${e.message}", e)
+                withContext(Dispatchers.Main) {
+                    binding.textView5.text = "Registration failed: ${e.message}"
+                    binding.textView5.visibility = View.VISIBLE
+                    binding.constraintLayoutAccSetup.removeView(progressBar)
                 }
             }
-        } ?: run {
-            // Show error or handle missing file
-            binding.textView5.text = "File not selected or invalid"
         }
     }
 
 
-    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
-        super.onActivityResult(requestCode, resultCode, data)
-        if (requestCode == FILE_PICKER_REQUEST_CODE && resultCode == Activity.RESULT_OK) {
-            data?.data?.let { uri ->
-                // Take persistable permission only if available
-                requireActivity().contentResolver.takePersistableUriPermission(
-                    uri,
-                    Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
-                )
-                selectedFileName = uri.toString()
-                binding.textView5.text = uri.lastPathSegment ?: "Selected File"
-            } ?: run {
-                binding.textView5.text = "File not selected or invalid"
-            }
-        }
-    }
+    // onActivityResult() method removed - document upload no longer required
     companion object {
-        private const val FILE_PICKER_REQUEST_CODE = 101
+        // FILE_PICKER_REQUEST_CODE removed - document upload no longer required
         private const val TAG = "AccountSetupFragment"
         fun newInstance(): AccountSetupFragment = AccountSetupFragment()
     }

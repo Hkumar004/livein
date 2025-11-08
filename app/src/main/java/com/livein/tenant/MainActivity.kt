@@ -4,6 +4,7 @@ import android.animation.AnimatorListenerAdapter
 import android.animation.ValueAnimator
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.content.Context
 import android.os.Build
 import android.os.Bundle
 import android.util.Log
@@ -43,6 +44,19 @@ class MainActivity : AppCompatActivity(), AppNavigator {
     private val navController: NavController by lazy {
         (supportFragmentManager.findFragmentById(R.id.nav_host_fragment) as NavHostFragment).navController
     }
+    
+    // NavOptions for clearing back stack
+    private val navOptionsClearBackStack: NavOptions by lazy {
+        NavOptions.Builder()
+            .setPopUpTo(R.id.nav_graph, true)
+            .setLaunchSingleTop(true)
+            .setRestoreState(true)
+            .setEnterAnim(R.anim.fade_in)
+            .setExitAnim(R.anim.fade_out)
+            .setPopEnterAnim(R.anim.fragment_pop_enter)
+            .setPopExitAnim(R.anim.fade_out)
+            .build()
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -51,7 +65,29 @@ class MainActivity : AppCompatActivity(), AppNavigator {
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
-        // Setup BottomNavigationView with NavController (removes need for manual listener)
+        // Intercept bottom navigation to check authentication before allowing navigation
+        binding.bottomNavigationView.setOnItemSelectedListener { item ->
+            // Check if user is trying to navigate to LocalShops (Society Shops)
+            if (item.itemId == R.id.localShopsFragment) {
+                val currentUser = FirebaseAuth.getInstance().currentUser
+                val sharedPref = getSharedPreferences("pref", Context.MODE_PRIVATE)
+                val isUserVerified = sharedPref.getBoolean("isUserVerified", false)
+                
+                if (currentUser == null || !isUserVerified) {
+                    // User not authenticated or not verified - redirect to approval screen
+                    navController.navigate(R.id.action_global_accountApprovalFragment, null, navOptionsClearBackStack)
+                    false // Prevent default navigation
+                } else {
+                    // User is verified - allow default navigation via setupWithNavController
+                    true
+                }
+            } else {
+                // For other items, allow default navigation
+                true
+            }
+        }
+        
+        // Setup BottomNavigationView with NavController (this will handle navigation when listener returns true)
         binding.bottomNavigationView.setupWithNavController(navController)
 
         // Listen for destination changes to update UI visibility (drawer, toolbar, bottom nav, etc.)
@@ -94,7 +130,18 @@ class MainActivity : AppCompatActivity(), AppNavigator {
             // Check if app was opened from a notification
             handleNotificationNavigation(intent)
             if (intent.extras?.getString("notification_screen") == null) {
-                navigateTo(Destination.LoginFragment)
+                // Check if user is already logged in - verify with database, not just SharedPreferences
+                val currentUser = FirebaseAuth.getInstance().currentUser
+                val sharedPref = getSharedPreferences("pref", Context.MODE_PRIVATE)
+                val isProfileCreated = sharedPref.getBoolean("isProfileCreated", false)
+                
+                if (currentUser != null && isProfileCreated) {
+                    // Verify user status from database (not just SharedPreferences which might be stale)
+                    verifyUserStatusAndNavigate(currentUser.uid)
+                } else {
+                    // User not logged in - navigate to login
+                    navigateTo(Destination.LoginFragment)
+                }
             }
         }
 
@@ -251,8 +298,24 @@ class MainActivity : AppCompatActivity(), AppNavigator {
             Destination.HomeFragment -> navController.navigate(R.id.action_global_homeFragment, null, navOptionsClearBackStack)
             Destination.CommunityFragment -> navController.navigate(R.id.action_global_communityFragment, null, navOptions)
             Destination.LocalShops -> {
-                // Check if user is shop owner - if yes, go directly to shop list, otherwise show categories
-                checkUserRoleAndNavigate("Local")
+                // Navigate to LocalShopsFragment (which will handle role-based content)
+                // Check authentication first
+                val currentUser = FirebaseAuth.getInstance().currentUser
+                val sharedPref = getSharedPreferences("pref", Context.MODE_PRIVATE)
+                val isUserVerified = sharedPref.getBoolean("isUserVerified", false)
+                val isProfileCreated = sharedPref.getBoolean("isProfileCreated", false)
+                
+                if (currentUser == null || !isProfileCreated) {
+                    // Not logged in or profile not created - redirect to login
+                    navController.navigate(R.id.action_global_loginFragment, null, navOptionsClearBackStack)
+                } else if (!isUserVerified) {
+                    // User not verified - redirect to approval screen
+                    navController.navigate(R.id.action_global_accountApprovalFragment, null, navOptionsClearBackStack)
+                } else {
+                    // User is authenticated and verified - navigate to LocalShopsFragment with bottom nav
+                    // Use navOptions to keep bottom nav visible (same as CommunityFragment)
+                    navController.navigate(R.id.action_global_localShopsFragment, null, navOptions)
+                }
             }
             Destination.CityShops -> {
                 // Check if user is shop owner - if yes, go directly to shop list, otherwise show categories
@@ -366,6 +429,43 @@ class MainActivity : AppCompatActivity(), AppNavigator {
             // On error, default to category grid
             val bundle = bundleOf("filterType" to filterType)
             navController.navigate(R.id.action_global_shopCategoriesFragment, bundle, navOptionsForTab)
+        }
+    }
+
+    private fun verifyUserStatusAndNavigate(uid: String) {
+        val databaseRef = FirebaseDatabase.getInstance().getReference("users").child(uid)
+        databaseRef.get().addOnSuccessListener { dataSnapshot ->
+            if (dataSnapshot.exists() && dataSnapshot.child("name").value != null) {
+                val status = (dataSnapshot.child("status").value as? String) ?: ""
+                val sharedPref = getSharedPreferences("pref", Context.MODE_PRIVATE)
+                
+                if (status.equals("Approved", ignoreCase = true)) {
+                    // User is approved - update SharedPreferences and navigate to Society Shops
+                    val editor = sharedPref.edit()
+                    editor.putBoolean("isUserVerified", true)
+                    editor.apply()
+                    navigateTo(Destination.LocalShops)
+                } else {
+                    // User is not approved - ensure SharedPreferences reflects this and navigate to approval screen
+                    val editor = sharedPref.edit()
+                    editor.putBoolean("isUserVerified", false)
+                    editor.apply()
+                    navigateTo(Destination.AccountApprovalFragment)
+                }
+            } else {
+                // Profile doesn't exist - navigate to account setup
+                navigateTo(Destination.AccountSetupFragment)
+            }
+        }.addOnFailureListener { exception ->
+            Log.e("TAG", "verifyUserStatusAndNavigate: Failed to retrieve data", exception)
+            // On error, check SharedPreferences as fallback
+            val sharedPref = getSharedPreferences("pref", Context.MODE_PRIVATE)
+            val isUserVerified = sharedPref.getBoolean("isUserVerified", false)
+            if (isUserVerified) {
+                navigateTo(Destination.LocalShops)
+            } else {
+                navigateTo(Destination.AccountApprovalFragment)
+            }
         }
     }
 
