@@ -904,7 +904,16 @@ class ShopRepositoryImpl : ShopRepository {
         val query = cartRef.child(uid)
         val listener = object : ValueEventListener {
             override fun onDataChange(snapshot: DataSnapshot) {
-                val cartItems = snapshot.children.mapNotNull { it.getValue(CartItem::class.java) }
+                // Safely parse cart items, skipping invalid entries (e.g., Long timestamps, metadata)
+                val cartItems = snapshot.children.mapNotNull { childSnapshot ->
+                    try {
+                        childSnapshot.getValue(CartItem::class.java)
+                    } catch (e: Exception) {
+                        // Skip invalid entries (e.g., timestamps, metadata, corrupted data)
+                        android.util.Log.w("ShopRepositoryImpl", "Skipping invalid cart entry: ${childSnapshot.key}, error: ${e.message}")
+                        null
+                    }
+                }
                 
                 // Fetch product images for cart items that don't have them
                 val updatedCartItems = cartItems.map { cartItem ->
@@ -977,7 +986,16 @@ class ShopRepositoryImpl : ShopRepository {
 
             // Get cart items
             val cartSnapshot = cartRef.child(uid).get().await()
-            val cartItems = cartSnapshot.children.mapNotNull { it.getValue(CartItem::class.java) }
+            // Safely parse cart items, skipping invalid entries (e.g., Long timestamps, metadata)
+            val cartItems = cartSnapshot.children.mapNotNull { childSnapshot ->
+                try {
+                    childSnapshot.getValue(CartItem::class.java)
+                } catch (e: Exception) {
+                    // Skip invalid entries (e.g., timestamps, metadata, corrupted data)
+                    android.util.Log.w("ShopRepositoryImpl", "Skipping invalid cart entry in placeOrderFromCart: ${childSnapshot.key}, error: ${e.message}")
+                    null
+                }
+            }
             
             if (cartItems.isEmpty()) {
                 return Resource.Error("Cart is empty")

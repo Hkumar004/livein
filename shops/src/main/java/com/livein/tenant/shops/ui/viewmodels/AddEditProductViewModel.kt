@@ -50,7 +50,7 @@ class AddEditProductViewModel : ViewModel() {
         return when (catalogType) {
             "Iron Clothes" -> "SERVICE"
             "Rentals", "Used Cars", "Travels" -> "CLASSIFIED"
-            "Bakery", "Nuts", "Ladies Fashions", "Male Fashions", "Kids Fashion", 
+            "Bakery", "Nuts", "Ladies Fashions", "Mens Fashion", "Kids Fashion", 
             "Vegetables", "Restaurant Section", "Flowers" -> "E_COMMERCE"
             else -> "E_COMMERCE" // Default to E_COMMERCE for unknown types
         }

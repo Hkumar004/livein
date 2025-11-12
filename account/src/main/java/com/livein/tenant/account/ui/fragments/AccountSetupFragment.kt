@@ -224,7 +224,8 @@ class AccountSetupFragment : Fragment() {
             val name = binding.textFullName.text.toString()
             val roleSelection = binding.dropdownYouAre.text.toString()
             val normalizedRole = when (roleSelection.trim()) {
-                "Tenant" -> "tenant"
+                "User" -> "tenant" // UI shows "User" but database stores as "tenant"
+                "Tenant" -> "tenant" // Keep backward compatibility
                 "Shop Owner" -> "shop_owner"
                 else -> roleSelection.trim().lowercase()
             }

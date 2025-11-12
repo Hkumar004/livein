@@ -53,10 +53,12 @@ class ShopCategoryAdapter(
                     "Bakery" -> "ic_bakery"
                     "Nuts" -> "ic_nuts"
                     "Ladies Fashion" -> "ic_ladies_fashion"
-                    "Male Fashion" -> "ic_male_fashion"
+                    "Male Fashion" -> "ic_male_fashion" // Backward compatibility with old data
+                    "Mens Fashion" -> "ic_male_fashion" // New name
                     "Kids Fashion" -> "ic_kids_fashion"
                     "Vegetables" -> "ic_vegetables"
-                    "Pickles" -> "ic_pickles"
+                    "Pickles" -> "ic_pickles" // Backward compatibility with old data
+                    "Pickles & Oils" -> "ic_pickles" // New name
                     "Stitching" -> "ic_stitching"
                     "Snacks & Sweets" -> "ic_snacks_sweets"
                     else -> "ic_other"
