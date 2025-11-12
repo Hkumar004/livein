@@ -17,7 +17,9 @@ import com.bumptech.glide.Glide
 import com.livein.tenant.core.navigation.AppNavigator
 import com.livein.tenant.core.navigation.Destination
 import com.livein.tenant.core.utils.Resource
+import com.google.android.material.chip.Chip
 import com.livein.tenant.shops.data.model.Product
+import com.livein.tenant.shops.data.model.ProductVariant
 import com.livein.tenant.shops.data.model.Shop
 import com.livein.tenant.shops.databinding.FragmentProductDetailsBinding
 import com.livein.tenant.shops.ui.viewmodels.ProductDetailsViewModel
@@ -86,20 +88,47 @@ class ProductDetailsFragment : Fragment() {
                                 binding.productNameTextView.visibility = View.VISIBLE
                                 binding.productPriceTextView.visibility = View.VISIBLE
                                 binding.productDescriptionTextView.visibility = View.VISIBLE
-                                binding.quantitySelectorLayout.visibility = View.VISIBLE
                                 
-                                // Update UI based on ownership (will be called again when shop data loads)
+                                // Update UI based on ownership (will be called again when shop data and user role loads)
+                                // This will set quantitySelectorLayout visibility appropriately
                                 updateUIBasedOnOwnership()
 
                                 val product = resource.data
+                                
+                                // Category tag (optional) - display in front of product name
+                                if (product.category.isNotEmpty()) {
+                                    binding.productCategoryTag.visibility = View.VISIBLE
+                                    binding.productCategoryTag.text = product.category
+                                } else {
+                                    binding.productCategoryTag.visibility = View.GONE
+                                }
+                                
                                 binding.productNameTextView.text = product.productName
-                                binding.productPriceTextView.text = "₹ ${String.format("%.2f", product.price)}"
+                                // Price is no longer on Product - it's on variants/services
+                                // For E_COMMERCE: Will show price after variant selection
+                                // For CLASSIFIED: Price might be in description
+                                // For SERVICE: Price is in service menu
+                                when (product.productModel) {
+                                    "E_COMMERCE" -> binding.productPriceTextView.text = "Select variant to see price"
+                                    "CLASSIFIED" -> binding.productPriceTextView.text = "View details"
+                                    "SERVICE" -> binding.productPriceTextView.text = "View menu"
+                                    else -> binding.productPriceTextView.text = "Price not available"
+                                }
                                 binding.productDescriptionTextView.text = product.description
                                 Glide.with(requireContext()).load(product.productImage).into(binding.productImageView)
+                                
+                                // For E_COMMERCE products, disable buttons until variant is selected
+                                if (product.productModel == "E_COMMERCE") {
+                                    binding.placeOrderButton.isEnabled = false
+                                    binding.preOrderButton.isEnabled = false
+                                    binding.addToCartButton.isEnabled = false
+                                    binding.orderOnWhatsAppButton.isEnabled = false
+                                }
                             }
                             is Resource.Error -> {
                                 binding.progressBar.visibility = View.GONE
                                 binding.productImageCard.visibility = View.GONE
+                                binding.productCategoryTag.visibility = View.GONE
                                 binding.productNameTextView.visibility = View.GONE
                                 binding.productPriceTextView.visibility = View.GONE
                                 binding.productDescriptionTextView.visibility = View.GONE
@@ -112,6 +141,36 @@ class ProductDetailsFragment : Fragment() {
                                 binding.emptyProductMessage.visibility = View.VISIBLE
                                 binding.emptyProductMessage.text = resource.message ?: "Product not found."
                                 Toast.makeText(requireContext(), resource.message ?: "Error loading product", Toast.LENGTH_SHORT).show()
+                            }
+                        }
+                    }
+                }
+
+                // Observe variants for E_COMMERCE products
+                launch {
+                    viewModel.variants.collect { resource ->
+                        if (resource is Resource.Success) {
+                            val chipGroup = binding.variantChipGroup
+                            chipGroup.removeAllViews()
+                            if (resource.data.isNotEmpty()) {
+                                chipGroup.visibility = View.VISIBLE
+                                resource.data.forEachIndexed { index, v ->
+                                    val chip = Chip(requireContext())
+                                    chip.text = if (v.price > 0) "${v.name} - ₹${String.format("%.2f", v.price)}" else v.name
+                                    chip.isCheckable = true
+                                    chip.setOnClickListener {
+                                        viewModel.selectVariant(v)
+                                        binding.productPriceTextView.text = "₹ ${String.format("%.2f", v.price)}"
+                                    }
+                                    chipGroup.addView(chip)
+                                    if (index == 0) {
+                                        chip.isChecked = true
+                                        viewModel.selectVariant(v)
+                                        binding.productPriceTextView.text = "₹ ${String.format("%.2f", v.price)}"
+                                    }
+                                }
+                            } else {
+                                chipGroup.visibility = View.GONE
                             }
                         }
                     }
@@ -130,6 +189,16 @@ class ProductDetailsFragment : Fragment() {
                             is Resource.Error -> {
                                 // Shop loading failed
                             }
+                        }
+                    }
+                }
+
+                launch {
+                    // Observe if user is any shop owner to update UI accordingly
+                    viewModel.isUserAnyShopOwner.collect { isAnyShopOwner ->
+                        if (isAnyShopOwner != null) {
+                            // User role check completed, update UI
+                            updateUIBasedOnOwnership()
                         }
                     }
                 }
@@ -169,6 +238,23 @@ class ProductDetailsFragment : Fragment() {
                     }
                 }
 
+                // Observe selected variant to enable/disable buttons for E_COMMERCE products
+                launch {
+                    viewModel.selectedVariant.collect { variant ->
+                        val productResource = viewModel.product.value
+                        if (productResource is Resource.Success) {
+                            val product = productResource.data
+                            if (product.productModel == "E_COMMERCE") {
+                                val isVariantSelected = variant != null
+                                binding.placeOrderButton.isEnabled = isVariantSelected
+                                binding.preOrderButton.isEnabled = isVariantSelected
+                                binding.addToCartButton.isEnabled = isVariantSelected
+                                binding.orderOnWhatsAppButton.isEnabled = isVariantSelected
+                            }
+                        }
+                    }
+                }
+
                 launch {
                     viewModel.deleteStatus.collect { resource ->
                         when (resource) {
@@ -192,22 +278,38 @@ class ProductDetailsFragment : Fragment() {
     private fun updateUIBasedOnOwnership() {
         // Show different UI based on ownership
         Log.d("ProductDetailsFragment", "Updating UI based on ownership. isShopOwner: ${viewModel.isShopOwner}")
+        
+        // Check if user is any shop owner (not just owner of this shop)
+        val isUserAnyShopOwner = viewModel.isUserAnyShopOwner.value == true
+        
         if (viewModel.isShopOwner) {
-            // Shop owner sees edit/delete options
-            Log.d("ProductDetailsFragment", "Showing edit/delete buttons for shop owner")
+            // User is the owner of THIS shop - show edit/delete options
+            Log.d("ProductDetailsFragment", "Showing edit/delete buttons for shop owner of this shop")
             binding.orderOnWhatsAppButton.visibility = View.GONE
             binding.placeOrderButton.visibility = View.GONE
             binding.preOrderButton.visibility = View.GONE
             binding.addToCartButton.visibility = View.GONE
+            binding.quantitySelectorLayout.visibility = View.GONE
             binding.editProductButton.visibility = View.VISIBLE
             binding.deleteProductButton.visibility = View.VISIBLE
+        } else if (isUserAnyShopOwner) {
+            // User is a shop owner viewing another shop's product - read-only view, no buttons
+            Log.d("ProductDetailsFragment", "Shop owner viewing another shop's product - read-only view")
+            binding.orderOnWhatsAppButton.visibility = View.GONE
+            binding.placeOrderButton.visibility = View.GONE
+            binding.preOrderButton.visibility = View.GONE
+            binding.addToCartButton.visibility = View.GONE
+            binding.quantitySelectorLayout.visibility = View.GONE
+            binding.editProductButton.visibility = View.GONE
+            binding.deleteProductButton.visibility = View.GONE
         } else {
-            // Customer sees order/cart options
+            // Regular customer - show order/cart options
             Log.d("ProductDetailsFragment", "Showing order/cart buttons for customer")
             binding.orderOnWhatsAppButton.visibility = View.VISIBLE
             binding.placeOrderButton.visibility = View.VISIBLE
             binding.preOrderButton.visibility = View.VISIBLE
             binding.addToCartButton.visibility = View.VISIBLE
+            binding.quantitySelectorLayout.visibility = View.VISIBLE
             binding.editProductButton.visibility = View.GONE
             binding.deleteProductButton.visibility = View.GONE
         }
@@ -239,11 +341,19 @@ class ProductDetailsFragment : Fragment() {
         binding.placeOrderButton.setOnClickListener {
             val productResource = viewModel.product.value
             val shopResource = viewModel.shop.value
+            val variant = viewModel.selectedVariant.value
             
             if (productResource is Resource.Success && shopResource is Resource.Success) {
                 val product = productResource.data
                 val shop = shopResource.data
-                showPlaceOrderConfirmationDialog(product, shop, isPreOrder = false)
+                
+                // For E_COMMERCE products, variant must be selected
+                if (product.productModel == "E_COMMERCE" && variant == null) {
+                    Toast.makeText(requireContext(), "Please select a variant before placing order", Toast.LENGTH_SHORT).show()
+                    return@setOnClickListener
+                }
+                
+                showPlaceOrderConfirmationDialog(product, shop, variant, isPreOrder = false)
             } else {
                 Toast.makeText(requireContext(), "Product or shop information not available", Toast.LENGTH_SHORT).show()
             }
@@ -253,11 +363,19 @@ class ProductDetailsFragment : Fragment() {
         binding.preOrderButton.setOnClickListener {
             val productResource = viewModel.product.value
             val shopResource = viewModel.shop.value
+            val variant = viewModel.selectedVariant.value
             
             if (productResource is Resource.Success && shopResource is Resource.Success) {
                 val product = productResource.data
                 val shop = shopResource.data
-                showPreOrderDialog(product, shop)
+                
+                // For E_COMMERCE products, variant must be selected
+                if (product.productModel == "E_COMMERCE" && variant == null) {
+                    Toast.makeText(requireContext(), "Please select a variant before placing pre-order", Toast.LENGTH_SHORT).show()
+                    return@setOnClickListener
+                }
+                
+                showPreOrderDialog(product, shop, variant)
             } else {
                 Toast.makeText(requireContext(), "Product or shop information not available", Toast.LENGTH_SHORT).show()
             }
@@ -266,9 +384,24 @@ class ProductDetailsFragment : Fragment() {
         // Add to Cart Button Click
         binding.addToCartButton.setOnClickListener {
             val productResource = viewModel.product.value
+            val variant = viewModel.selectedVariant.value
             if (productResource is Resource.Success) {
                 val product = productResource.data
-                viewModel.addToCart(product, quantity)
+                if (product.productModel == "E_COMMERCE") {
+                    if (variant == null) {
+                        Toast.makeText(requireContext(), "Select a variant before adding to cart", Toast.LENGTH_SHORT).show()
+                        return@setOnClickListener
+                    }
+                    viewModel.addToCart(
+                        product = product,
+                        quantity = quantity,
+                        variantId = variant.variantId,
+                        variantName = variant.name,
+                        variantPrice = variant.price
+                    )
+                } else {
+                    viewModel.addToCart(product, quantity)
+                }
             } else {
                 Toast.makeText(requireContext(), "Product information not available", Toast.LENGTH_SHORT).show()
             }
@@ -308,15 +441,37 @@ class ProductDetailsFragment : Fragment() {
         binding.orderOnWhatsAppButton.setOnClickListener {
             val productResource = viewModel.product.value
             val shopResource = viewModel.shop.value
+            val variant = viewModel.selectedVariant.value
             
             if (productResource is Resource.Success && shopResource is Resource.Success) {
                 val product = productResource.data
                 val shop = shopResource.data
+                
+                // For E_COMMERCE products, variant must be selected
+                if (product.productModel == "E_COMMERCE" && variant == null) {
+                    Toast.makeText(requireContext(), "Please select a variant before ordering on WhatsApp", Toast.LENGTH_SHORT).show()
+                    return@setOnClickListener
+                }
+                
                 if (shop.phoneNumber.isBlank()) {
                     Toast.makeText(requireContext(), "This shop has not provided a WhatsApp number.", Toast.LENGTH_SHORT).show()
                     return@setOnClickListener
                 }
-                val message = "Hi, I'd like to order: ${product.productName} (Quantity: $quantity)."
+                
+                // Build message with variant info and category if applicable
+                val variantInfo = if (variant != null) {
+                    " - ${variant.name} (₹${String.format("%.2f", variant.price)})"
+                } else {
+                    ""
+                }
+                val categoryInfo = if (product.category.isNotEmpty()) {
+                    " [${product.category}]"
+                } else {
+                    ""
+                }
+                val totalPrice = if (variant != null) variant.price * quantity else 0.0
+                val message = "Hi, I'd like to order: ${product.productName}$categoryInfo$variantInfo (Quantity: $quantity). Total: ₹${String.format("%.2f", totalPrice)}"
+                
                 val intent = Intent(Intent.ACTION_VIEW)
                 intent.data = Uri.parse("https://api.whatsapp.com/send?phone=${shop.phoneNumber}&text=${URLEncoder.encode(message, "UTF-8")}")
                 try {
@@ -330,26 +485,44 @@ class ProductDetailsFragment : Fragment() {
         }
     }
 
-    private fun showPlaceOrderConfirmationDialog(product: Product, shop: Shop, isPreOrder: Boolean = false) {
-        val totalPrice = product.price * quantity
+    private fun showPlaceOrderConfirmationDialog(product: Product, shop: Shop, variant: ProductVariant?, isPreOrder: Boolean = false) {
+        // Get price from selected variant for E_COMMERCE products
+        val variantInfo = if (variant != null) {
+            "\nVariant: ${variant.name}"
+        } else {
+            ""
+        }
+        val categoryInfo = if (product.category.isNotEmpty()) {
+            " [${product.category}]"
+        } else {
+            ""
+        }
+        val unitPrice = variant?.price ?: 0.0
+        val totalPrice = unitPrice * quantity
         
         androidx.appcompat.app.AlertDialog.Builder(requireContext())
             .setTitle(if (isPreOrder) "Confirm Pre-order" else "Confirm Order")
             .setMessage(
                 "You are about to place ${if (isPreOrder) "a pre-order" else "an order"}:\n\n" +
-                "Product: ${product.productName}\n" +
+                "Product: ${product.productName}$categoryInfo$variantInfo\n" +
                 "Quantity: $quantity\n" +
+                "Unit Price: ₹ ${String.format("%.2f", unitPrice)}\n" +
                 "Total Amount: ₹ ${String.format("%.2f", totalPrice)}\n\n" +
                 "Do you want to proceed?"
             )
             .setPositiveButton(if (isPreOrder) "Yes, Place Pre-order" else "Yes, Place Order") { _, _ ->
-                viewModel.placeOrderInDatabase(product, shop, quantity)
+                viewModel.placeOrderInDatabase(
+                    product, shop, quantity,
+                    variantId = variant?.variantId ?: "",
+                    variantName = variant?.name ?: "",
+                    variantPrice = variant?.price ?: 0.0
+                )
             }
             .setNegativeButton("Cancel", null)
             .show()
     }
 
-    private fun showPreOrderDialog(product: Product, shop: Shop) {
+    private fun showPreOrderDialog(product: Product, shop: Shop, variant: ProductVariant?) {
         val dialogView = layoutInflater.inflate(com.livein.tenant.shops.R.layout.dialog_pre_order, null)
         val datePicker = dialogView.findViewById<android.widget.DatePicker>(com.livein.tenant.shops.R.id.datePicker)
         val timePicker = dialogView.findViewById<android.widget.TimePicker>(com.livein.tenant.shops.R.id.timePicker)
@@ -383,6 +556,9 @@ class ProductDetailsFragment : Fragment() {
                 
                 viewModel.placeOrderInDatabase(
                     product, shop, quantity,
+                    variantId = variant?.variantId ?: "",
+                    variantName = variant?.name ?: "",
+                    variantPrice = variant?.price ?: 0.0,
                     isPreOrder = true,
                     preOrderDate = preOrderDate,
                     preOrderTime = preOrderTime,

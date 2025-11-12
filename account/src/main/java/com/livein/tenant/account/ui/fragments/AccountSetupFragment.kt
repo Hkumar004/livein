@@ -19,6 +19,7 @@ import com.livein.tenant.core.navigation.AppNavigator
 import com.livein.tenant.core.navigation.Destination
 import com.livein.tenant.core.utils.SharedPrefManager
 import com.livein.tenant.firebase.database.FirebaseDatabaseManager
+import com.livein.tenant.firebase.messaging.FCMTokenManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -70,12 +71,22 @@ class AccountSetupFragment : Fragment() {
     // setupFileSelector() method removed - document upload no longer required
 
     private fun fetchSocieties() {
+        // Show loading indicator for society dropdown
+        binding.progressSociety.visibility = View.VISIBLE
+        binding.dropdownSocietyName.isEnabled = false
+        binding.dropdownSocietyName.setText("Loading...", false) // Show loading text
+        binding.textSocietyNameInputLayout.hint = "Loading societies..."
+        
         CoroutineScope(Dispatchers.IO).launch {
             val path = "societies"
             val snapshot = FirebaseDatabase.getInstance().getReference(path).get().await()
             val data = snapshot.value
 
             withContext(Dispatchers.Main) {
+                // Hide loading indicator
+                binding.progressSociety.visibility = View.GONE
+                binding.textSocietyNameInputLayout.hint = "Select Society"
+                
                 if (data is Map<*, *>) {
                     val societies = data.mapNotNull {
                         val id = it.key as? String
@@ -85,12 +96,25 @@ class AccountSetupFragment : Fragment() {
                     }
                     Log.d(TAG, "fetchSocieties: ${societies.toString()}")
                     populateSocietyDropdown(societies)
+                    // Enable dropdown after data is loaded
+                    binding.dropdownSocietyName.isEnabled = true
+                    binding.dropdownSocietyName.setText("", false) // Clear loading text
+                } else {
+                    // Enable dropdown even if no data (to show error state)
+                    binding.dropdownSocietyName.isEnabled = true
+                    binding.dropdownSocietyName.setText("", false) // Clear loading text
                 }
             }
         }
     }
 
     private fun fetchBlocks(societyId: String) {
+        // Show loading indicator for block dropdown
+        binding.progressBlock.visibility = View.VISIBLE
+        binding.dropdownBlockBuilding.isEnabled = false
+        binding.dropdownBlockBuilding.setText("Loading...", false) // Show loading text
+        binding.textBlockBuildingInputLayout.hint = "Loading blocks..."
+        
         CoroutineScope(Dispatchers.IO).launch {
             try {
                 val path = "societies/$societyId/blocks"
@@ -98,18 +122,36 @@ class AccountSetupFragment : Fragment() {
                 val data = snapshot.value
 
                 withContext(Dispatchers.Main) {
+                    // Hide loading indicator
+                    binding.progressBlock.visibility = View.GONE
+                    binding.textBlockBuildingInputLayout.hint = "Select Block / Building"
+                    
                     // Handle the data as a Map instead of List
                     if (data is Map<*, *>) {
                         // Extract values and filter strings
                         val blocks = data.values.filterIsInstance<String>()
                         Log.d(TAG, "Fetched blocks: $blocks")
                         populateBlocksDropdown(blocks)
+                        // Enable dropdown after data is loaded
+                        binding.dropdownBlockBuilding.isEnabled = true
+                        binding.dropdownBlockBuilding.setText("", false) // Clear loading text
                     } else {
                         Log.w(TAG, "Blocks data is not in expected format")
+                        // Enable dropdown even if no data
+                        binding.dropdownBlockBuilding.isEnabled = true
+                        binding.dropdownBlockBuilding.setText("", false) // Clear loading text
                     }
                 }
             } catch (e: Exception) {
                 Log.e(TAG, "Error fetching blocks", e)
+                withContext(Dispatchers.Main) {
+                    // Hide loading indicator on error
+                    binding.progressBlock.visibility = View.GONE
+                    binding.textBlockBuildingInputLayout.hint = "Select Block / Building"
+                    // Enable dropdown even on error
+                    binding.dropdownBlockBuilding.isEnabled = true
+                    binding.dropdownBlockBuilding.setText("", false) // Clear loading text
+                }
             }
         }
     }
@@ -183,14 +225,16 @@ class AccountSetupFragment : Fragment() {
             val roleSelection = binding.dropdownYouAre.text.toString()
             val normalizedRole = when (roleSelection.trim()) {
                 "Tenant" -> "tenant"
-                "Admin" -> "admin"
                 "Shop Owner" -> "shop_owner"
                 else -> roleSelection.trim().lowercase()
             }
             val requestDate = java.time.LocalDate.now()
                 .format(java.time.format.DateTimeFormatter.ofPattern("dd-MM-yyyy"))
-            // All users start with "Pending" status - must be approved by admin
-            val status = "Pending"
+            // Tenant role is auto-approved, Shop Owner requires approval
+            val status = when (normalizedRole) {
+                "tenant" -> "Approved"
+                else -> "Pending"
+            }
             val societyId = selectedSocietyId // Replace with actual logic to fetch ID if needed
 
             if (societyName.isNotEmpty() && email != null && selectedSocietyId != "None") {
@@ -246,6 +290,9 @@ class AccountSetupFragment : Fragment() {
 
                 // Save data in Firebase Realtime Database
                 val currentUserUid = FirebaseAuth.getInstance().currentUser?.uid
+                if (currentUserUid == null) {
+                    throw Exception("User not authenticated")
+                }
                 val path = "users/$currentUserUid"
                 FirebaseDatabaseManager.writeData(path, tenantData)
 
@@ -254,10 +301,35 @@ class AccountSetupFragment : Fragment() {
                     editor.putBoolean("isProfileCreated", true)
                     editor.apply()
 
-                    SharedPrefManager.putString("societyId",societyId)
-                    SharedPrefManager.putString("userName",name)
-                    SharedPrefManager.putString("flatDetails",blockName +" - $houseNo")
-                    SharedPrefManager.putString("contactNo",contactNo)
+                    // CRITICAL: Save all user data to SharedPreferences including userId and societyName
+                    // This ensures MainActivity can display correct UI immediately
+                    SharedPrefManager.putString("userId", currentUserUid) // CRITICAL: Save userId for FCM
+                    SharedPrefManager.putString("societyId", societyId)
+                    SharedPrefManager.putString("societyName", societyName) // CRITICAL: Save societyName
+                    SharedPrefManager.putString("userName", name)
+                    SharedPrefManager.putString("flatDetails", blockName + " - $houseNo")
+                    SharedPrefManager.putString("contactNo", contactNo)
+
+                    // CRITICAL: Register for FCM notifications after account setup
+                    // Even though user is not approved yet, we save the token so notifications work when approved
+                    if (societyId.isNotEmpty() && currentUserUid.isNotEmpty()) {
+                        CoroutineScope(Dispatchers.IO).launch {
+                            try {
+                                // Subscribe to society topic
+                                FCMTokenManager.subscribeToSocietyTopic(societyId)
+                                
+                                // Generate and save FCM token
+                                val token = FCMTokenManager.generateAndSaveToken(societyId, currentUserUid)
+                                if (token != null) {
+                                    Log.d("AccountSetupFragment", "✅ FCM token registered successfully for new user: $currentUserUid")
+                                } else {
+                                    Log.e("AccountSetupFragment", "❌ Failed to register FCM token for new user: $currentUserUid")
+                                }
+                            } catch (e: Exception) {
+                                Log.e("AccountSetupFragment", "❌ Error registering FCM token", e)
+                            }
+                        }
+                    }
 
                     binding.constraintLayoutAccSetup.removeView(progressBar)
                     navigator.navigateTo(Destination.AccountApprovalFragment)

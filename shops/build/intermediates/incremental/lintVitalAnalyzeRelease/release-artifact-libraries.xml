@@ -14,9 +14,9 @@
       proguardRules="proguard.txt"/>
   <library
       name=":@@:core::release"
-      jars="/Users/chaitanyskakde/.gradle/caches/8.11.1/transforms/9a055cf685e640ce1b9f0b7086fe5e46/transformed/out/jars/classes.jar:/Users/chaitanyskakde/.gradle/caches/8.11.1/transforms/9a055cf685e640ce1b9f0b7086fe5e46/transformed/out/jars/libs/R.jar"
+      jars="/Users/chaitanyskakde/.gradle/caches/8.11.1/transforms/a3e7e459b1b63e7a9a4f5d7771601465/transformed/out/jars/classes.jar:/Users/chaitanyskakde/.gradle/caches/8.11.1/transforms/a3e7e459b1b63e7a9a4f5d7771601465/transformed/out/jars/libs/R.jar"
       resolved="Live In:core:unspecified"
-      folder="/Users/chaitanyskakde/.gradle/caches/8.11.1/transforms/9a055cf685e640ce1b9f0b7086fe5e46/transformed/out"
+      folder="/Users/chaitanyskakde/.gradle/caches/8.11.1/transforms/a3e7e459b1b63e7a9a4f5d7771601465/transformed/out"
       manifest="AndroidManifest.xml"
       resFolder="res"
       assetsFolder="assets"

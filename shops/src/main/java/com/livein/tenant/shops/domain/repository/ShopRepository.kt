@@ -4,6 +4,8 @@ import android.net.Uri
 import com.livein.tenant.core.utils.Resource
 import com.livein.tenant.shops.data.model.Shop
 import com.livein.tenant.shops.data.model.Product
+import com.livein.tenant.shops.data.model.ProductVariant
+import com.livein.tenant.shops.data.model.ProductService
 import com.livein.tenant.shops.data.model.Order
 import com.livein.tenant.shops.data.model.CartItem
 import kotlinx.coroutines.flow.Flow
@@ -14,9 +16,9 @@ interface ShopRepository {
 
     /**
      * Creates a new shop in the database with "pending" status.
-     * This includes uploading the shop image to Firebase Storage.
+     * This includes uploading the shop image to Firebase Storage (optional).
      */
-    suspend fun createShop(shop: Shop, imageUri: Uri): Resource<Unit>
+    suspend fun createShop(shop: Shop, imageUri: Uri?): Resource<Unit>
 
     /**
      * Updates an existing shop in the database.
@@ -46,7 +48,8 @@ interface ShopRepository {
     /**
      * Adds a new product to a shop. Includes image upload.
      */
-    suspend fun addProduct(product: Product, imageUri: Uri): Resource<Unit>
+    // Returns the created productId on success
+    suspend fun addProduct(product: Product, imageUri: Uri): Resource<String>
 
     /**
      * Updates an existing product.
@@ -58,6 +61,50 @@ interface ShopRepository {
      * Deletes a product from a shop (and its image from storage).
      */
     suspend fun deleteProduct(product: Product): Resource<Unit>
+
+    // --- Product Variant Methods (for E-commerce products) ---
+
+    /**
+     * Gets all variants for a specific product.
+     */
+    fun getProductVariants(productId: String): Flow<Resource<List<ProductVariant>>>
+
+    /**
+     * Adds a new variant to a product.
+     */
+    suspend fun addProductVariant(variant: ProductVariant): Resource<Unit>
+
+    /**
+     * Updates an existing product variant.
+     */
+    suspend fun updateProductVariant(variant: ProductVariant): Resource<Unit>
+
+    /**
+     * Deletes a product variant.
+     */
+    suspend fun deleteProductVariant(productId: String, variantId: String): Resource<Unit>
+
+    // --- Product Service Methods (for Service products like Iron Clothes) ---
+
+    /**
+     * Gets all services for a specific shop.
+     */
+    fun getProductServices(shopId: String): Flow<Resource<List<ProductService>>>
+
+    /**
+     * Adds a new service to a shop.
+     */
+    suspend fun addProductService(service: ProductService): Resource<Unit>
+
+    /**
+     * Updates an existing product service.
+     */
+    suspend fun updateProductService(service: ProductService): Resource<Unit>
+
+    /**
+     * Deletes a product service.
+     */
+    suspend fun deleteProductService(shopId: String, serviceId: String): Resource<Unit>
 
     // --- Customer Browsing Methods ---
 
@@ -79,9 +126,9 @@ interface ShopRepository {
     fun getApprovedShopsByTypeAndSociety(shopType: String, societyId: String): Flow<Resource<List<Shop>>>
 
     /**
-     * Gets shops filtered by filterType ("Local" or "City") and category.
-     * For "Local": filters by category_society_status = "${category}_${societyId}_approved"
-     * For "City": filters by category_status = "${category}_approved"
+     * Gets shops filtered by filterType ("Local" or "City") and catalogType.
+     * For "Local": filters by catalogType_society_status = "${catalogType}_${societyId}_approved"
+     * For "City": filters by catalogType_status = "${catalogType}_approved"
      */
     fun getShops(filterType: String, category: String): Flow<Resource<List<Shop>>>
 

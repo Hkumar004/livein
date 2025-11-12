@@ -61,9 +61,6 @@ public final class FragmentExploreShopsBinding implements ViewBinding {
   public final MaterialButton myShopButton;
 
   @NonNull
-  public final MaterialButton myShopOrdersButton;
-
-  @NonNull
   public final ProgressBar progressBar;
 
   @NonNull
@@ -82,9 +79,8 @@ public final class FragmentExploreShopsBinding implements ViewBinding {
       @NonNull MaterialButton createShopButton, @NonNull View dividerView,
       @NonNull TextView emptyShopsMessage, @NonNull ImageButton imgBack,
       @NonNull MaterialButton myOrdersButton, @NonNull MaterialButton myShopButton,
-      @NonNull MaterialButton myShopOrdersButton, @NonNull ProgressBar progressBar,
-      @NonNull NestedScrollView scrollView, @NonNull RecyclerView shopsRecyclerView,
-      @NonNull TextView textPageTitleExploreShops) {
+      @NonNull ProgressBar progressBar, @NonNull NestedScrollView scrollView,
+      @NonNull RecyclerView shopsRecyclerView, @NonNull TextView textPageTitleExploreShops) {
     this.rootView = rootView;
     this.bottomButtonsContainer = bottomButtonsContainer;
     this.cardViewTopbarExploreShops = cardViewTopbarExploreShops;
@@ -97,7 +93,6 @@ public final class FragmentExploreShopsBinding implements ViewBinding {
     this.imgBack = imgBack;
     this.myOrdersButton = myOrdersButton;
     this.myShopButton = myShopButton;
-    this.myShopOrdersButton = myShopOrdersButton;
     this.progressBar = progressBar;
     this.scrollView = scrollView;
     this.shopsRecyclerView = shopsRecyclerView;
@@ -197,12 +192,6 @@ public final class FragmentExploreShopsBinding implements ViewBinding {
         break missingId;
       }
 
-      id = R.id.myShopOrdersButton;
-      MaterialButton myShopOrdersButton = ViewBindings.findChildViewById(rootView, id);
-      if (myShopOrdersButton == null) {
-        break missingId;
-      }
-
       id = R.id.progressBar;
       ProgressBar progressBar = ViewBindings.findChildViewById(rootView, id);
       if (progressBar == null) {
@@ -229,8 +218,8 @@ public final class FragmentExploreShopsBinding implements ViewBinding {
 
       return new FragmentExploreShopsBinding((ConstraintLayout) rootView, bottomButtonsContainer,
           cardViewTopbarExploreShops, cartBadge, cartButton, cartButtonContainer, createShopButton,
-          dividerView, emptyShopsMessage, imgBack, myOrdersButton, myShopButton, myShopOrdersButton,
-          progressBar, scrollView, shopsRecyclerView, textPageTitleExploreShops);
+          dividerView, emptyShopsMessage, imgBack, myOrdersButton, myShopButton, progressBar,
+          scrollView, shopsRecyclerView, textPageTitleExploreShops);
     }
     String missingId = rootView.getResources().getResourceName(id);
     throw new NullPointerException("Missing required view with ID: ".concat(missingId));

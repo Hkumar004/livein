@@ -48,9 +48,9 @@ class ShopListAdapter(
                     yourShopBadge.visibility = View.GONE
                 }
                 
-                // Show category badge if category is available
-                if (!shop.category.isNullOrEmpty()) {
-                    shopCategoryBadge.text = shop.category
+                // Show catalog type badge if catalogType is available
+                if (!shop.catalogType.isNullOrEmpty()) {
+                    shopCategoryBadge.text = shop.catalogType
                     shopCategoryBadge.visibility = View.VISIBLE
                 } else {
                     shopCategoryBadge.visibility = View.GONE

@@ -17,6 +17,7 @@ import androidx.viewbinding.ViewBinding;
 import androidx.viewbinding.ViewBindings;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.card.MaterialCardView;
+import com.google.android.material.chip.ChipGroup;
 import com.livein.tenant.shops.R;
 import java.lang.NullPointerException;
 import java.lang.Override;
@@ -63,6 +64,9 @@ public final class FragmentProductDetailsBinding implements ViewBinding {
   public final MaterialButton preOrderButton;
 
   @NonNull
+  public final TextView productCategoryTag;
+
+  @NonNull
   public final TextView productDescriptionTextView;
 
   @NonNull
@@ -89,6 +93,9 @@ public final class FragmentProductDetailsBinding implements ViewBinding {
   @NonNull
   public final TextView textPageTitleProductDetails;
 
+  @NonNull
+  public final ChipGroup variantChipGroup;
+
   private FragmentProductDetailsBinding(@NonNull ConstraintLayout rootView,
       @NonNull MaterialButton addToCartButton, @NonNull CardView cardViewTopbarProductDetails,
       @NonNull ImageButton cartButton, @NonNull ImageButton decreaseQuantityButton,
@@ -96,11 +103,12 @@ public final class FragmentProductDetailsBinding implements ViewBinding {
       @NonNull TextView emptyProductMessage, @NonNull ImageButton imgBack,
       @NonNull ImageButton increaseQuantityButton, @NonNull MaterialButton orderOnWhatsAppButton,
       @NonNull MaterialButton placeOrderButton, @NonNull MaterialButton preOrderButton,
-      @NonNull TextView productDescriptionTextView, @NonNull MaterialCardView productImageCard,
-      @NonNull ImageView productImageView, @NonNull TextView productNameTextView,
-      @NonNull TextView productPriceTextView, @NonNull ProgressBar progressBar,
-      @NonNull LinearLayout quantitySelectorLayout, @NonNull TextView quantityTextView,
-      @NonNull TextView textPageTitleProductDetails) {
+      @NonNull TextView productCategoryTag, @NonNull TextView productDescriptionTextView,
+      @NonNull MaterialCardView productImageCard, @NonNull ImageView productImageView,
+      @NonNull TextView productNameTextView, @NonNull TextView productPriceTextView,
+      @NonNull ProgressBar progressBar, @NonNull LinearLayout quantitySelectorLayout,
+      @NonNull TextView quantityTextView, @NonNull TextView textPageTitleProductDetails,
+      @NonNull ChipGroup variantChipGroup) {
     this.rootView = rootView;
     this.addToCartButton = addToCartButton;
     this.cardViewTopbarProductDetails = cardViewTopbarProductDetails;
@@ -114,6 +122,7 @@ public final class FragmentProductDetailsBinding implements ViewBinding {
     this.orderOnWhatsAppButton = orderOnWhatsAppButton;
     this.placeOrderButton = placeOrderButton;
     this.preOrderButton = preOrderButton;
+    this.productCategoryTag = productCategoryTag;
     this.productDescriptionTextView = productDescriptionTextView;
     this.productImageCard = productImageCard;
     this.productImageView = productImageView;
@@ -123,6 +132,7 @@ public final class FragmentProductDetailsBinding implements ViewBinding {
     this.quantitySelectorLayout = quantitySelectorLayout;
     this.quantityTextView = quantityTextView;
     this.textPageTitleProductDetails = textPageTitleProductDetails;
+    this.variantChipGroup = variantChipGroup;
   }
 
   @Override
@@ -224,6 +234,12 @@ public final class FragmentProductDetailsBinding implements ViewBinding {
         break missingId;
       }
 
+      id = R.id.productCategoryTag;
+      TextView productCategoryTag = ViewBindings.findChildViewById(rootView, id);
+      if (productCategoryTag == null) {
+        break missingId;
+      }
+
       id = R.id.productDescriptionTextView;
       TextView productDescriptionTextView = ViewBindings.findChildViewById(rootView, id);
       if (productDescriptionTextView == null) {
@@ -278,12 +294,19 @@ public final class FragmentProductDetailsBinding implements ViewBinding {
         break missingId;
       }
 
+      id = R.id.variantChipGroup;
+      ChipGroup variantChipGroup = ViewBindings.findChildViewById(rootView, id);
+      if (variantChipGroup == null) {
+        break missingId;
+      }
+
       return new FragmentProductDetailsBinding((ConstraintLayout) rootView, addToCartButton,
           cardViewTopbarProductDetails, cartButton, decreaseQuantityButton, deleteProductButton,
           editProductButton, emptyProductMessage, imgBack, increaseQuantityButton,
-          orderOnWhatsAppButton, placeOrderButton, preOrderButton, productDescriptionTextView,
-          productImageCard, productImageView, productNameTextView, productPriceTextView,
-          progressBar, quantitySelectorLayout, quantityTextView, textPageTitleProductDetails);
+          orderOnWhatsAppButton, placeOrderButton, preOrderButton, productCategoryTag,
+          productDescriptionTextView, productImageCard, productImageView, productNameTextView,
+          productPriceTextView, progressBar, quantitySelectorLayout, quantityTextView,
+          textPageTitleProductDetails, variantChipGroup);
     }
     String missingId = rootView.getResources().getResourceName(id);
     throw new NullPointerException("Missing required view with ID: ".concat(missingId));

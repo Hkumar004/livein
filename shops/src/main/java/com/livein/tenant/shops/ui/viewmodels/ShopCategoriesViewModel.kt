@@ -11,8 +11,9 @@ class ShopCategoriesViewModel : ViewModel() {
     val categories: StateFlow<List<String>> = _categories
     
     fun loadCategories(context: android.content.Context) {
-        val categoriesArray = context.resources.getStringArray(R.array.shop_categories)
-        _categories.value = categoriesArray.toList()
+        // Load new catalog_types array instead of old shop_categories
+        val catalogTypesArray = context.resources.getStringArray(R.array.catalog_types)
+        _categories.value = catalogTypesArray.toList()
     }
 }
 

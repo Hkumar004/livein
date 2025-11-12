@@ -1,6 +1,7 @@
 package com.livein.tenant.shops.ui.adapters
 
 import android.view.LayoutInflater
+import android.view.View
 import android.view.ViewGroup
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
@@ -27,6 +28,14 @@ class OrderProductAdapter : ListAdapter<CartItem, OrderProductAdapter.ProductVie
             binding.apply {
                 // Product name
                 productNameTextView.text = item.productName
+                
+                // Category tag (optional)
+                if (item.category.isNotEmpty()) {
+                    categoryTag.visibility = View.VISIBLE
+                    categoryTag.text = item.category
+                } else {
+                    categoryTag.visibility = View.GONE
+                }
                 
                 // Quantity
                 quantityTextView.text = "Qty: ${item.quantity}"

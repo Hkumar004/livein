@@ -6,8 +6,9 @@ data class Product(
     val productName: String = "",
     val productImage: String = "", // URL from Firebase Storage
     val description: String = "",
-    val price: Double = 0.0
+    val productModel: String = "", // Business model: "E_COMMERCE", "SERVICE", or "CLASSIFIED"
+    val category: String = "" // Optional category tag (e.g., "Rice", "Dosas", "Pizza")
 ) {
     // Firebase requires a no-argument constructor and default values for fields
-    constructor() : this("", "", "", "", "", 0.0)
+    constructor() : this("", "", "", "", "", "", "")
 }

@@ -37,6 +37,7 @@ sealed class Destination {
     data class CreateShopFragment(val shopType: String = "society_shop") : Destination()
     object MyShopOwner : Destination()
     data class ShopOrders(val shopId: String) : Destination()
+    data class ShopOrderDetails(val shopId: String, val orderId: String) : Destination()
     object CustomerOrders : Destination()
     object Cart : Destination()
     object EditShop : Destination()

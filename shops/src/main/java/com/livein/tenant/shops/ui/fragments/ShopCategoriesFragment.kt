@@ -61,10 +61,6 @@ class ShopCategoriesFragment : Fragment() {
     }
     
     private fun setupUI() {
-        binding.imgBackCategories.setOnClickListener {
-            navigator?.navigateTo(Destination.HomeFragment)
-        }
-        
         // Update title based on filter type
         val title = when (filterType) {
             "Local" -> "Local Shop Categories"
@@ -72,6 +68,7 @@ class ShopCategoriesFragment : Fragment() {
             else -> "Shop Categories"
         }
         binding.textTitleCategories.text = title
+        binding.textSubtitleCategories.text = "Discover shops near you"
         
         // Load categories
         viewModel.loadCategories(requireContext())
@@ -86,6 +83,19 @@ class ShopCategoriesFragment : Fragment() {
         binding.recyclerViewCategories.apply {
             layoutManager = GridLayoutManager(requireContext(), 3)
             this.adapter = adapter
+            val spacing = resources.getDimensionPixelSize(R.dimen.spacing_12)
+            if (itemDecorationCount == 0) {
+                addItemDecoration(object : androidx.recyclerview.widget.RecyclerView.ItemDecoration() {
+                    override fun getItemOffsets(
+                        outRect: android.graphics.Rect,
+                        view: android.view.View,
+                        parent: androidx.recyclerview.widget.RecyclerView,
+                        state: androidx.recyclerview.widget.RecyclerView.State
+                    ) {
+                        outRect.set(spacing, spacing, spacing, spacing)
+                    }
+                })
+            }
         }
     }
     

@@ -24,22 +24,23 @@ class CreateShopViewModel : ViewModel() {
     
     private var isInitialState = true
 
-    fun createShop(name: String, location: String, phoneNumber: String, shopType: String, societyId: String, category: String, imageUri: Uri?) {
+    fun createShop(name: String, location: String, phoneNumber: String, shopType: String, societyId: String, catalogType: String, imageUri: Uri?) {
         // Mark that we're no longer in initial state
         isInitialState = false
         // Reset to Loading first
         _createShopResult.value = Resource.Loading
         
         // Validate input fields
-        if (name.isBlank() || location.isBlank() || phoneNumber.isBlank() || category.isBlank()) {
+        if (name.isBlank() || location.isBlank() || phoneNumber.isBlank() || catalogType.isBlank()) {
             _createShopResult.value = Resource.Error("Please fill in all fields")
             return
         }
 
-        if (imageUri == null) {
-            _createShopResult.value = Resource.Error("Please select a shop image")
-            return
-        }
+        // Image is now optional - shop can be created without image
+        // if (imageUri == null) {
+        //     _createShopResult.value = Resource.Error("Please select a shop image")
+        //     return
+        // }
 
         // Validate phone number format
         if (!isValidPhoneNumber(phoneNumber)) {
@@ -49,7 +50,7 @@ class CreateShopViewModel : ViewModel() {
 
         viewModelScope.launch {
             try {
-                Log.d("CreateShopViewModel", "Starting shop creation with type: $shopType, societyId: $societyId, category: $category")
+                Log.d("CreateShopViewModel", "Starting shop creation with type: $shopType, societyId: $societyId, catalogType: $catalogType")
                 _createShopResult.value = Resource.Loading
                 
                 val shop = Shop(
@@ -58,7 +59,7 @@ class CreateShopViewModel : ViewModel() {
                     phoneNumber = phoneNumber.trim(),
                     shopType = shopType,
                     societyId = societyId,
-                    category = category.trim()
+                    catalogType = catalogType.trim()
                 )
                 
                 Log.d("CreateShopViewModel", "Shop data: $shop")

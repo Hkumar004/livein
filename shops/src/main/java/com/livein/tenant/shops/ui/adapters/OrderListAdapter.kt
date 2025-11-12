@@ -113,39 +113,12 @@ class OrderListAdapter(
                     root.setOnClickListener(null)
                 }
                 
-                // Show/hide status update buttons for shop owner only
-                // Note: actionButtonsLayout is a LinearLayout, not directly in binding
-                // We'll control button visibility directly
-                if (isShopOwner) {
-                    when (order.orderStatus.lowercase()) {
-                        "placed" -> {
-                            markCompletedButton.visibility = View.VISIBLE
-                            cancelOrderButton.visibility = View.VISIBLE
-                            // Find parent LinearLayout and show it
-                            val parent = markCompletedButton.parent as? ViewGroup
-                            parent?.visibility = View.VISIBLE
-                        }
-                        else -> {
-                            markCompletedButton.visibility = View.GONE
-                            cancelOrderButton.visibility = View.GONE
-                            val parent = markCompletedButton.parent as? ViewGroup
-                            parent?.visibility = View.GONE
-                        }
-                    }
-                    
-                    // Set click listeners
-                    markCompletedButton.setOnClickListener {
-                        onMarkCompleted?.invoke(order)
-                    }
-                    cancelOrderButton.setOnClickListener {
-                        onCancelOrder?.invoke(order)
-                    }
-                } else {
-                    markCompletedButton.visibility = View.GONE
-                    cancelOrderButton.visibility = View.GONE
-                    val parent = markCompletedButton.parent as? ViewGroup
-                    parent?.visibility = View.GONE
-                }
+                // Action buttons removed from order cards - they're now in the order details screen
+                // Hide buttons always (they're in details screen now)
+                markCompletedButton.visibility = View.GONE
+                cancelOrderButton.visibility = View.GONE
+                val parent = markCompletedButton.parent as? ViewGroup
+                parent?.visibility = View.GONE
             }
         }
 

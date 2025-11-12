@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:ns1="http://schemas.android.com/tools">
-    <string-array name="shop_categories">
+    <string-array name="catalog_types">
         <item>Restaurant</item>
         <item>Hotel</item>
         <item>General Store</item>
@@ -13,9 +13,18 @@
         <item>Stationery</item>
         <item>Gift Shop</item>
         <item>Book Store</item>
-        <item>Fitness Center</item>
-        <item>Pet Shop</item>
-        <item>Other</item>
+        <item>Rentals</item>
+        <item>Iron Clothes</item>
+        <item>Flowers</item>
+        <item>Bakery</item>
+        <item>Nuts</item>
+        <item>Ladies Fashion</item>
+        <item>Male Fashion</item>
+        <item>Kids Fashion</item>
+        <item>Vegetables</item>
+        <item>Pickles</item>
+        <item>Stitching</item>
+        <item>Snacks &amp; Sweets</item>
     </string-array>
     <string-array name="shop_types">
         <item>Society Shop</item>
@@ -23,9 +32,25 @@
     </string-array>
     <color name="add_button_green">#C8E6C9</color>
     <color name="add_button_green_dark">#4CAF50</color>
+    <color name="background_light_blue">#E3F2FD</color>
     <color name="black">#FF000000</color>
+    <color name="category_beauty_salon">#FF5252</color>
+    <color name="category_book_store">#009688</color>
+    <color name="category_clothing">#9C27B0</color>
+    <color name="category_electronics">#2196F3</color>
+    <color name="category_general_store">#4CAF50</color>
+    <color name="category_gift_shop">#FF9800</color>
+    <color name="category_grocery">#4CAF50</color>
+    <color name="category_hardware">#FF9800</color>
+    <color name="category_hotel">#2196F3</color>
+    <color name="category_pharmacy">#E91E63</color>
+    <color name="category_restaurant">#FF5252</color>
+    <color name="category_stationery">#009688</color>
     <color name="error_color">#FF5252</color>
     <color name="grey">#808080</color>
+    <color name="header_beige_pink">#F5E6D3</color>
+    <color name="header_subtitle_light_gray">#757575</color>
+    <color name="header_title_dark_gray">#424242</color>
     <color name="main_status_color">#FFFEF7FF</color>
     <color name="main_theme_color">#00ADC8</color>
     <color name="price_badge_yellow">#FFEB3B</color>
@@ -40,7 +65,11 @@
     <color name="strikethrough_grey">#9E9E9E</color>
     <color name="vegetarian_green">#4CAF50</color>
     <color name="white">#FFFFFFFF</color>
-    <string name="category_icon">Category Icon</string>
+    <dimen name="spacing_12">12dp</dimen>
+    <string name="catalog_type_icon">Catalog Type Icon</string>
+    <string name="product_model_classified">CLASSIFIED</string>
+    <string name="product_model_ecommerce">E_COMMERCE</string>
+    <string name="product_model_service">SERVICE</string>
     <style name="Base.Theme.Livein" parent="Theme.Material3.Light.NoActionBar">
         <item name="android:statusBarColor">@color/white</item>
         <item name="android:windowLightStatusBar">true</item>

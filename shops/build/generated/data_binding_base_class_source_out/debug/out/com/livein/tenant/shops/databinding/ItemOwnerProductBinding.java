@@ -29,6 +29,9 @@ public final class ItemOwnerProductBinding implements ViewBinding {
   public final ImageButton btnEdit;
 
   @NonNull
+  public final TextView categoryTag;
+
+  @NonNull
   public final ImageView imgProductImage;
 
   @NonNull
@@ -41,12 +44,13 @@ public final class ItemOwnerProductBinding implements ViewBinding {
   public final TextView textProductPrice;
 
   private ItemOwnerProductBinding(@NonNull MaterialCardView rootView,
-      @NonNull ImageButton btnDelete, @NonNull ImageButton btnEdit,
+      @NonNull ImageButton btnDelete, @NonNull ImageButton btnEdit, @NonNull TextView categoryTag,
       @NonNull ImageView imgProductImage, @NonNull LinearLayout layoutActionButtons,
       @NonNull TextView textProductName, @NonNull TextView textProductPrice) {
     this.rootView = rootView;
     this.btnDelete = btnDelete;
     this.btnEdit = btnEdit;
+    this.categoryTag = categoryTag;
     this.imgProductImage = imgProductImage;
     this.layoutActionButtons = layoutActionButtons;
     this.textProductName = textProductName;
@@ -92,6 +96,12 @@ public final class ItemOwnerProductBinding implements ViewBinding {
         break missingId;
       }
 
+      id = R.id.categoryTag;
+      TextView categoryTag = ViewBindings.findChildViewById(rootView, id);
+      if (categoryTag == null) {
+        break missingId;
+      }
+
       id = R.id.img_productImage;
       ImageView imgProductImage = ViewBindings.findChildViewById(rootView, id);
       if (imgProductImage == null) {
@@ -117,7 +127,7 @@ public final class ItemOwnerProductBinding implements ViewBinding {
       }
 
       return new ItemOwnerProductBinding((MaterialCardView) rootView, btnDelete, btnEdit,
-          imgProductImage, layoutActionButtons, textProductName, textProductPrice);
+          categoryTag, imgProductImage, layoutActionButtons, textProductName, textProductPrice);
     }
     String missingId = rootView.getResources().getResourceName(id);
     throw new NullPointerException("Missing required view with ID: ".concat(missingId));

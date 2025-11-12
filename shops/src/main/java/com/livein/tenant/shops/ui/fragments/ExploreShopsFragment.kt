@@ -173,7 +173,6 @@ class ExploreShopsFragment : Fragment() {
         val createShopButton = findView<Button>(com.livein.tenant.shops.R.id.createShopButton)
         val myOrdersButton = findView<com.google.android.material.button.MaterialButton>(com.livein.tenant.shops.R.id.myOrdersButton)
         val cartButton = findView<com.google.android.material.button.MaterialButton>(com.livein.tenant.shops.R.id.cartButton)
-        val myShopOrdersButton = findView<com.google.android.material.button.MaterialButton>(com.livein.tenant.shops.R.id.myShopOrdersButton)
         val cartButtonContainer = findView<View>(com.livein.tenant.shops.R.id.cartButtonContainer)
         val dividerView = findView<View>(com.livein.tenant.shops.R.id.dividerView)
         
@@ -228,18 +227,22 @@ class ExploreShopsFragment : Fragment() {
             navigator?.navigateTo(Destination.Cart)
         }
 
-        // Setup shop owner button visibility and click listener
-        setupShopOwnerButtons(myShopOrdersButton, myOrdersButton, cartButtonContainer, dividerView)
+        // Setup shop owner button visibility - hide "My Shop Orders" button (now in bottom nav)
+        // For shop owners, hide regular user buttons (My Orders, Cart)
+        setupShopOwnerButtons(myOrdersButton, cartButtonContainer, dividerView)
     }
 
     private fun gateCreateShopButton(createShopButton: Button) {
+        // Hide button immediately to prevent brief appearance for non-shop owners
+        createShopButton.visibility = View.GONE
+        
         val uid = FirebaseAuth.getInstance().currentUser?.uid
         if (uid == null) {
-            createShopButton.visibility = View.GONE
             return
         }
         val ref = FirebaseDatabase.getInstance().reference.child("users").child(uid)
         ref.get().addOnSuccessListener { snapshot ->
+            if (!isAdded || rootView == null) return@addOnSuccessListener
             val roleRaw = (snapshot.child("role").value as? String) ?: ""
             val statusRaw = (snapshot.child("status").value as? String) ?: ""
             val role = roleRaw.trim().lowercase()
@@ -262,14 +265,11 @@ class ExploreShopsFragment : Fragment() {
     }
 
     private fun setupShopOwnerButtons(
-        myShopOrdersButton: com.google.android.material.button.MaterialButton,
         myOrdersButton: com.google.android.material.button.MaterialButton,
         cartButtonContainer: View,
         dividerView: View
     ) {
-        // Set initial state: hide shop orders button, show regular buttons by default
-        myShopOrdersButton.visibility = View.GONE
-        myShopOrdersButton.isEnabled = false
+        // Set initial state: show regular buttons by default
         myOrdersButton.visibility = View.VISIBLE
         cartButtonContainer.visibility = View.VISIBLE
         dividerView.visibility = View.VISIBLE
@@ -291,39 +291,12 @@ class ExploreShopsFragment : Fragment() {
             val isShopOwner = (role == "shop_owner" && status.equals("Approved", ignoreCase = true))
 
             if (isShopOwner) {
-                // Shop owner: Hide orders/cart buttons, show "My Shop Orders" button
+                // Shop owner: Hide orders/cart buttons (they use bottom nav "My Shop Orders" instead)
                 myOrdersButton.visibility = View.GONE
                 cartButtonContainer.visibility = View.GONE
                 dividerView.visibility = View.GONE
-                myShopOrdersButton.visibility = View.VISIBLE
-                myShopOrdersButton.isEnabled = false // Disable until shop ID is loaded
-
-                // Get shop ID for this owner
-                val shopsRef = FirebaseDatabase.getInstance().reference.child("shops")
-                shopsRef.orderByChild("ownerUserId").equalTo(uid).limitToFirst(1)
-                    .get()
-                    .addOnSuccessListener { shopSnapshot ->
-                        if (!isAdded || rootView == null) return@addOnSuccessListener
-                        
-                        val shopId = shopSnapshot.children.firstOrNull()?.key
-                        if (shopId != null) {
-                            myShopOrdersButton.isEnabled = true
-                            myShopOrdersButton.setOnClickListener {
-                                navigator?.navigateTo(Destination.ShopOrders(shopId))
-                            }
-                        } else {
-                            // No shop found - hide the button
-                            myShopOrdersButton.visibility = View.GONE
-                        }
-                    }
-                    .addOnFailureListener {
-                        if (!isAdded || rootView == null) return@addOnFailureListener
-                        // On error, hide the button
-                        myShopOrdersButton.visibility = View.GONE
-                    }
             } else {
-                // Regular user: Show orders/cart buttons, hide shop orders button
-                myShopOrdersButton.visibility = View.GONE
+                // Regular user: Show orders/cart buttons
                 myOrdersButton.visibility = View.VISIBLE
                 cartButtonContainer.visibility = View.VISIBLE
                 dividerView.visibility = View.VISIBLE
@@ -331,7 +304,6 @@ class ExploreShopsFragment : Fragment() {
         }.addOnFailureListener {
             if (!isAdded || rootView == null) return@addOnFailureListener
             // On error, default to regular user view
-            myShopOrdersButton.visibility = View.GONE
             myOrdersButton.visibility = View.VISIBLE
             cartButtonContainer.visibility = View.VISIBLE
             dividerView.visibility = View.VISIBLE

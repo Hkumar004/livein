@@ -17,7 +17,7 @@
             android:id="@+id/cardView"
             android:layout_width="match_parent"
             android:layout_height="50dp"
-            android:visibility="visible"
+            android:visibility="gone"
             app:cardBackgroundColor="@color/primary_background_color"
             app:cardElevation="1dp"
             app:layout_constraintEnd_toEndOf="parent"
@@ -157,7 +157,7 @@
             android:layout_height="57dp"
             android:background="@color/primary_background_color"
             app:itemActiveIndicatorStyle="@color/white"
-            android:visibility="visible"
+            android:visibility="gone"
             app:itemIconTint="@color/color_bottom_nav"
             app:itemPaddingBottom="8dp"
             app:itemPaddingTop="5dp"
@@ -166,6 +166,26 @@
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:menu="@menu/menu_bottom" />
+
+        <!-- Loading indicator in fragment area - shown while loading society name and user data -->
+        <FrameLayout
+            android:id="@+id/loadingContainer"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:background="@color/primary_background_color"
+            android:visibility="visible"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent">
+
+            <ProgressBar
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:indeterminateTint="@color/primary_color" />
+
+        </FrameLayout>
 
     </androidx.constraintlayout.widget.ConstraintLayout>
 

@@ -31,6 +31,11 @@ import com.livein.tenant.core.navigation.AppNavigator
 import com.livein.tenant.core.navigation.Destination
 import com.livein.tenant.core.utils.SharedPrefManager
 import com.livein.tenant.databinding.ActivityMainBinding
+import com.livein.tenant.firebase.messaging.FCMTokenManager
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 
 class MainActivity : AppCompatActivity(), AppNavigator {
 
@@ -41,6 +46,10 @@ class MainActivity : AppCompatActivity(), AppNavigator {
     private lateinit var societyName: String
     private lateinit var flatDetails: String
     private lateinit var contactNo: String
+    private var menuItemsSetup = false // Flag to track if menu items have been set up
+    private var currentRole: String? = null // Track current role to detect changes
+    private var isDataLoading = false // Flag to prevent multiple simultaneous data loading calls
+    private val notificationScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val navController: NavController by lazy {
         (supportFragmentManager.findFragmentById(R.id.nav_host_fragment) as NavHostFragment).navController
     }
@@ -57,18 +66,100 @@ class MainActivity : AppCompatActivity(), AppNavigator {
             .setPopExitAnim(R.anim.fade_out)
             .build()
     }
+    
+    // NavOptions for keeping bottom navigation visible
+    private val navOptions: NavOptions by lazy {
+        NavOptions.Builder()
+            .setLaunchSingleTop(true)
+            .setRestoreState(true)
+            .setEnterAnim(R.anim.fade_in)
+            .setExitAnim(R.anim.fade_out)
+            .setPopEnterAnim(R.anim.fragment_pop_enter)
+            .setPopExitAnim(R.anim.fade_out)
+            .build()
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         installSplashScreen()
         createNotificationChannel()
+        requestNotificationPermission()
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
-        // Intercept bottom navigation to check authentication before allowing navigation
+        // Setup BottomNavigationView with NavController FIRST (for standard menu items)
+        binding.bottomNavigationView.setupWithNavController(navController)
+        
+        // THEN override with custom listener to handle special cases
         binding.bottomNavigationView.setOnItemSelectedListener { item ->
+            Log.d("MainActivity", "Bottom nav item clicked: ${item.itemId}, title: ${item.title}")
+            
+            // Handle "My Shop Orders" for shop owners - this is a custom menu item not in nav graph
+            if (item.itemId == R.id.shopOrdersMenuItem) {
+                Log.d("MainActivity", "My Shop Orders clicked - handling custom navigation")
+                val currentUser = FirebaseAuth.getInstance().currentUser
+                if (currentUser != null) {
+                    Log.d("MainActivity", "Fetching shop for user: ${currentUser.uid}")
+                    // Get shop owner's shopId and navigate to shop orders
+                    FirebaseDatabase.getInstance().getReference("shops")
+                        .orderByChild("ownerUserId")
+                        .equalTo(currentUser.uid)
+                        .limitToFirst(1)
+                        .get()
+                        .addOnSuccessListener { snapshot ->
+                            Log.d("MainActivity", "Shop query result: ${snapshot.childrenCount} shops found")
+                            val shopSnapshot = snapshot.children.firstOrNull()
+                            if (shopSnapshot != null) {
+                                val shopId = shopSnapshot.key ?: ""
+                                Log.d("MainActivity", "Navigating to shop orders with shopId: $shopId")
+                                if (shopId.isNotEmpty()) {
+                                    val bundle = android.os.Bundle().apply {
+                                        putString("shopId", shopId)
+                                    }
+                                    try {
+                                        // Use global action to navigate
+                                        navController.navigate(R.id.action_global_shopOrdersFragment, bundle, navOptions)
+                                        Log.d("MainActivity", "Navigation to shopOrdersFragment successful")
+                                    } catch (e: Exception) {
+                                        Log.e("MainActivity", "Navigation error: ${e.message}", e)
+                                        e.printStackTrace()
+                                        Toast.makeText(this@MainActivity, "Navigation error: ${e.message}", Toast.LENGTH_SHORT).show()
+                                    }
+                                } else {
+                                    Log.w("MainActivity", "Shop ID is empty")
+                                    Toast.makeText(this@MainActivity, "Shop not found", Toast.LENGTH_SHORT).show()
+                                }
+                            } else {
+                                Log.w("MainActivity", "No shop found for user")
+                                Toast.makeText(this@MainActivity, "No shop found. Please create a shop first.", Toast.LENGTH_SHORT).show()
+                            }
+                        }
+                        .addOnFailureListener { e ->
+                            Log.e("MainActivity", "Error loading shop: ${e.message}", e)
+                            e.printStackTrace()
+                            Toast.makeText(this@MainActivity, "Error loading shop: ${e.message}", Toast.LENGTH_SHORT).show()
+                        }
+                } else {
+                    Log.w("MainActivity", "User not logged in")
+                    Toast.makeText(this@MainActivity, "Please log in first", Toast.LENGTH_SHORT).show()
+                }
+                true // Return true to indicate we handled the click
+            }
+            // Prevent navigation to Home fragment for "Candeur 40" society users
+            else if (item.itemId == R.id.homeFragment) {
+                val societyName = SharedPrefManager.getString("societyName")
+                val isCandeur40 = societyName.equals("Candeur 40", ignoreCase = true)
+                if (isCandeur40) {
+                    Log.d("MainActivity", "Preventing Home navigation for Candeur 40")
+                    false // Prevent navigation
+                } else {
+                    // Manually navigate to home
+                    navController.navigate(R.id.action_global_homeFragment, null, navOptions)
+                    true
+                }
+            }
             // Check if user is trying to navigate to LocalShops (Society Shops)
-            if (item.itemId == R.id.localShopsFragment) {
+            else if (item.itemId == R.id.localShopsFragment) {
                 val currentUser = FirebaseAuth.getInstance().currentUser
                 val sharedPref = getSharedPreferences("pref", Context.MODE_PRIVATE)
                 val isUserVerified = sharedPref.getBoolean("isUserVerified", false)
@@ -78,30 +169,159 @@ class MainActivity : AppCompatActivity(), AppNavigator {
                     navController.navigate(R.id.action_global_accountApprovalFragment, null, navOptionsClearBackStack)
                     false // Prevent default navigation
                 } else {
-                    // User is verified - allow default navigation via setupWithNavController
+                    // Manually navigate to local shops
+                    navController.navigate(R.id.action_global_localShopsFragment, null, navOptions)
                     true
                 }
-            } else {
-                // For other items, allow default navigation
+            }
+            // Handle City Shops
+            else if (item.itemId == R.id.cityShopsFragment) {
+                Log.d("MainActivity", "City Shops clicked - navigating manually")
+                navController.navigate(R.id.action_global_cityShopsFragment, null, navOptions)
                 true
             }
+            // Handle Customer Orders
+            else if (item.itemId == R.id.customerOrdersFragment) {
+                Log.d("MainActivity", "Customer Orders clicked - navigating manually")
+                navController.navigate(R.id.action_global_customerOrdersFragment, null, navOptions)
+                true
+            }
+            else {
+                // For any other items, let setupWithNavController handle it
+                // But we need to manually trigger navigation since we're overriding the listener
+                Log.d("MainActivity", "Unknown item clicked: ${item.itemId}, allowing default")
+                // Try to navigate using the item ID as fragment ID
+                try {
+                    navController.navigate(item.itemId, null, navOptions)
+                    true
+                } catch (e: Exception) {
+                    Log.e("MainActivity", "Navigation failed for item: ${item.itemId}", e)
+                    false
+                }
+            }
         }
-        
-        // Setup BottomNavigationView with NavController (this will handle navigation when listener returns true)
-        binding.bottomNavigationView.setupWithNavController(navController)
 
         // Listen for destination changes to update UI visibility (drawer, toolbar, bottom nav, etc.)
         navController.addOnDestinationChangedListener { _, destination, _ ->
-            // List destination IDs where UI should be hidden.
-            val showToolAndNavBar = destination.id in listOf(
-                R.id.homeFragment,
+            val societyName = SharedPrefManager.getString("societyName")
+            
+            // CRITICAL: For new registrations navigating to LocalShops, show loading until data is ready
+            // BUT: Don't trigger loading if it's already in progress to prevent infinite loops
+            if (destination.id == R.id.localShopsFragment && !isDataLoading) {
+                val currentUser = FirebaseAuth.getInstance().currentUser
+                if (currentUser != null && societyName.isEmpty()) {
+                    // Data not loaded yet - show loading and trigger data loading
+                    binding.loadingContainer.visibility = View.VISIBLE
+                    binding.cardView.visibility = View.GONE
+                    binding.bottomNavigationView.visibility = View.GONE
+                    
+                    // Trigger data loading only if not already loading
+                    if (!isDataLoading) {
+                        isDataLoading = true
+                        verifyUserStatusAndNavigate(currentUser.uid)
+                        return@addOnDestinationChangedListener
+                    }
+                }
+            }
+            
+            // If society name is not loaded yet, don't process navigation changes
+            // The loading container should be visible and will handle navigation after data loads
+            if (societyName.isEmpty() && binding.loadingContainer.visibility == View.VISIBLE) {
+                return@addOnDestinationChangedListener
+            }
+            
+            val isCandeur40 = societyName.equals("Candeur 40", ignoreCase = true)
+            
+            // Redirect Candeur 40 users away from HomeFragment
+            if (destination.id == R.id.homeFragment && isCandeur40) {
+                Log.d("MainActivity", "Redirecting Candeur 40 user away from HomeFragment")
+                navController.navigate(R.id.action_global_localShopsFragment, null, navOptions)
+                return@addOnDestinationChangedListener
+            }
+            
+            // List destination IDs where UI should be shown.
+            val baseDestinations = listOf(
                 // R.id.communityFragment, // Hidden from bottom navigation
                 R.id.localShopsFragment,
                 R.id.cityShopsFragment,
+                R.id.customerOrdersFragment,
+                R.id.shopOrdersFragment, // Shop owner's orders
+                R.id.shopOrderDetailsFragment, // Shop owner's order details
                 // R.id.billsFragment // Hidden from bottom navigation
-
             )
-            if (showToolAndNavBar) {
+            
+            // Add homeFragment only if NOT Candeur 40
+            val showToolAndNavBar = if (isCandeur40) {
+                baseDestinations
+            } else {
+                baseDestinations + R.id.homeFragment
+            }
+            
+            val shouldShow = destination.id in showToolAndNavBar
+            if (shouldShow) {
+                // CRITICAL: For new registrations, ensure data is loaded and UI is set up
+                // Check if we have user data in SharedPreferences but menu items aren't set up yet
+                val userName = SharedPrefManager.getString("userName")
+                val flatDetails = SharedPrefManager.getString("flatDetails")
+                val contactNo = SharedPrefManager.getString("contactNo")
+                
+                // If we have data but menu items aren't set up, set them up now
+                if (!menuItemsSetup && userName.isNotEmpty() && societyName.isNotEmpty()) {
+                    Log.d("MainActivity", "Setting up menu items on destination change (new registration)")
+                    // Get role from Firebase to set up menu items correctly
+                    val currentUser = FirebaseAuth.getInstance().currentUser
+                    if (currentUser != null) {
+                        // Fetch role from Firebase to set up menu items with correct visibility
+                        FirebaseDatabase.getInstance().getReference("users").child(currentUser.uid)
+                            .get()
+                            .addOnSuccessListener { dataSnapshot ->
+                                if (dataSnapshot.exists()) {
+                                    val roleRaw = (dataSnapshot.child("role").value as? String) ?: ""
+                                    val role = roleRaw.trim().lowercase()
+                                    // Set up menu items with role for immediate visibility setting
+                                    setupBottomNavigationForSociety(role)
+                                    Log.d("MainActivity", "Menu items set up with role: $role (from destination change)")
+                                } else {
+                                    // Fallback to async setup
+                                    setupBottomNavigationForSociety()
+                                }
+                            }
+                            .addOnFailureListener {
+                                // Fallback to async setup on error
+                                setupBottomNavigationForSociety()
+                            }
+                    } else {
+                        setupBottomNavigationForSociety()
+                    }
+                } else if (!menuItemsSetup) {
+                    // No data yet, but still try to set up (will use async)
+                    setupBottomNavigationForSociety()
+                }
+                
+                // Update app bar if data is available
+                if (userName.isNotEmpty() && societyName.isNotEmpty()) {
+                    // Update app bar immediately
+                    binding.textViewName.text = userName
+                    binding.textView18.text = "$societyName $flatDetails"
+                    binding.textView19.text = contactNo
+                    Log.d("MainActivity", "App bar updated: $userName, $societyName $flatDetails")
+                    
+                    // Also use post() as a safety measure to ensure updates are applied
+                    binding.cardView.post {
+                        binding.textViewName.text = userName
+                        binding.textView18.text = "$societyName $flatDetails"
+                        binding.textView19.text = contactNo
+                    }
+                } else {
+                    // Data not in SharedPreferences yet - try to load from Firebase
+                    val currentUser = FirebaseAuth.getInstance().currentUser
+                    if (currentUser != null && binding.loadingContainer.visibility == View.VISIBLE) {
+                        // Load data from Firebase
+                        verifyUserStatusAndNavigate(currentUser.uid)
+                        return@addOnDestinationChangedListener
+                    }
+                }
+                
                 binding.cardView.visibility = View.VISIBLE
                 binding.bottomNavigationView.visibility = View.VISIBLE
                 binding.drawerLayoutMain.setDrawerLockMode(DrawerLayout.LOCK_MODE_UNLOCKED)
@@ -113,18 +333,22 @@ class MainActivity : AppCompatActivity(), AppNavigator {
             }
         }
 
+        // Hide app bar and bottom navigation initially - will show after data loads
+        binding.cardView.visibility = View.GONE
+        binding.bottomNavigationView.visibility = View.GONE
+        binding.cardExpandMoredetails.visibility = View.GONE
+        
+        // Show loading container in fragment area - hide all UI until data is loaded
+        binding.loadingContainer.visibility = View.VISIBLE
+        
+        // Hide menu items immediately to prevent brief appearance
+        hideMenuItemsUntilDataLoaded()
+        
+        // Load user data and handle navigation
         userName = SharedPrefManager.getString("userName")
         societyName = SharedPrefManager.getString("societyName")
         flatDetails = SharedPrefManager.getString("flatDetails")
         contactNo = SharedPrefManager.getString("contactNo")
-
-        if (userName.isEmpty()) {
-            FirebaseAuth.getInstance().currentUser?.uid?.let { checkUserProfile(it) }
-        } else {
-            binding.textViewName.text = userName
-            binding.textView18.text = "$societyName $flatDetails"
-            binding.textView19.text = contactNo
-        }
 
         if (savedInstanceState == null) {
             // Check if app was opened from a notification
@@ -136,12 +360,34 @@ class MainActivity : AppCompatActivity(), AppNavigator {
                 val isProfileCreated = sharedPref.getBoolean("isProfileCreated", false)
                 
                 if (currentUser != null && isProfileCreated) {
-                    // Verify user status from database (not just SharedPreferences which might be stale)
+                    // Verify user status from database and load all user data
+                    // This will update app bar, bottom navigation, and navigate appropriately
                     verifyUserStatusAndNavigate(currentUser.uid)
                 } else {
-                    // User not logged in - navigate to login
+                    // User not logged in - hide loading and navigate to login
+                    binding.loadingContainer.visibility = View.GONE
                     navigateTo(Destination.LoginFragment)
                 }
+            } else {
+                // Notification navigation - hide loading container
+                binding.loadingContainer.visibility = View.GONE
+            }
+        } else {
+            // If savedInstanceState is not null, restore UI from SharedPreferences
+            if (userName.isNotEmpty() && societyName.isNotEmpty()) {
+                // Data is available - update UI and show app bar/bottom nav
+                binding.textViewName.text = userName
+                binding.textView18.text = "$societyName $flatDetails"
+                binding.textView19.text = contactNo
+                // Update bottom navigation after profile data is available
+                // This will set up menu items visibility (Home, My Orders) based on role and society
+                setupBottomNavigationForSociety()
+                // Show app bar and bottom navigation, hide loading
+                // Note: setupOrdersMenuItemVisibility is called inside setupBottomNavigationForSociety
+                showMainUI()
+            } else {
+                // If data not in SharedPreferences, fetch from Firebase
+                FirebaseAuth.getInstance().currentUser?.uid?.let { checkUserProfile(it) }
             }
         }
 
@@ -240,6 +486,10 @@ class MainActivity : AppCompatActivity(), AppNavigator {
             R.id.item_menu_events -> navigateTo(Destination.AttendingEventsFragment)
             R.id.item_menu_facilities -> navigateTo(Destination.BookedFacilitiesFragment)
             R.id.menu_logout -> {
+                // Reset menu state on logout
+                menuItemsSetup = false
+                currentRole = null
+                Log.d("MainActivity", "Logout: Reset menu state")
                 FirebaseAuth.getInstance().signOut()
                 navigateTo(Destination.LoginFragment)
             }
@@ -295,7 +545,17 @@ class MainActivity : AppCompatActivity(), AppNavigator {
             Destination.AccountSetupFragment -> navController.navigate(R.id.action_global_accountSetupFragment, null, navOptionsClearBackStack)
             Destination.AccountUpdateFragment -> navController.navigate(R.id.action_global_accountUpdateFragment, null, navOptionsClearBackStack)
             Destination.AccountApprovalFragment -> navController.navigate(R.id.action_global_accountApprovalFragment, null, navOptionsClearBackStack)
-            Destination.HomeFragment -> navController.navigate(R.id.action_global_homeFragment, null, navOptionsClearBackStack)
+            Destination.HomeFragment -> {
+                // Prevent navigation to HomeFragment for "Candeur 40" society users
+                val societyName = SharedPrefManager.getString("societyName")
+                val isCandeur40 = societyName.equals("Candeur 40", ignoreCase = true)
+                if (isCandeur40) {
+                    // Redirect to Society Shops instead for Candeur 40 users
+                    navController.navigate(R.id.action_global_localShopsFragment, null, navOptions)
+                } else {
+                    navController.navigate(R.id.action_global_homeFragment, null, navOptionsClearBackStack)
+                }
+            }
             Destination.CommunityFragment -> navController.navigate(R.id.action_global_communityFragment, null, navOptions)
             Destination.LocalShops -> {
                 // Navigate to LocalShopsFragment (which will handle role-based content)
@@ -307,12 +567,29 @@ class MainActivity : AppCompatActivity(), AppNavigator {
                 
                 if (currentUser == null || !isProfileCreated) {
                     // Not logged in or profile not created - redirect to login
+                    binding.loadingContainer.visibility = View.GONE
                     navController.navigate(R.id.action_global_loginFragment, null, navOptionsClearBackStack)
                 } else if (!isUserVerified) {
                     // User not verified - redirect to approval screen
+                    binding.loadingContainer.visibility = View.GONE
                     navController.navigate(R.id.action_global_accountApprovalFragment, null, navOptionsClearBackStack)
                 } else {
-                    // User is authenticated and verified - navigate to LocalShopsFragment with bottom nav
+                    // User is authenticated and verified
+                    val societyName = SharedPrefManager.getString("societyName")
+                    
+                    // If data is not loaded, show loading and load data
+                    if (societyName.isEmpty() && !isDataLoading) {
+                        binding.loadingContainer.visibility = View.VISIBLE
+                        binding.cardView.visibility = View.GONE
+                        binding.bottomNavigationView.visibility = View.GONE
+                        
+                        // Load user data from Firebase
+                        isDataLoading = true
+                        verifyUserStatusAndNavigate(currentUser.uid)
+                        return@navigateTo
+                    }
+                    
+                    // Data is already loaded or loading - just navigate to fragment
                     // Use navOptions to keep bottom nav visible (same as CommunityFragment)
                     navController.navigate(R.id.action_global_localShopsFragment, null, navOptions)
                 }
@@ -359,6 +636,13 @@ class MainActivity : AppCompatActivity(), AppNavigator {
             is Destination.ShopOrders -> {
                 val bundle = bundleOf("shopId" to destination.shopId)
                 navController.navigate(R.id.action_global_shopOrdersFragment, bundle, navOptionsSlide)
+            }
+            is Destination.ShopOrderDetails -> {
+                val bundle = bundleOf(
+                    "shopId" to destination.shopId,
+                    "orderId" to destination.orderId
+                )
+                navController.navigate(R.id.action_global_shopOrderDetailsFragment, bundle, navOptionsSlide)
             }
             Destination.CustomerOrders -> navController.navigate(R.id.action_global_customerOrdersFragment, null, navOptionsSlide)
             Destination.Cart -> navController.navigate(R.id.action_global_cartFragment, null, navOptionsSlide)
@@ -433,39 +717,426 @@ class MainActivity : AppCompatActivity(), AppNavigator {
     }
 
     private fun verifyUserStatusAndNavigate(uid: String) {
+        // CRITICAL: Reset menu state when a new user logs in
+        // This ensures the menu is properly updated for the new user's role
+        menuItemsSetup = false
+        currentRole = null
+        Log.d("MainActivity", "verifyUserStatusAndNavigate: Reset menu state for new user login")
+        
         val databaseRef = FirebaseDatabase.getInstance().getReference("users").child(uid)
         databaseRef.get().addOnSuccessListener { dataSnapshot ->
             if (dataSnapshot.exists() && dataSnapshot.child("name").value != null) {
                 val status = (dataSnapshot.child("status").value as? String) ?: ""
+                val roleRaw = (dataSnapshot.child("role").value as? String) ?: ""
+                val role = roleRaw.trim().lowercase()
                 val sharedPref = getSharedPreferences("pref", Context.MODE_PRIVATE)
                 
-                if (status.equals("Approved", ignoreCase = true)) {
-                    // User is approved - update SharedPreferences and navigate to Society Shops
+                // Load and save all user data to SharedPreferences
+                val societyId = dataSnapshot.child("societyId").value?.toString() ?: ""
+                SharedPrefManager.putString("societyId", societyId)
+                SharedPrefManager.putString("userName", dataSnapshot.child("name").value?.toString() ?: "")
+                SharedPrefManager.putString("userId", uid) // Save userId for FCM token management
+                val societyNameValue = (dataSnapshot.child("societyName").value as? String) ?: ""
+                if (societyNameValue.isNotEmpty()) {
+                    SharedPrefManager.putString("societyName", societyNameValue)
+                }
+                SharedPrefManager.putString(
+                    "flatDetails",
+                    (dataSnapshot.child("block").value?.toString() ?: "") + " ${dataSnapshot.child("apartment_no").value?.toString() ?: ""}"
+                )
+                SharedPrefManager.putString("contactNo", dataSnapshot.child("contact_no").value?.toString() ?: "")
+                
+                // Update local variables
+                userName = SharedPrefManager.getString("userName")
+                societyName = SharedPrefManager.getString("societyName")
+                flatDetails = SharedPrefManager.getString("flatDetails")
+                contactNo = SharedPrefManager.getString("contactNo")
+                
+                // Update app bar UI with loaded data
+                binding.textViewName.text = userName
+                binding.textView18.text = "$societyName $flatDetails"
+                binding.textView19.text = contactNo
+                
+                // Tenant and Owner roles can login without approval, others need "Approved" status
+                val canLogin = status.equals("Approved", ignoreCase = true) || 
+                              (role == "tenant" || role == "owner")
+                
+                if (canLogin) {
+                    // User can login - update SharedPreferences and navigate to Society Shops
                     val editor = sharedPref.edit()
                     editor.putBoolean("isUserVerified", true)
+                    editor.putBoolean("isProfileCreated", true)
                     editor.apply()
-                    navigateTo(Destination.LocalShops)
+                    
+                    // CRITICAL: Register for FCM notifications and save token
+                    if (societyId.isNotEmpty() && uid.isNotEmpty()) {
+                        notificationScope.launch {
+                            try {
+                                // Subscribe to society topic
+                                FCMTokenManager.subscribeToSocietyTopic(societyId)
+                                
+                                // Generate and save FCM token
+                                val token = FCMTokenManager.generateAndSaveToken(societyId, uid)
+                                if (token != null) {
+                                    Log.d("MainActivity", "✅ FCM token registered successfully for user: $uid")
+                                } else {
+                                    Log.e("MainActivity", "❌ Failed to register FCM token for user: $uid")
+                                }
+                            } catch (e: Exception) {
+                                Log.e("MainActivity", "❌ Error registering FCM token", e)
+                            }
+                        }
+                    } else {
+                        Log.w("MainActivity", "⚠️ Cannot register FCM token: societyId or userId is empty")
+                    }
+                    
+                    // Update bottom navigation AFTER data is loaded and UI is updated
+                    // This will set up menu items visibility (Home, My Orders) based on role and society
+                    // Pass the role to setupBottomNavigationForSociety so it can set orders visibility immediately
+                    // IMPORTANT: Set up menu items BEFORE showing UI to ensure visibility is correct
+                    setupBottomNavigationForSociety(role)
+                    
+                    // Show app bar and bottom navigation, hide loading
+                    // Note: setupOrdersMenuItemVisibility is called inside setupBottomNavigationForSociety
+                    // Menu items should already be set up with correct visibility
+                    showMainUI()
+                    
+                    // CRITICAL: Enforce menu item visibility AFTER UI is shown using post()
+                    // This ensures the visibility is applied when the bottom navigation is actually visible
+                    // This is essential for first-time login to work correctly
+                    binding.bottomNavigationView.post {
+                        val ordersMenuItem = binding.bottomNavigationView.menu.findItem(R.id.customerOrdersFragment)
+                        if (ordersMenuItem != null && role != null) {
+                            val roleLower = role.trim().lowercase()
+                            val shouldShowOrders = when (roleLower) {
+                                "tenant", "admin", "owner" -> true
+                                "shop_owner" -> false
+                                else -> false
+                            }
+                            // Always enforce the correct visibility based on role - this is the source of truth
+                            ordersMenuItem.isVisible = shouldShowOrders
+                            Log.d("MainActivity", "Orders menu item visibility enforced in post() after UI shown: $shouldShowOrders (role: $roleLower)")
+                        } else if (ordersMenuItem != null && role == null) {
+                            Log.w("MainActivity", "Role is null when enforcing menu item visibility - this should not happen after login")
+                        }
+                    }
+                    
+                    // Reset loading flag
+                    isDataLoading = false
+                    
+                    // Navigate directly to LocalShopsFragment without calling navigateTo() again
+                    // This prevents infinite loops - we already have the data loaded
+                    navController.navigate(R.id.action_global_localShopsFragment, null, navOptions)
                 } else {
                     // User is not approved - ensure SharedPreferences reflects this and navigate to approval screen
                     val editor = sharedPref.edit()
                     editor.putBoolean("isUserVerified", false)
+                    editor.putBoolean("isProfileCreated", true)
                     editor.apply()
+                    
+                    // Update bottom navigation even for unapproved users (in case they get approved)
+                    // This will set up menu items visibility (Home, My Orders) based on role and society
+                    // Pass the role to set orders visibility immediately
+                    setupBottomNavigationForSociety(role)
+                    
+                    // Show app bar and bottom navigation, hide loading
+                    // Note: setupOrdersMenuItemVisibility is called inside setupBottomNavigationForSociety
+                    showMainUI()
+                    
+                    // Reset loading flag
+                    isDataLoading = false
+                    
                     navigateTo(Destination.AccountApprovalFragment)
                 }
             } else {
-                // Profile doesn't exist - navigate to account setup
+                // Profile doesn't exist - hide loading and navigate to account setup
+                isDataLoading = false
+                binding.loadingContainer.visibility = View.GONE
                 navigateTo(Destination.AccountSetupFragment)
             }
         }.addOnFailureListener { exception ->
             Log.e("TAG", "verifyUserStatusAndNavigate: Failed to retrieve data", exception)
+            // Reset loading flag on error
+            isDataLoading = false
+            
             // On error, check SharedPreferences as fallback
             val sharedPref = getSharedPreferences("pref", Context.MODE_PRIVATE)
             val isUserVerified = sharedPref.getBoolean("isUserVerified", false)
+            
+            // Try to restore UI from SharedPreferences
+            userName = SharedPrefManager.getString("userName")
+            societyName = SharedPrefManager.getString("societyName")
+            flatDetails = SharedPrefManager.getString("flatDetails")
+            contactNo = SharedPrefManager.getString("contactNo")
+            
+            if (userName.isNotEmpty() && societyName.isNotEmpty()) {
+                binding.textViewName.text = userName
+                binding.textView18.text = "$societyName $flatDetails"
+                binding.textView19.text = contactNo
+                // Update bottom navigation before navigating
+                // This will set up menu items visibility (Home, My Orders) based on role and society
+                setupBottomNavigationForSociety()
+                // Show app bar and bottom navigation, hide loading
+                // Note: setupOrdersMenuItemVisibility is called inside setupBottomNavigationForSociety
+                showMainUI()
+            } else {
+                // No data available - hide loading
+                binding.loadingContainer.visibility = View.GONE
+            }
+            
             if (isUserVerified) {
-                navigateTo(Destination.LocalShops)
+                // Navigate directly to fragment to avoid loop
+                navController.navigate(R.id.action_global_localShopsFragment, null, navOptions)
             } else {
                 navigateTo(Destination.AccountApprovalFragment)
             }
+        }
+    }
+    
+    private fun showMainUI() {
+        // Hide loading container
+        binding.loadingContainer.visibility = View.GONE
+        // Show app bar and bottom navigation
+        binding.cardView.visibility = View.VISIBLE
+        binding.bottomNavigationView.visibility = View.VISIBLE
+        // Note: Menu items visibility should already be set correctly by setupBottomNavigationForSociety()
+        // Don't modify menu items here to avoid conflicts
+    }
+
+    private fun setupBottomNavigationForSociety(role: String? = null) {
+        // Determine which menu to use based on role
+        val roleLower = role?.trim()?.lowercase() ?: ""
+        
+        // CRITICAL: Always update menu if role is provided and different from current role
+        // This ensures menu switches correctly when switching between users
+        val roleChanged = role != null && roleLower != currentRole
+        val initialRoleFetch = role != null && currentRole == null
+        
+        // Allow menu update if:
+        // 1. Menu hasn't been set up yet, OR
+        // 2. Role is provided and different from current role (role changed), OR
+        // 3. Current role is null but we now have a role (initial role fetch)
+        if (menuItemsSetup && !roleChanged && !initialRoleFetch) {
+            Log.d("MainActivity", "setupBottomNavigationForSociety: Already set up with role=$currentRole, skipping (new role=$roleLower)")
+            return
+        }
+        
+        // Update current role if provided
+        if (role != null) {
+            val previousRole = currentRole
+            currentRole = roleLower
+            if (previousRole != null && previousRole != roleLower) {
+                Log.d("MainActivity", "setupBottomNavigationForSociety: Role changed from $previousRole to $roleLower - updating menu")
+                // Force menu update when role changes
+                menuItemsSetup = false
+            } else if (previousRole == null) {
+                Log.d("MainActivity", "setupBottomNavigationForSociety: Setting up menu with role=$roleLower (initial setup)")
+            }
+        }
+        
+        val isShopOwner = roleLower == "shop_owner"
+        
+        Log.d("MainActivity", "setupBottomNavigationForSociety: isShopOwner=$isShopOwner, roleLower=$roleLower, menuItemsSetup=$menuItemsSetup")
+        
+        // Switch menu based on role
+        // CRITICAL: Always clear and re-inflate to ensure clean menu state
+        binding.bottomNavigationView.menu.clear()
+        
+        if (isShopOwner) {
+            // Shop owner menu: Home, Society Shop, City Shop, My Shop Orders
+            binding.bottomNavigationView.inflateMenu(R.menu.menu_bottom_shop_owner)
+            Log.d("MainActivity", "✓ Switched to SHOP OWNER menu (menu_bottom_shop_owner.xml)")
+            
+            // Verify menu item exists
+            val shopOrdersItem = binding.bottomNavigationView.menu.findItem(R.id.shopOrdersMenuItem)
+            val customerOrdersItem = binding.bottomNavigationView.menu.findItem(R.id.customerOrdersFragment)
+            
+            if (shopOrdersItem != null) {
+                shopOrdersItem.isEnabled = true
+                shopOrdersItem.isVisible = true
+                Log.d("MainActivity", "✓ Shop Orders menu item found and visible")
+            } else {
+                Log.e("MainActivity", "✗ ERROR: Shop Orders menu item NOT FOUND in menu!")
+            }
+            
+            // Ensure customer orders item is NOT in shop owner menu
+            if (customerOrdersItem != null) {
+                Log.e("MainActivity", "✗ ERROR: Customer Orders item found in shop owner menu - should not be here!")
+            }
+        } else {
+            // Regular user menu: Home, Society Shop, City Shop, My Orders
+            binding.bottomNavigationView.inflateMenu(R.menu.menu_bottom)
+            Log.d("MainActivity", "✓ Switched to REGULAR USER menu (menu_bottom.xml)")
+            
+            // Verify menu item exists
+            val customerOrdersItem = binding.bottomNavigationView.menu.findItem(R.id.customerOrdersFragment)
+            val shopOrdersItem = binding.bottomNavigationView.menu.findItem(R.id.shopOrdersMenuItem)
+            
+            if (customerOrdersItem != null) {
+                Log.d("MainActivity", "✓ Customer Orders menu item found")
+            } else {
+                Log.e("MainActivity", "✗ ERROR: Customer Orders menu item NOT FOUND in menu!")
+            }
+            
+            // Ensure shop orders item is NOT in regular user menu
+            if (shopOrdersItem != null) {
+                Log.e("MainActivity", "✗ ERROR: Shop Orders item found in regular user menu - should not be here!")
+            }
+        }
+        
+        // Hide Home fragment menu item for "Candeur 40" society users
+        val societyName = SharedPrefManager.getString("societyName")
+        val isCandeur40 = societyName.equals("Candeur 40", ignoreCase = true)
+        
+        Log.d("MainActivity", "setupBottomNavigationForSociety: societyName='$societyName', isCandeur40=$isCandeur40, role=$roleLower")
+        
+        val homeMenuItem = binding.bottomNavigationView.menu.findItem(R.id.homeFragment)
+        if (homeMenuItem != null) {
+            if (isCandeur40) {
+                // Hide the Home menu item from bottom navigation immediately
+                homeMenuItem.isVisible = false
+                Log.d("MainActivity", "Home fragment hidden for Candeur 40")
+            } else {
+                // Show the Home menu item for other societies
+                homeMenuItem.isVisible = true
+                Log.d("MainActivity", "Home fragment visible for other societies")
+            }
+        } else {
+            Log.w("MainActivity", "Home menu item not found in bottom navigation")
+        }
+        
+        // For regular users, setup "My Orders" menu item visibility
+        // Shop owners don't have this menu item (they have "My Shop Orders" instead)
+        if (!isShopOwner) {
+            // Setup "My Orders" menu item visibility based on user role
+            // If role is provided, set it immediately (synchronous), otherwise fetch async
+            if (role != null) {
+                setupOrdersMenuItemVisibility(role)
+            } else {
+                setupOrdersMenuItemVisibility()
+                // Don't mark as set up yet if we don't have a role - wait for async fetch
+            }
+        } else {
+            // For shop owners, mark as set up only if we have a role
+            if (role != null) {
+                menuItemsSetup = true
+                Log.d("MainActivity", "Menu setup complete for shop owner with role=$roleLower")
+            } else {
+                Log.d("MainActivity", "Menu setup deferred for shop owner - waiting for role")
+            }
+        }
+    }
+    
+    private fun hideMenuItemsUntilDataLoaded() {
+        // Hide menu items immediately to prevent brief appearance
+        // Try to hide both menu items (they may not exist yet depending on which menu is loaded)
+        val ordersMenuItem = binding.bottomNavigationView.menu.findItem(R.id.customerOrdersFragment)
+        ordersMenuItem?.isVisible = false
+        
+        val shopOrdersMenuItem = binding.bottomNavigationView.menu.findItem(R.id.shopOrdersMenuItem)
+        shopOrdersMenuItem?.isVisible = false
+        
+        // Check if we can determine society name from SharedPreferences immediately
+        val societyName = SharedPrefManager.getString("societyName")
+        if (societyName.isNotEmpty()) {
+            val isCandeur40 = societyName.equals("Candeur 40", ignoreCase = true)
+            val homeMenuItem = binding.bottomNavigationView.menu.findItem(R.id.homeFragment)
+            if (isCandeur40) {
+                homeMenuItem?.isVisible = false
+            }
+        }
+        // If society name is not loaded yet, setupBottomNavigationForSociety will handle it after data loads
+        
+        // Also check if we can determine user role immediately from SharedPreferences or Firebase
+        // This helps for shop owners to hide "My Orders" immediately
+        val currentUser = FirebaseAuth.getInstance().currentUser
+        if (currentUser != null) {
+            // Try to get role from the data we already have in verifyUserStatusAndNavigate
+            // If not available, setupOrdersMenuItemVisibility will handle it async
+        }
+    }
+    
+    private fun setupOrdersMenuItemVisibility(role: String? = null) {
+        val ordersMenuItem = binding.bottomNavigationView.menu.findItem(R.id.customerOrdersFragment)
+        if (ordersMenuItem == null) {
+            Log.w("MainActivity", "Orders menu item not found in bottom navigation")
+            menuItemsSetup = true // Mark as set up even if menu item not found
+            return
+        }
+        
+        // If role is provided, set visibility immediately (synchronous)
+        if (role != null) {
+            val roleLower = role.trim().lowercase()
+            val shouldShowOrders = when (roleLower) {
+                "tenant", "admin", "owner" -> true
+                "shop_owner" -> false
+                else -> false
+            }
+            
+            // CRITICAL: Set visibility based on role - this is the single source of truth
+            ordersMenuItem.isVisible = shouldShowOrders
+            menuItemsSetup = true
+            
+            Log.d("MainActivity", "Orders menu item visibility (sync): $shouldShowOrders (role: $roleLower)")
+            
+            // Use post() to ensure visibility is applied after the view is laid out
+            // This is critical when bottom nav might not be visible yet
+            binding.bottomNavigationView.post {
+                // Re-apply visibility to ensure it's set correctly after view is visible
+                val menuItem = binding.bottomNavigationView.menu.findItem(R.id.customerOrdersFragment)
+                if (menuItem != null) {
+                    menuItem.isVisible = shouldShowOrders
+                    Log.d("MainActivity", "Orders menu item visibility re-applied in post(): $shouldShowOrders (role: $roleLower)")
+                }
+            }
+            
+            return
+        }
+        
+        // Hide immediately before async call
+        ordersMenuItem.isVisible = false
+        
+        val currentUser = FirebaseAuth.getInstance().currentUser
+        if (currentUser == null) {
+            ordersMenuItem.isVisible = false
+            menuItemsSetup = true // Mark as set up
+            return
+        }
+        
+        val databaseRef = FirebaseDatabase.getInstance().getReference("users").child(currentUser.uid)
+        databaseRef.get().addOnSuccessListener { dataSnapshot ->
+            if (dataSnapshot.exists()) {
+                val roleRaw = (dataSnapshot.child("role").value as? String) ?: ""
+                val role = roleRaw.trim().lowercase()
+                
+                // CRITICAL: If role is shop_owner, we need to switch to shop owner menu
+                // This ensures the correct menu is displayed when role is fetched asynchronously
+                if (role == "shop_owner") {
+                    Log.d("MainActivity", "Role fetched async: shop_owner - switching to shop owner menu")
+                    setupBottomNavigationForSociety(role)
+                    return@addOnSuccessListener
+                }
+                
+                // Show "My Orders" for tenant, admin, and owner roles
+                // Hide it for shop_owner role
+                val shouldShowOrders = when (role) {
+                    "tenant", "admin", "owner" -> true
+                    "shop_owner" -> false
+                    else -> false
+                }
+                
+                ordersMenuItem.isVisible = shouldShowOrders
+                menuItemsSetup = true // Mark as set up after async call completes
+                currentRole = role // Update current role
+                Log.d("MainActivity", "Orders menu item visibility (async): $shouldShowOrders (role: $role)")
+            } else {
+                ordersMenuItem.isVisible = false
+                menuItemsSetup = true // Mark as set up
+            }
+        }.addOnFailureListener {
+            Log.e("MainActivity", "Failed to check user role for orders menu visibility")
+            ordersMenuItem.isVisible = false
+            menuItemsSetup = true // Mark as set up even on failure
         }
     }
 
@@ -492,12 +1163,29 @@ class MainActivity : AppCompatActivity(), AppNavigator {
                 binding.textViewName.text = userName
                 binding.textView18.text = "$societyName $flatDetails"
                 binding.textView19.text = contactNo
+                
+                // Get role from dataSnapshot if available
+                val roleRaw = (dataSnapshot.child("role").value as? String) ?: ""
+                val role = roleRaw.trim().lowercase()
+                
+                // Update bottom navigation after profile is loaded
+                // This will set up menu items visibility (Home, My Orders) based on role and society
+                // Pass the role to set orders visibility immediately
+                setupBottomNavigationForSociety(role)
+                
+                // Show app bar and bottom navigation, hide loading
+                // Note: setupOrdersMenuItemVisibility is called inside setupBottomNavigationForSociety
+                showMainUI()
 
             } else {
                 Log.d("TAG", "checkUserProfile: Name does not exist, navigating to AccountSetupFragment")
+                // Hide loading container if profile doesn't exist
+                binding.loadingContainer.visibility = View.GONE
             }
         }.addOnFailureListener { exception ->
             Log.e("TAG", "checkUserProfile: Failed to retrieve data", exception)
+            // Hide loading container on error
+            binding.loadingContainer.visibility = View.GONE
             Snackbar.make(binding.root, "Error: Unable to verify profile information.", Toast.LENGTH_SHORT).show()
         }
     }
@@ -526,13 +1214,35 @@ class MainActivity : AppCompatActivity(), AppNavigator {
     }
 
     private fun createNotificationChannel() {
-        val channel = NotificationChannel(
-            "announcements_channel",
-            "Announcements",
-            NotificationManager.IMPORTANCE_HIGH
-        ).apply { description = "New society announcements" }
-        val notificationManager = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
-        notificationManager.createNotificationChannel(channel)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val channel = NotificationChannel(
+                "announcements_channel",
+                "Announcements",
+                NotificationManager.IMPORTANCE_HIGH
+            ).apply { 
+                description = "Notifications for orders, announcements, and updates"
+                enableVibration(true)
+                enableLights(true)
+            }
+            val notificationManager = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
+            notificationManager.createNotificationChannel(channel)
+            Log.d("MainActivity", "✅ Notification channel created: announcements_channel")
+        }
+    }
+    
+    private fun requestNotificationPermission() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            val notificationManager = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
+            if (!notificationManager.areNotificationsEnabled()) {
+                Log.d("MainActivity", "Requesting notification permission")
+                requestPermissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+            } else {
+                Log.d("MainActivity", "✅ Notification permission already granted")
+            }
+        } else {
+            // For Android 12 and below, notifications are enabled by default
+            Log.d("MainActivity", "Android version < 13, notifications enabled by default")
+        }
     }
 
     override fun onNewIntent(intent: android.content.Intent) {

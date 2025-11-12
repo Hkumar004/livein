@@ -8,10 +8,13 @@ import com.google.firebase.database.DatabaseError
 import com.google.firebase.database.FirebaseDatabase
 import com.google.firebase.database.ValueEventListener
 import com.google.firebase.storage.FirebaseStorage
+import com.google.firebase.FirebaseApp
 import com.livein.tenant.core.utils.Resource
 import com.livein.tenant.core.utils.SharedPrefManager
 import com.livein.tenant.shops.data.model.Shop
 import com.livein.tenant.shops.data.model.Product
+import com.livein.tenant.shops.data.model.ProductVariant
+import com.livein.tenant.shops.data.model.ProductService
 import com.livein.tenant.shops.data.model.Order
 import com.livein.tenant.shops.data.model.CartItem
 import com.livein.tenant.shops.domain.repository.ShopRepository
@@ -24,16 +27,36 @@ import kotlinx.coroutines.tasks.await
 class ShopRepositoryImpl : ShopRepository {
     
     private val dbRef = FirebaseDatabase.getInstance().reference
-    private val storageRef = FirebaseStorage.getInstance().reference
+    // Resolve bucket from google-services.json at runtime to support both appspot.com and firebasestorage.app
+    private val storageRef = run {
+        val bucketFromOptions = try {
+            FirebaseApp.getInstance().options.storageBucket
+        } catch (e: Exception) {
+            null
+        }
+        val gsUrl = when {
+            !bucketFromOptions.isNullOrBlank() && bucketFromOptions.startsWith("gs://") -> bucketFromOptions
+            !bucketFromOptions.isNullOrBlank() -> "gs://$bucketFromOptions"
+            else -> null
+        }
+        if (gsUrl != null) {
+            FirebaseStorage.getInstance(gsUrl).reference
+        } else {
+            // Fallback to default instance if options are unavailable
+            FirebaseStorage.getInstance().reference
+        }
+    }
     private val auth = FirebaseAuth.getInstance()
     
     private val shopsRef = dbRef.child("shops")
     private val productsRef = dbRef.child("products")
+    private val productVariantsRef = dbRef.child("product_variants")
+    private val productServicesRef = dbRef.child("product_services")
     private val ordersRef = dbRef.child("orders")
     private val userOrdersRef = dbRef.child("user_orders")
     private val cartRef = dbRef.child("cart")
     
-    override suspend fun createShop(shop: Shop, imageUri: Uri): Resource<Unit> {
+    override suspend fun createShop(shop: Shop, imageUri: Uri?): Resource<Unit> {
         return try {
             val uid = auth.currentUser?.uid
             if (uid == null) {
@@ -53,36 +76,40 @@ class ShopRepositoryImpl : ShopRepository {
 
             Log.d("ShopRepositoryImpl", "Generated shop ID: $shopId")
 
-            // 2. Upload the image to Firebase Storage
-            val imageRef = storageRef.child("shop_images/$shopId.jpg")
-            Log.d("ShopRepositoryImpl", "Uploading image to: shop_images/$shopId.jpg")
-            
-            val uploadTask = imageRef.putFile(imageUri).await()
-            val downloadUrl = uploadTask.storage.downloadUrl.await().toString()
-            
-            Log.d("ShopRepositoryImpl", "Image uploaded successfully. Download URL: $downloadUrl")
+            // 2. Upload the image to Firebase Storage (optional)
+            var downloadUrl = ""
+            if (imageUri != null) {
+                try {
+                    val imageRef = storageRef.child("shop_images/$shopId.jpg")
+                    Log.d("ShopRepositoryImpl", "Uploading image to: shop_images/$shopId.jpg")
+                    
+                    val uploadTask = imageRef.putFile(imageUri).await()
+                    downloadUrl = uploadTask.storage.downloadUrl.await().toString()
+                    
+                    Log.d("ShopRepositoryImpl", "Image uploaded successfully. Download URL: $downloadUrl")
+                } catch (e: Exception) {
+                    Log.w("ShopRepositoryImpl", "Failed to upload image, continuing without image: ${e.message}")
+                    // Continue without image - shop will be created with empty shopImage
+                    downloadUrl = ""
+                }
+            } else {
+                Log.d("ShopRepositoryImpl", "No image provided, creating shop without image")
+            }
 
-            // 3. Get societyId and create composite keys
+            // 3. Create final Shop object (approval strictly via status)
             val societyId = shop.societyId
             val status = "pending"
-            val category = shop.category
-            
-            // Create composite keys for efficient querying
-            val categorySocietyStatus = "${category}_${societyId}_${status}"
-            val categoryStatus = "${category}_${status}"
-            
-            // 4. Create the final Shop object with composite keys
+            val catalogType = shop.catalogType
+
+            // 4. Create the final Shop object
             val newShop = shop.copy(
                 shopId = shopId,
                 ownerUserId = uid,
                 shopImage = downloadUrl,
-                status = status, // Requires admin approval
-                category_society_status = categorySocietyStatus,
-                category_status = categoryStatus
+                status = status // Requires admin approval
             )
 
             Log.d("ShopRepositoryImpl", "Final shop object: $newShop")
-            Log.d("ShopRepositoryImpl", "Composite keys - category_society_status: $categorySocietyStatus, category_status: $categoryStatus")
 
             // 5. Save to Realtime Database
             shopsRef.child(shopId).setValue(newShop).await()
@@ -123,20 +150,10 @@ class ShopRepositoryImpl : ShopRepository {
                 downloadUrl = snapshot.storage.downloadUrl.await().toString()
             }
 
-            // Update shop data and composite keys if status changed
+            // Update shop data (approval controlled only by status)
             val updatedShop = if (shop.status != existingShop?.status) {
-                // Status changed - update composite keys
-                val category = shop.category.ifEmpty { existingShop?.category ?: "" }
-                val societyId = shop.societyId.ifEmpty { existingShop?.societyId ?: "" }
-                val status = shop.status
-                
-                val categorySocietyStatus = "${category}_${societyId}_${status}"
-                val categoryStatus = "${category}_${status}"
-                
                 shop.copy(
-                    shopImage = downloadUrl,
-                    category_society_status = categorySocietyStatus,
-                    category_status = categoryStatus
+                    shopImage = downloadUrl
                 )
             } else {
                 shop.copy(shopImage = downloadUrl)
@@ -259,7 +276,7 @@ class ShopRepositoryImpl : ShopRepository {
         awaitClose { query.removeEventListener(listener) }
     }
 
-    override suspend fun addProduct(product: Product, imageUri: Uri): Resource<Unit> {
+    override suspend fun addProduct(product: Product, imageUri: Uri): Resource<String> {
         return try {
             val currentUser = auth.currentUser
             if (currentUser == null) return Resource.Error("User not logged in")
@@ -295,7 +312,7 @@ class ShopRepositoryImpl : ShopRepository {
 
             // 4. Save to RTDB
             productsRef.child(shopId).child(productId).setValue(newProduct).await()
-            Resource.Success(Unit)
+            Resource.Success(productId)
         } catch (e: Exception) {
             Resource.Error(e.message ?: "Failed to add product")
         }
@@ -510,23 +527,27 @@ class ShopRepositoryImpl : ShopRepository {
                     val shopId = shopSnapshot.key ?: return@forEach
                     val shop = shopSnapshot.getValue(Shop::class.java)
                     shop?.let {
-                        Log.d("ShopRepositoryImpl", "getShops: Processing shop $shopId - status=${it.status}, shopType=${it.shopType}, category=${it.category}, category_status=${it.category_status}")
+                        // Read category field directly from snapshot for backward compatibility
+                        val oldCategory = shopSnapshot.child("category").getValue(String::class.java) ?: ""
+                        val shopCategory = if (it.catalogType.isNotEmpty()) it.catalogType else oldCategory
+                        
+                        Log.d("ShopRepositoryImpl", "getShops: Processing shop $shopId - status=${it.status}, shopType=${it.shopType}, catalogType=${it.catalogType}, oldCategory=$oldCategory, using=$shopCategory")
                         
                         // Only include approved shops - no need to check composite keys
-                        // If status is approved and matches category/shopType, include it
+                        // If status is approved and matches catalogType/category AND shopType, include it
                         if (it.status.equals("approved", ignoreCase = true)) {
                             val shouldInclude = when (filterType) {
                                 "Local" -> {
-                                    // For Local: must be society_shop AND match category AND match societyId
+                                    // For Local: must be society_shop AND match catalogType/category AND match societyId
                                     val societyId = SharedPrefManager.getString("societyId", "")
                                     it.shopType == "society_shop" && 
                                     it.societyId == societyId &&
-                                    it.category.equals(category, ignoreCase = true)
+                                    shopCategory.equals(category, ignoreCase = true)
                                 }
                                 "City" -> {
-                                    // For City: must be city_shop AND match category
+                                    // For City: must be city_shop AND match catalogType/category
                                     it.shopType == "city_shop" && 
-                                    it.category.equals(category, ignoreCase = true)
+                                    shopCategory.equals(category, ignoreCase = true)
                                 }
                                 else -> true
                             }
@@ -534,7 +555,7 @@ class ShopRepositoryImpl : ShopRepository {
                                 shops.add(it.copy(shopId = shopId))
                                 Log.d("ShopRepositoryImpl", "getShops: Added shop $shopId to results")
                             } else {
-                                Log.d("ShopRepositoryImpl", "getShops: Shop $shopId excluded - shopType=${it.shopType}, category=${it.category}, expected category=$category")
+                                Log.d("ShopRepositoryImpl", "getShops: Shop $shopId excluded - shopType=${it.shopType}, shopCategory=$shopCategory, expected category=$category")
                             }
                         } else {
                             Log.d("ShopRepositoryImpl", "getShops: Shop $shopId excluded - status is ${it.status}, not approved")
@@ -797,16 +818,73 @@ class ShopRepositoryImpl : ShopRepository {
                 return Resource.Error("You cannot add your own products to cart")
             }
 
+            // NOTE: This method signature is deprecated - should use addToCartWithVariant instead
+            // For E_COMMERCE products, variant selection is required
+            if (product.productModel == "E_COMMERCE") {
+                return Resource.Error("Please select a variant before adding to cart. Use addToCartWithVariant method.")
+            }
+
+            // For CLASSIFIED and SERVICE products, create cart item without variant
             val cartItem = CartItem(
                 productId = product.productId,
+                variantId = "", // No variant for CLASSIFIED/SERVICE in this legacy method
                 shopId = product.shopId,
                 productName = product.productName,
+                variantName = "",
                 productImage = product.productImage,
-                price = product.price,
-                quantity = quantity
+                price = 0.0, // Price must be set from variant/service, not product
+                quantity = quantity,
+                category = product.category
             )
 
+            // Use productId as key, but for variants we should use variantId
             cartRef.child(uid).child(product.productId).setValue(cartItem).await()
+            Resource.Success(Unit)
+        } catch (e: Exception) {
+            Resource.Error(e.message ?: "Failed to add to cart")
+        }
+    }
+    
+    // New method for adding to cart with variant support
+    suspend fun addToCartWithVariant(
+        productId: String,
+        variantId: String,
+        shopId: String,
+        productName: String,
+        variantName: String,
+        productImage: String,
+        price: Double,
+        quantity: Int,
+        category: String = "" // Optional product category
+    ): Resource<Unit> {
+        return try {
+            val uid = auth.currentUser?.uid
+            if (uid == null) return Resource.Error("User not logged in")
+
+            // Check if user is not the shop owner
+            val shopRef = shopsRef.child(shopId)
+            val snapshot = shopRef.get().await()
+            val shop = snapshot.getValue(Shop::class.java)
+            
+            if (shop?.ownerUserId == uid) {
+                return Resource.Error("You cannot add your own products to cart")
+            }
+
+            val cartItem = CartItem(
+                productId = productId,
+                variantId = variantId,
+                shopId = shopId,
+                productName = productName,
+                variantName = variantName,
+                productImage = productImage,
+                price = price,
+                quantity = quantity,
+                category = category
+            )
+
+            // Use variantId as key to allow multiple variants of same product in cart
+            val cartKey = if (variantId.isNotEmpty()) variantId else productId
+            cartRef.child(uid).child(cartKey).setValue(cartItem).await()
             Resource.Success(Unit)
         } catch (e: Exception) {
             Resource.Error(e.message ?: "Failed to add to cart")
@@ -912,18 +990,26 @@ class ShopRepositoryImpl : ShopRepository {
                 return Resource.Error("No items from this shop in cart")
             }
 
-            // Fetch product images for cart items that don't have them
+            // Fetch product images and category for cart items that don't have them
             shopCartItems = shopCartItems.map { cartItem ->
-                if (cartItem.productImage.isEmpty()) {
-                    // Fetch product image from product details
+                if (cartItem.productImage.isEmpty() || cartItem.category.isEmpty()) {
+                    // Fetch product details to get image and category
                     try {
                         val productSnapshot = productsRef.child(shopId).child(cartItem.productId).get().await()
                         val product = productSnapshot.getValue(Product::class.java)
-                        val updatedCartItem = cartItem.copy(productImage = product?.productImage ?: "")
+                        val updatedCartItem = cartItem.copy(
+                            productImage = product?.productImage ?: cartItem.productImage,
+                            category = product?.category ?: cartItem.category // Preserve category from product
+                        )
                         
-                        // Update cart item in database with product image for future use
-                        if (product?.productImage?.isNotEmpty() == true) {
-                            cartRef.child(uid).child(cartItem.productId).child("productImage").setValue(product.productImage).await()
+                        // Update cart item in database with product image and category for future use
+                        if (product != null) {
+                            if (product.productImage.isNotEmpty()) {
+                                cartRef.child(uid).child(cartItem.productId).child("productImage").setValue(product.productImage).await()
+                            }
+                            if (product.category.isNotEmpty()) {
+                                cartRef.child(uid).child(cartItem.productId).child("category").setValue(product.category).await()
+                            }
                         }
                         
                         updatedCartItem
@@ -990,10 +1076,12 @@ class ShopRepositoryImpl : ShopRepository {
             // Atomically write to both locations
             dbRef.updateChildren(updateMap).await()
 
-            // Remove ordered items from cart
-            shopCartItems.forEach { item ->
-                cartRef.child(uid).child(item.productId).removeValue().await()
+            // Remove ordered items from cart - do this atomically for all items
+            val cartRemovalTasks = shopCartItems.map { item ->
+                cartRef.child(uid).child(item.productId).removeValue()
             }
+            // Wait for all removals to complete
+            cartRemovalTasks.forEach { it.await() }
 
             // Send notification to shop owner about new order
             shop?.let {
@@ -1039,6 +1127,188 @@ class ShopRepositoryImpl : ShopRepository {
             Resource.Success(Unit)
         } catch (e: Exception) {
             Resource.Error(e.message ?: "Failed to update order status")
+        }
+    }
+
+    // --- Product Variant Methods Implementation ---
+
+    override fun getProductVariants(productId: String): Flow<Resource<List<ProductVariant>>> = callbackFlow {
+        trySend(Resource.Loading)
+        
+        val query = productVariantsRef.child(productId)
+        val listener = object : ValueEventListener {
+            override fun onDataChange(snapshot: DataSnapshot) {
+                val variants = mutableListOf<ProductVariant>()
+                snapshot.children.forEach { variantSnapshot ->
+                    val variantId = variantSnapshot.key ?: return@forEach
+                    val variant = variantSnapshot.getValue(ProductVariant::class.java)
+                    variant?.let { variants.add(it.copy(variantId = variantId)) }
+                }
+                trySend(Resource.Success(variants))
+            }
+            
+            override fun onCancelled(error: DatabaseError) {
+                trySend(Resource.Error(error.message, error.toException()))
+                close()
+            }
+        }
+        query.addValueEventListener(listener)
+        awaitClose { query.removeEventListener(listener) }
+    }
+
+    override suspend fun addProductVariant(variant: ProductVariant): Resource<Unit> {
+        return try {
+            val currentUser = auth.currentUser
+            if (currentUser == null) return Resource.Error("User not logged in")
+
+            // Verify ownership through product
+            val productSnapshot = productsRef.child(variant.shopId).child(variant.productId).get().await()
+            val product = productSnapshot.getValue(Product::class.java)
+            if (product == null) return Resource.Error("Product not found")
+
+            val shopSnapshot = shopsRef.child(variant.shopId).get().await()
+            val shop = shopSnapshot.getValue(Shop::class.java)
+            if (shop?.ownerUserId != currentUser.uid) {
+                return Resource.Error("You can only add variants to your own products")
+            }
+
+            val variantId = productVariantsRef.child(variant.productId).push().key
+                ?: return Resource.Error("Could not create variant ID")
+
+            val newVariant = variant.copy(variantId = variantId)
+            productVariantsRef.child(variant.productId).child(variantId).setValue(newVariant).await()
+            Resource.Success(Unit)
+        } catch (e: Exception) {
+            Resource.Error(e.message ?: "Failed to add product variant")
+        }
+    }
+
+    override suspend fun updateProductVariant(variant: ProductVariant): Resource<Unit> {
+        return try {
+            val currentUser = auth.currentUser
+            if (currentUser == null) return Resource.Error("User not logged in")
+
+            // Verify ownership
+            val shopSnapshot = shopsRef.child(variant.shopId).get().await()
+            val shop = shopSnapshot.getValue(Shop::class.java)
+            if (shop?.ownerUserId != currentUser.uid) {
+                return Resource.Error("You can only update variants in your own shop")
+            }
+
+            productVariantsRef.child(variant.productId).child(variant.variantId).setValue(variant).await()
+            Resource.Success(Unit)
+        } catch (e: Exception) {
+            Resource.Error(e.message ?: "Failed to update product variant")
+        }
+    }
+
+    override suspend fun deleteProductVariant(productId: String, variantId: String): Resource<Unit> {
+        return try {
+            val currentUser = auth.currentUser
+            if (currentUser == null) return Resource.Error("User not logged in")
+
+            // Get variant to verify ownership
+            val variantSnapshot = productVariantsRef.child(productId).child(variantId).get().await()
+            val variant = variantSnapshot.getValue(ProductVariant::class.java)
+            if (variant == null) return Resource.Error("Variant not found")
+
+            val shopSnapshot = shopsRef.child(variant.shopId).get().await()
+            val shop = shopSnapshot.getValue(Shop::class.java)
+            if (shop?.ownerUserId != currentUser.uid) {
+                return Resource.Error("You can only delete variants from your own shop")
+            }
+
+            productVariantsRef.child(productId).child(variantId).removeValue().await()
+            Resource.Success(Unit)
+        } catch (e: Exception) {
+            Resource.Error(e.message ?: "Failed to delete product variant")
+        }
+    }
+
+    // --- Product Service Methods Implementation ---
+
+    override fun getProductServices(shopId: String): Flow<Resource<List<ProductService>>> = callbackFlow {
+        trySend(Resource.Loading)
+        
+        val query = productServicesRef.child(shopId)
+        val listener = object : ValueEventListener {
+            override fun onDataChange(snapshot: DataSnapshot) {
+                val services = mutableListOf<ProductService>()
+                snapshot.children.forEach { serviceSnapshot ->
+                    val serviceId = serviceSnapshot.key ?: return@forEach
+                    val service = serviceSnapshot.getValue(ProductService::class.java)
+                    service?.let { services.add(it.copy(serviceId = serviceId)) }
+                }
+                trySend(Resource.Success(services))
+            }
+            
+            override fun onCancelled(error: DatabaseError) {
+                trySend(Resource.Error(error.message, error.toException()))
+                close()
+            }
+        }
+        query.addValueEventListener(listener)
+        awaitClose { query.removeEventListener(listener) }
+    }
+
+    override suspend fun addProductService(service: ProductService): Resource<Unit> {
+        return try {
+            val currentUser = auth.currentUser
+            if (currentUser == null) return Resource.Error("User not logged in")
+
+            // Verify ownership
+            val shopSnapshot = shopsRef.child(service.shopId).get().await()
+            val shop = shopSnapshot.getValue(Shop::class.java)
+            if (shop?.ownerUserId != currentUser.uid) {
+                return Resource.Error("You can only add services to your own shop")
+            }
+
+            val serviceId = productServicesRef.child(service.shopId).push().key
+                ?: return Resource.Error("Could not create service ID")
+
+            val newService = service.copy(serviceId = serviceId)
+            productServicesRef.child(service.shopId).child(serviceId).setValue(newService).await()
+            Resource.Success(Unit)
+        } catch (e: Exception) {
+            Resource.Error(e.message ?: "Failed to add product service")
+        }
+    }
+
+    override suspend fun updateProductService(service: ProductService): Resource<Unit> {
+        return try {
+            val currentUser = auth.currentUser
+            if (currentUser == null) return Resource.Error("User not logged in")
+
+            // Verify ownership
+            val shopSnapshot = shopsRef.child(service.shopId).get().await()
+            val shop = shopSnapshot.getValue(Shop::class.java)
+            if (shop?.ownerUserId != currentUser.uid) {
+                return Resource.Error("You can only update services in your own shop")
+            }
+
+            productServicesRef.child(service.shopId).child(service.serviceId).setValue(service).await()
+            Resource.Success(Unit)
+        } catch (e: Exception) {
+            Resource.Error(e.message ?: "Failed to update product service")
+        }
+    }
+
+    override suspend fun deleteProductService(shopId: String, serviceId: String): Resource<Unit> {
+        return try {
+            val currentUser = auth.currentUser
+            if (currentUser == null) return Resource.Error("User not logged in")
+
+            // Verify ownership
+            val shopSnapshot = shopsRef.child(shopId).get().await()
+            val shop = shopSnapshot.getValue(Shop::class.java)
+            if (shop?.ownerUserId != currentUser.uid) {
+                return Resource.Error("You can only delete services from your own shop")
+            }
+
+            productServicesRef.child(shopId).child(serviceId).removeValue().await()
+            Resource.Success(Unit)
+        } catch (e: Exception) {
+            Resource.Error(e.message ?: "Failed to delete product service")
         }
     }
 }

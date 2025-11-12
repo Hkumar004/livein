@@ -224,6 +224,7 @@ class RegisterFragment : Fragment() {
             if (dataSnapshot.exists() && dataSnapshot.child("name").value != null) {
                 SharedPrefManager.putString("societyId", dataSnapshot.child("societyId").value.toString())
                 SharedPrefManager.putString("userName", dataSnapshot.child("name").value.toString())
+                SharedPrefManager.putString("societyName", dataSnapshot.child("societyName").value.toString())
 
                 SharedPrefManager.putString("flatDetails",
                     dataSnapshot.child("block").value.toString() +
@@ -232,10 +233,19 @@ class RegisterFragment : Fragment() {
                 SharedPrefManager.putString("contactNo", dataSnapshot.child("contact_no").value.toString())
                 val editor = sharedPref.edit()
                 editor.putBoolean("isProfileCreated", true)
-                editor.apply()
-
-                if (dataSnapshot.child("status").value == "Approved") {
-                    Log.d(TAG, "checkUserProfile: Verified, navigating to Society Shops")
+                
+                val status = (dataSnapshot.child("status").value as? String) ?: ""
+                val roleRaw = (dataSnapshot.child("role").value as? String) ?: ""
+                val role = roleRaw.trim().lowercase()
+                
+                // Tenant and Owner roles can login without approval, others need "Approved" status
+                val canLogin = status.equals("Approved", ignoreCase = true) || 
+                              (role == "tenant" || role == "owner")
+                
+                if (canLogin) {
+                    editor.putBoolean("isUserVerified", true)
+                    editor.apply()
+                    Log.d(TAG, "checkUserProfile: Verified (role: $role), navigating to Society Shops")
                     binding.root.removeView(progressBar)
                     navigator?.navigateTo(Destination.LocalShops) // Navigate to Society Shops by default
                 } else {

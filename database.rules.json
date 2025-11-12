@@ -19,7 +19,8 @@
     "shops": {
       // Any authenticated user can read the list of approved shops
       ".read": "auth != null",
-      ".indexOn": ["category_society_status", "category_status"],
+      // Index on primitives we actually query: status, catalogType, shopType, societyId
+      ".indexOn": ["status", "catalogType", "shopType", "societyId"],
       "$shopId": {
         // Only an APPROVED shop_owner can create/update their shop
         ".write": "auth != null &&
@@ -45,6 +46,28 @@
       "$shopId": {
         // Only the owner of the shop can add/edit/delete products for that shop
         ".write": "auth != null && root.child('shops').child($shopId).child('ownerUserId').val() == auth.uid"
+      }
+    },
+
+    "product_variants": {
+      // Any authenticated user can read product variants
+      ".read": "auth != null",
+      "$productId": {
+        "$variantId": {
+          // Only the owner of the shop can add/edit/delete variants for their products
+          ".write": "auth != null && root.child('products').child($productId).child('shopId').exists() && root.child('shops').child(root.child('products').child($productId).child('shopId').val()).child('ownerUserId').val() == auth.uid"
+        }
+      }
+    },
+
+    "product_services": {
+      // Any authenticated user can read product services
+      ".read": "auth != null",
+      "$shopId": {
+        "$serviceId": {
+          // Only the owner of the shop can add/edit/delete services for their shop
+          ".write": "auth != null && root.child('shops').child($shopId).child('ownerUserId').val() == auth.uid"
+        }
       }
     },
 

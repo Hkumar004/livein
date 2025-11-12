@@ -1,6 +1,7 @@
 package com.livein.tenant.shops.ui.adapters
 
 import android.view.LayoutInflater
+import android.view.View
 import android.view.ViewGroup
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
@@ -30,6 +31,15 @@ class CartAdapter(
         fun bind(cartItem: CartItem) {
             binding.apply {
                 productNameTextView.text = cartItem.productName
+                
+                // Category tag (optional)
+                if (cartItem.category.isNotEmpty()) {
+                    categoryTag.visibility = View.VISIBLE
+                    categoryTag.text = cartItem.category
+                } else {
+                    categoryTag.visibility = View.GONE
+                }
+                
                 productPriceTextView.text = "₹ ${String.format("%.2f", cartItem.price)} per unit"
                 quantityTextView.text = cartItem.quantity.toString()
                 

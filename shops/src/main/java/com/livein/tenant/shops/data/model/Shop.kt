@@ -10,10 +10,8 @@ data class Shop(
     val status: String = "pending", // "pending", "approved", "rejected"
     val shopType: String = "society_shop", // "society_shop" or "city_shop"
     val societyId: String = "", // Society ID of the user who created the shop
-    val category: String = "", // Shop category (e.g., "Restaurant")
-    val category_society_status: String = "", // Composite key: "Category_SocietyID_approved"
-    val category_status: String = "" // Composite key: "Category_approved" (for city shops)
+    val catalogType: String = "" // Catalog type from PDF: "Rentals", "Used Cars", "Iron Clothes", "Flowers", "Bakery", "Nuts", "Ladies Fashions", "Male Fashions", "Kids Fashion", "Vegetables", "Travels", "Restaurant Section"
 ) {
     // Firebase requires a no-argument constructor and default values for fields
-    constructor() : this("", "", "", "", "", "", "pending", "society_shop", "", "", "", "")
+    constructor() : this("", "", "", "", "", "", "pending", "society_shop", "", "")
 }

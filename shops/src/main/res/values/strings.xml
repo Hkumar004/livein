@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="category_icon">Category Icon</string>
+    <string name="catalog_type_icon">Catalog Type Icon</string>
     
-    <string-array name="shop_categories">
+                <string-array name="catalog_types">
         <item>Restaurant</item>
         <item>Hotel</item>
         <item>General Store</item>
@@ -15,14 +15,28 @@
         <item>Stationery</item>
         <item>Gift Shop</item>
         <item>Book Store</item>
-        <item>Fitness Center</item>
-        <item>Pet Shop</item>
-        <item>Other</item>
+        <item>Rentals</item>
+        <item>Iron Clothes</item>
+        <item>Flowers</item>
+        <item>Bakery</item>
+        <item>Nuts</item>
+        <item>Ladies Fashion</item>
+        <item>Male Fashion</item>
+        <item>Kids Fashion</item>
+        <item>Vegetables</item>
+        <item>Pickles</item>
+        <item>Stitching</item>
+        <item>Snacks &amp; Sweets</item>
     </string-array>
     
     <string-array name="shop_types">
         <item>Society Shop</item>
         <item>City Shop</item>
     </string-array>
+    
+    <!-- Product Model Types -->
+    <string name="product_model_ecommerce">E_COMMERCE</string>
+    <string name="product_model_service">SERVICE</string>
+    <string name="product_model_classified">CLASSIFIED</string>
 </resources>
 

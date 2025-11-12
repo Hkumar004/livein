@@ -114,21 +114,42 @@ class CartFragment : Fragment() {
                             is Resource.Loading -> {
                                 binding.progressBar.visibility = View.VISIBLE
                                 binding.checkoutButton.isEnabled = false
+                                binding.checkoutButton.text = "Placing Order..."
                             }
                             is Resource.Success -> {
                                 binding.progressBar.visibility = View.GONE
                                 binding.checkoutButton.isEnabled = true
-                                // Only show success if we actually placed an order (not initial state)
-                                if (resource.data != Unit || resource != Resource.Success(Unit)) {
-                                    Toast.makeText(requireContext(), "Order placed successfully!", Toast.LENGTH_SHORT).show()
+                                binding.checkoutButton.text = "Proceed to Checkout"
+                                
+                                // Check if an order was actually placed using the flag
+                                if (viewModel.hasOrderBeenPlaced()) {
+                                    // Orders were placed successfully
+                                    Toast.makeText(requireContext(), "Order(s) placed successfully!", Toast.LENGTH_SHORT).show()
                                     viewModel.resetPlaceOrderStatus()
-                                    navigator?.navigateTo(Destination.CustomerOrders)
+                                    // Navigate to orders page after a short delay to allow cart to update
+                                    binding.root.postDelayed({
+                                        navigator?.navigateTo(Destination.CustomerOrders)
+                                    }, 500)
+                                } else {
+                                    // This is initial state, don't show toast or navigate
+                                    viewModel.resetPlaceOrderStatus()
                                 }
                             }
                             is Resource.Error -> {
                                 binding.progressBar.visibility = View.GONE
                                 binding.checkoutButton.isEnabled = true
-                                Toast.makeText(requireContext(), resource.message ?: "Error placing order", Toast.LENGTH_SHORT).show()
+                                binding.checkoutButton.text = "Proceed to Checkout"
+                                
+                                // Show error message
+                                val errorMessage = resource.message ?: "Error placing order"
+                                Toast.makeText(requireContext(), errorMessage, Toast.LENGTH_LONG).show()
+                                
+                                // If partial success (some orders placed), show a more informative message
+                                if (errorMessage.contains("placed successfully")) {
+                                    // Some orders succeeded - refresh cart to show remaining items
+                                    // The cart will auto-refresh via the cartItems flow
+                                }
+                                
                                 viewModel.resetPlaceOrderStatus()
                             }
                         }
@@ -151,20 +172,39 @@ class CartFragment : Fragment() {
     private fun showCheckoutConfirmationDialog() {
         val cartResource = viewModel.cartItems.value
         if (cartResource is Resource.Success && cartResource.data.isNotEmpty()) {
-            val totalPrice = cartResource.data.sumOf { it.price * it.quantity }
-            val itemCount = cartResource.data.size
-            val totalQuantity = cartResource.data.sumOf { it.quantity }
+            val cartItems = cartResource.data
+            val totalPrice = cartItems.sumOf { it.price * it.quantity }
+            val itemCount = cartItems.size
+            val totalQuantity = cartItems.sumOf { it.quantity }
+            
+            // Group items by shop to show shop-wise breakdown
+            val itemsByShop = cartItems.groupBy { it.shopId }
+            val shopCount = itemsByShop.size
+            
+            val message = buildString {
+                append("You are about to place order(s):\n\n")
+                append("Total Items: $itemCount product(s)\n")
+                append("Total Quantity: $totalQuantity\n")
+                append("Total Amount: ₹ ${String.format("%.2f", totalPrice)}\n\n")
+                
+                if (shopCount > 1) {
+                    append("Orders will be placed separately for $shopCount shops:\n")
+                    itemsByShop.forEach { (shopId, items) ->
+                        val shopTotal = items.sumOf { it.price * it.quantity }
+                        append("• ${items.size} item(s) - ₹ ${String.format("%.2f", shopTotal)}\n")
+                    }
+                    append("\n")
+                }
+                
+                append("Do you want to proceed with checkout?")
+            }
             
             androidx.appcompat.app.AlertDialog.Builder(requireContext())
-                .setTitle("Confirm Order")
-                .setMessage(
-                    "You are about to place an order:\n\n" +
-                    "Items: $itemCount product(s)\n" +
-                    "Total Quantity: $totalQuantity\n" +
-                    "Total Amount: ₹ ${String.format("%.2f", totalPrice)}\n\n" +
-                    "Do you want to proceed with checkout?"
-                )
-                .setPositiveButton("Yes, Place Order") { _, _ ->
+                .setTitle(if (shopCount > 1) "Confirm Orders" else "Confirm Order")
+                .setMessage(message)
+                .setPositiveButton("Yes, Place Order${if (shopCount > 1) "s" else ""}") { _, _ ->
+                    // Disable button to prevent duplicate orders
+                    binding.checkoutButton.isEnabled = false
                     viewModel.placeOrderFromCart()
                 }
                 .setNegativeButton("Cancel", null)

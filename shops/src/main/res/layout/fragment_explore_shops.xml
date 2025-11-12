@@ -150,6 +150,7 @@
                 app:cornerRadius="12dp"
                 android:backgroundTint="@color/primary_action_color"
                 android:textColor="@color/white"
+                android:visibility="gone"
                 app:icon="@drawable/ic_add"
                 app:iconGravity="textStart"
                 app:iconTint="@color/white"
@@ -197,32 +198,6 @@
             app:iconTint="@color/white"
             app:iconPadding="8dp" />
 
-        <!-- My Shop Orders Button (100% width) - For shop owners -->
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/myShopOrdersButton"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:minWidth="0dp"
-            android:insetLeft="0dp"
-            android:insetRight="0dp"
-            android:insetTop="0dp"
-            android:insetBottom="0dp"
-            android:text="My Shop Orders"
-            android:textSize="14sp"
-            android:textAllCaps="false"
-            android:fontFamily="@font/nunito_bold"
-            android:textColor="@color/white"
-            android:backgroundTint="@color/primary_action_color"
-            android:visibility="gone"
-            app:cornerRadius="0dp"
-            app:strokeWidth="0dp"
-            app:elevation="0dp"
-            app:icon="@drawable/ic_orders"
-            app:iconGravity="textStart"
-            app:iconSize="20dp"
-            app:iconTint="@color/white"
-            app:iconPadding="8dp" />
 
         <!-- Divider -->
         <View

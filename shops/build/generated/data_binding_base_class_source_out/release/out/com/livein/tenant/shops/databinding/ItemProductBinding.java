@@ -5,7 +5,6 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageView;
-import android.widget.LinearLayout;
 import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -26,10 +25,7 @@ public final class ItemProductBinding implements ViewBinding {
   public final MaterialButton btnAdd;
 
   @NonNull
-  public final TextView originalPrice;
-
-  @NonNull
-  public final LinearLayout priceContainer;
+  public final TextView productCategoryTag;
 
   @NonNull
   public final ImageView productImage;
@@ -38,27 +34,16 @@ public final class ItemProductBinding implements ViewBinding {
   public final TextView productName;
 
   @NonNull
-  public final TextView productPrice;
-
-  @NonNull
-  public final TextView productRating;
-
-  @NonNull
   public final View vegetarianIndicator;
 
   private ItemProductBinding(@NonNull MaterialCardView rootView, @NonNull MaterialButton btnAdd,
-      @NonNull TextView originalPrice, @NonNull LinearLayout priceContainer,
-      @NonNull ImageView productImage, @NonNull TextView productName,
-      @NonNull TextView productPrice, @NonNull TextView productRating,
-      @NonNull View vegetarianIndicator) {
+      @NonNull TextView productCategoryTag, @NonNull ImageView productImage,
+      @NonNull TextView productName, @NonNull View vegetarianIndicator) {
     this.rootView = rootView;
     this.btnAdd = btnAdd;
-    this.originalPrice = originalPrice;
-    this.priceContainer = priceContainer;
+    this.productCategoryTag = productCategoryTag;
     this.productImage = productImage;
     this.productName = productName;
-    this.productPrice = productPrice;
-    this.productRating = productRating;
     this.vegetarianIndicator = vegetarianIndicator;
   }
 
@@ -95,15 +80,9 @@ public final class ItemProductBinding implements ViewBinding {
         break missingId;
       }
 
-      id = R.id.originalPrice;
-      TextView originalPrice = ViewBindings.findChildViewById(rootView, id);
-      if (originalPrice == null) {
-        break missingId;
-      }
-
-      id = R.id.priceContainer;
-      LinearLayout priceContainer = ViewBindings.findChildViewById(rootView, id);
-      if (priceContainer == null) {
+      id = R.id.productCategoryTag;
+      TextView productCategoryTag = ViewBindings.findChildViewById(rootView, id);
+      if (productCategoryTag == null) {
         break missingId;
       }
 
@@ -119,27 +98,14 @@ public final class ItemProductBinding implements ViewBinding {
         break missingId;
       }
 
-      id = R.id.productPrice;
-      TextView productPrice = ViewBindings.findChildViewById(rootView, id);
-      if (productPrice == null) {
-        break missingId;
-      }
-
-      id = R.id.productRating;
-      TextView productRating = ViewBindings.findChildViewById(rootView, id);
-      if (productRating == null) {
-        break missingId;
-      }
-
       id = R.id.vegetarianIndicator;
       View vegetarianIndicator = ViewBindings.findChildViewById(rootView, id);
       if (vegetarianIndicator == null) {
         break missingId;
       }
 
-      return new ItemProductBinding((MaterialCardView) rootView, btnAdd, originalPrice,
-          priceContainer, productImage, productName, productPrice, productRating,
-          vegetarianIndicator);
+      return new ItemProductBinding((MaterialCardView) rootView, btnAdd, productCategoryTag,
+          productImage, productName, vegetarianIndicator);
     }
     String missingId = rootView.getResources().getResourceName(id);
     throw new NullPointerException("Missing required view with ID: ".concat(missingId));

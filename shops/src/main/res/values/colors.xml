@@ -19,4 +19,24 @@
     <color name="add_button_green_dark">#4CAF50</color>
     <color name="strikethrough_grey">#9E9E9E</color>
     <color name="vegetarian_green">#4CAF50</color>
+    
+    <!-- Category Icon Background Colors -->
+    <color name="category_restaurant">#FF5252</color> <!-- Red -->
+    <color name="category_hotel">#2196F3</color> <!-- Blue -->
+    <color name="category_general_store">#4CAF50</color> <!-- Green -->
+    <color name="category_grocery">#4CAF50</color> <!-- Green -->
+    <color name="category_pharmacy">#E91E63</color> <!-- Pink -->
+    <color name="category_clothing">#9C27B0</color> <!-- Purple -->
+    <color name="category_electronics">#2196F3</color> <!-- Blue -->
+    <color name="category_beauty_salon">#FF5252</color> <!-- Red -->
+    <color name="category_hardware">#FF9800</color> <!-- Orange -->
+    <color name="category_stationery">#009688</color> <!-- Teal -->
+    <color name="category_gift_shop">#FF9800</color> <!-- Orange -->
+    <color name="category_book_store">#009688</color> <!-- Teal -->
+    
+    <!-- Header Colors -->
+    <color name="header_beige_pink">#F5E6D3</color> <!-- Light beige-pink -->
+    <color name="header_title_dark_gray">#424242</color> <!-- Dark gray for title -->
+    <color name="header_subtitle_light_gray">#757575</color> <!-- Light gray for subtitle -->
+    <color name="background_light_blue">#E3F2FD</color> <!-- Light blue gradient background -->
 </resources>

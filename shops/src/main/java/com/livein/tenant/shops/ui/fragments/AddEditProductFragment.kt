@@ -13,6 +13,9 @@ import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import androidx.recyclerview.widget.LinearLayoutManager
+import com.livein.tenant.shops.ui.adapters.AddEditVariantAdapter
 import com.bumptech.glide.Glide
 import com.livein.tenant.core.navigation.AppNavigator
 import com.livein.tenant.core.navigation.Destination
@@ -74,6 +77,9 @@ class AddEditProductFragment : Fragment() {
     private fun setupUI() {
         val isEditMode = productId != null
 
+        // Fetch shop details to determine catalog type
+        viewModel.fetchShopDetails(shopId)
+
         // Set title based on mode
         binding.textTitleAddEditProduct.text = if (isEditMode) "Edit Product" else "Add Product"
         binding.btnSaveProduct.text = if (isEditMode) "Update Product" else "Add Product"
@@ -97,10 +103,35 @@ class AddEditProductFragment : Fragment() {
             clearImageSelection()
         }
 
+        // Add Variant button (simple dialog for name + price)
+        binding.btnAddVariant.setOnClickListener {
+            val context = requireContext()
+            val inflater = LayoutInflater.from(context)
+            val dialogView = inflater.inflate(R.layout.dialog_add_variant, null)
+            val nameInput = dialogView.findViewById<com.google.android.material.textfield.TextInputEditText>(R.id.input_variant_name)
+            val priceInput = dialogView.findViewById<com.google.android.material.textfield.TextInputEditText>(R.id.input_variant_price)
+            MaterialAlertDialogBuilder(context)
+                .setTitle("Add Variant")
+                .setView(dialogView)
+                .setPositiveButton("Add") { _, _ ->
+                    val vName = nameInput.text?.toString()?.trim().orEmpty()
+                    val vPriceStr = priceInput.text?.toString()?.trim().orEmpty()
+                    val vPrice = vPriceStr.toDoubleOrNull() ?: 0.0
+                    if (vName.isEmpty() || vPrice <= 0) {
+                        Toast.makeText(context, "Enter valid name and price", Toast.LENGTH_SHORT).show()
+                    } else {
+                        viewModel.addVariantDraft(vName, vPrice)
+                        Toast.makeText(context, "Variant added", Toast.LENGTH_SHORT).show()
+                    }
+                }
+                .setNegativeButton("Cancel", null)
+                .show()
+        }
+
         binding.btnSaveProduct.setOnClickListener {
             val name = binding.editTextProductName.text.toString()
             val description = binding.editTextProductDescription.text.toString()
-            val price = binding.editTextProductPrice.text.toString()
+            val category = binding.editTextProductCategory.text.toString().trim() // Optional category
 
             val existingProduct = if (productId != null) {
                 val productResource = viewModel.productDetails.value
@@ -112,8 +143,9 @@ class AddEditProductFragment : Fragment() {
                 existingProduct = existingProduct,
                 name = name,
                 description = description,
-                price = price,
-                imageUri = selectedImageUri
+                price = "", // Price is no longer stored on Product, only on variants
+                imageUri = selectedImageUri,
+                category = category
             )
         }
     }
@@ -121,6 +153,18 @@ class AddEditProductFragment : Fragment() {
     private fun observeViewModel() {
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {
+                // Setup variants RecyclerView and adapter once
+                val variantsAdapter = AddEditVariantAdapter(
+                    items = emptyList(),
+                    onEdit = { index, item ->
+                        showEditVariantDialog(index, item.name, item.price)
+                    },
+                    onDelete = { index, _ ->
+                        viewModel.removeVariantDraft(index)
+                    }
+                )
+                binding.recyclerVariants.layoutManager = LinearLayoutManager(requireContext())
+                binding.recyclerVariants.adapter = variantsAdapter
                 launch {
                     // Observe product details for edit mode
                     viewModel.productDetails.collect { resource ->
@@ -133,7 +177,8 @@ class AddEditProductFragment : Fragment() {
                                 // Pre-fill fields
                                 binding.editTextProductName.setText(product.productName)
                                 binding.editTextProductDescription.setText(product.description)
-                                binding.editTextProductPrice.setText(product.price.toString())
+                                binding.editTextProductCategory.setText(product.category) // Pre-fill category
+                                // Price is no longer on Product - it's on variants
 
                                 // Load existing image
                                 if (product.productImage.isNotEmpty()) {
@@ -150,6 +195,56 @@ class AddEditProductFragment : Fragment() {
                                 Toast.makeText(requireContext(), "Error loading product: ${resource.message}", Toast.LENGTH_SHORT).show()
                             }
                         }
+                    }
+                }
+
+                launch {
+                    // Observe shop details to check catalog type and customize UI accordingly
+                    viewModel.shopDetails.collect { shopResource ->
+                        if (shopResource is Resource.Success) {
+                            val catalogType = shopResource.data.catalogType
+                            val productModel = viewModel.getProductModelForCatalogType(catalogType)
+                            
+                            // For SERVICE (Iron Clothes), redirect to ServiceMenuFragment
+                            if (productModel == "SERVICE" && productId == null) {
+                                Toast.makeText(requireContext(), "Please use 'Edit Service Menu' button for Iron Clothes", Toast.LENGTH_LONG).show()
+                                navigator?.navigateTo(Destination.HomeFragment)
+                                return@collect
+                            }
+                            // For CLASSIFIED, redirect to CreateListingFragment
+                            else if (productModel == "CLASSIFIED" && productId == null) {
+                                Toast.makeText(requireContext(), "Please use 'Create New Listing' for classifieds", Toast.LENGTH_LONG).show()
+                                navigator?.navigateTo(Destination.HomeFragment)
+                                return@collect
+                            }
+                            // For E_COMMERCE, hide price field and show variant management UI
+                            else if (productModel == "E_COMMERCE") {
+                                // Hide price field - price is now on variants
+                                binding.textInputLayoutProductPrice.visibility = View.GONE
+                                // Show variant management section
+                                binding.cardVariantsSection.visibility = View.VISIBLE
+                                // If editing, load existing variants into drafts
+                                if (productId != null) {
+                                    viewModel.loadVariantsForEdit(productId!!)
+                                }
+                            } else {
+                                // For other models, hide variants section
+                                binding.cardVariantsSection.visibility = View.GONE
+                            }
+                        }
+                    }
+                }
+
+                launch {
+                    // Observe variant drafts to update UI
+                    viewModel.variantsDraft.collect { variants ->
+                        val count = variants.size
+                        binding.textVariantsCount.text = if (count > 0) {
+                            "$count variant${if (count > 1) "s" else ""} added"
+                        } else {
+                            "No variants added yet"
+                        }
+                        variantsAdapter.submitList(variants)
                     }
                 }
 
@@ -204,6 +299,30 @@ class AddEditProductFragment : Fragment() {
         binding.cardCancelImg.visibility = View.GONE
     }
 
+    private fun showEditVariantDialog(index: Int, currentName: String, currentPrice: Double) {
+        val context = requireContext()
+        val dialogView = LayoutInflater.from(context).inflate(R.layout.dialog_add_variant, null)
+        val nameInput = dialogView.findViewById<com.google.android.material.textfield.TextInputEditText>(R.id.input_variant_name)
+        val priceInput = dialogView.findViewById<com.google.android.material.textfield.TextInputEditText>(R.id.input_variant_price)
+        nameInput.setText(currentName)
+        priceInput.setText(String.format("%.2f", currentPrice))
+        MaterialAlertDialogBuilder(context)
+            .setTitle("Edit Variant")
+            .setView(dialogView)
+            .setPositiveButton("Save") { _, _ ->
+                val vName = nameInput.text?.toString()?.trim().orEmpty()
+                val vPriceStr = priceInput.text?.toString()?.trim().orEmpty()
+                val vPrice = vPriceStr.toDoubleOrNull() ?: 0.0
+                if (vName.isEmpty() || vPrice <= 0) {
+                    Toast.makeText(context, "Enter valid name and price", Toast.LENGTH_SHORT).show()
+                } else {
+                    viewModel.updateVariantDraft(index, vName, vPrice)
+                    Toast.makeText(context, "Variant updated", Toast.LENGTH_SHORT).show()
+                }
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
     override fun onDestroyView() {
         super.onDestroyView()
         _binding = null

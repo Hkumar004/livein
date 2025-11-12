@@ -4,7 +4,6 @@ package com.livein.tenant.shops.databinding;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.ImageButton;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 import androidx.annotation.NonNull;
@@ -30,9 +29,6 @@ public final class FragmentShopOrdersBinding implements ViewBinding {
   public final TextView emptyOrdersMessage;
 
   @NonNull
-  public final ImageButton imgBack;
-
-  @NonNull
   public final RecyclerView ordersRecyclerView;
 
   @NonNull
@@ -43,12 +39,11 @@ public final class FragmentShopOrdersBinding implements ViewBinding {
 
   private FragmentShopOrdersBinding(@NonNull ConstraintLayout rootView,
       @NonNull CardView cardViewTopbarShopOrders, @NonNull TextView emptyOrdersMessage,
-      @NonNull ImageButton imgBack, @NonNull RecyclerView ordersRecyclerView,
-      @NonNull ProgressBar progressBar, @NonNull TextView textPageTitleShopOrders) {
+      @NonNull RecyclerView ordersRecyclerView, @NonNull ProgressBar progressBar,
+      @NonNull TextView textPageTitleShopOrders) {
     this.rootView = rootView;
     this.cardViewTopbarShopOrders = cardViewTopbarShopOrders;
     this.emptyOrdersMessage = emptyOrdersMessage;
-    this.imgBack = imgBack;
     this.ordersRecyclerView = ordersRecyclerView;
     this.progressBar = progressBar;
     this.textPageTitleShopOrders = textPageTitleShopOrders;
@@ -93,12 +88,6 @@ public final class FragmentShopOrdersBinding implements ViewBinding {
         break missingId;
       }
 
-      id = R.id.img_back;
-      ImageButton imgBack = ViewBindings.findChildViewById(rootView, id);
-      if (imgBack == null) {
-        break missingId;
-      }
-
       id = R.id.ordersRecyclerView;
       RecyclerView ordersRecyclerView = ViewBindings.findChildViewById(rootView, id);
       if (ordersRecyclerView == null) {
@@ -118,7 +107,7 @@ public final class FragmentShopOrdersBinding implements ViewBinding {
       }
 
       return new FragmentShopOrdersBinding((ConstraintLayout) rootView, cardViewTopbarShopOrders,
-          emptyOrdersMessage, imgBack, ordersRecyclerView, progressBar, textPageTitleShopOrders);
+          emptyOrdersMessage, ordersRecyclerView, progressBar, textPageTitleShopOrders);
     }
     String missingId = rootView.getResources().getResourceName(id);
     throw new NullPointerException("Missing required view with ID: ".concat(missingId));

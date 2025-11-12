@@ -4,7 +4,6 @@ package com.livein.tenant.shops.databinding;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.ImageButton;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 import androidx.annotation.NonNull;
@@ -13,7 +12,8 @@ import androidx.constraintlayout.widget.ConstraintLayout;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.viewbinding.ViewBinding;
 import androidx.viewbinding.ViewBindings;
-import com.google.android.material.card.MaterialCardView;
+import com.google.android.material.chip.Chip;
+import com.google.android.material.chip.ChipGroup;
 import com.livein.tenant.shops.R;
 import java.lang.NullPointerException;
 import java.lang.Override;
@@ -24,13 +24,22 @@ public final class FragmentCustomerOrdersBinding implements ViewBinding {
   private final ConstraintLayout rootView;
 
   @NonNull
-  public final MaterialCardView appBarCard;
-
-  @NonNull
   public final TextView emptyOrdersMessage;
 
   @NonNull
-  public final ImageButton imgBack;
+  public final Chip filterAll;
+
+  @NonNull
+  public final Chip filterCancelled;
+
+  @NonNull
+  public final ChipGroup filterChipGroup;
+
+  @NonNull
+  public final Chip filterCompleted;
+
+  @NonNull
+  public final Chip filterPlaced;
 
   @NonNull
   public final RecyclerView ordersRecyclerView;
@@ -42,13 +51,17 @@ public final class FragmentCustomerOrdersBinding implements ViewBinding {
   public final TextView title;
 
   private FragmentCustomerOrdersBinding(@NonNull ConstraintLayout rootView,
-      @NonNull MaterialCardView appBarCard, @NonNull TextView emptyOrdersMessage,
-      @NonNull ImageButton imgBack, @NonNull RecyclerView ordersRecyclerView,
-      @NonNull ProgressBar progressBar, @NonNull TextView title) {
+      @NonNull TextView emptyOrdersMessage, @NonNull Chip filterAll, @NonNull Chip filterCancelled,
+      @NonNull ChipGroup filterChipGroup, @NonNull Chip filterCompleted, @NonNull Chip filterPlaced,
+      @NonNull RecyclerView ordersRecyclerView, @NonNull ProgressBar progressBar,
+      @NonNull TextView title) {
     this.rootView = rootView;
-    this.appBarCard = appBarCard;
     this.emptyOrdersMessage = emptyOrdersMessage;
-    this.imgBack = imgBack;
+    this.filterAll = filterAll;
+    this.filterCancelled = filterCancelled;
+    this.filterChipGroup = filterChipGroup;
+    this.filterCompleted = filterCompleted;
+    this.filterPlaced = filterPlaced;
     this.ordersRecyclerView = ordersRecyclerView;
     this.progressBar = progressBar;
     this.title = title;
@@ -81,21 +94,39 @@ public final class FragmentCustomerOrdersBinding implements ViewBinding {
     // This is done to optimize the compiled bytecode for size and performance.
     int id;
     missingId: {
-      id = R.id.appBarCard;
-      MaterialCardView appBarCard = ViewBindings.findChildViewById(rootView, id);
-      if (appBarCard == null) {
-        break missingId;
-      }
-
       id = R.id.emptyOrdersMessage;
       TextView emptyOrdersMessage = ViewBindings.findChildViewById(rootView, id);
       if (emptyOrdersMessage == null) {
         break missingId;
       }
 
-      id = R.id.img_back;
-      ImageButton imgBack = ViewBindings.findChildViewById(rootView, id);
-      if (imgBack == null) {
+      id = R.id.filterAll;
+      Chip filterAll = ViewBindings.findChildViewById(rootView, id);
+      if (filterAll == null) {
+        break missingId;
+      }
+
+      id = R.id.filterCancelled;
+      Chip filterCancelled = ViewBindings.findChildViewById(rootView, id);
+      if (filterCancelled == null) {
+        break missingId;
+      }
+
+      id = R.id.filterChipGroup;
+      ChipGroup filterChipGroup = ViewBindings.findChildViewById(rootView, id);
+      if (filterChipGroup == null) {
+        break missingId;
+      }
+
+      id = R.id.filterCompleted;
+      Chip filterCompleted = ViewBindings.findChildViewById(rootView, id);
+      if (filterCompleted == null) {
+        break missingId;
+      }
+
+      id = R.id.filterPlaced;
+      Chip filterPlaced = ViewBindings.findChildViewById(rootView, id);
+      if (filterPlaced == null) {
         break missingId;
       }
 
@@ -117,8 +148,9 @@ public final class FragmentCustomerOrdersBinding implements ViewBinding {
         break missingId;
       }
 
-      return new FragmentCustomerOrdersBinding((ConstraintLayout) rootView, appBarCard,
-          emptyOrdersMessage, imgBack, ordersRecyclerView, progressBar, title);
+      return new FragmentCustomerOrdersBinding((ConstraintLayout) rootView, emptyOrdersMessage,
+          filterAll, filterCancelled, filterChipGroup, filterCompleted, filterPlaced,
+          ordersRecyclerView, progressBar, title);
     }
     String missingId = rootView.getResources().getResourceName(id);
     throw new NullPointerException("Missing required view with ID: ".concat(missingId));

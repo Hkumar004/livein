@@ -23,6 +23,9 @@ public final class ItemCartBinding implements ViewBinding {
   private final MaterialCardView rootView;
 
   @NonNull
+  public final TextView categoryTag;
+
+  @NonNull
   public final ImageButton decreaseQuantityButton;
 
   @NonNull
@@ -49,13 +52,14 @@ public final class ItemCartBinding implements ViewBinding {
   @NonNull
   public final ImageButton removeButton;
 
-  private ItemCartBinding(@NonNull MaterialCardView rootView,
+  private ItemCartBinding(@NonNull MaterialCardView rootView, @NonNull TextView categoryTag,
       @NonNull ImageButton decreaseQuantityButton, @NonNull ImageButton increaseQuantityButton,
       @NonNull TextView itemTotalTextView, @NonNull ImageView productImageView,
       @NonNull TextView productNameTextView, @NonNull TextView productPriceTextView,
       @NonNull LinearLayout quantityLayout, @NonNull TextView quantityTextView,
       @NonNull ImageButton removeButton) {
     this.rootView = rootView;
+    this.categoryTag = categoryTag;
     this.decreaseQuantityButton = decreaseQuantityButton;
     this.increaseQuantityButton = increaseQuantityButton;
     this.itemTotalTextView = itemTotalTextView;
@@ -94,6 +98,12 @@ public final class ItemCartBinding implements ViewBinding {
     // This is done to optimize the compiled bytecode for size and performance.
     int id;
     missingId: {
+      id = R.id.categoryTag;
+      TextView categoryTag = ViewBindings.findChildViewById(rootView, id);
+      if (categoryTag == null) {
+        break missingId;
+      }
+
       id = R.id.decreaseQuantityButton;
       ImageButton decreaseQuantityButton = ViewBindings.findChildViewById(rootView, id);
       if (decreaseQuantityButton == null) {
@@ -148,7 +158,7 @@ public final class ItemCartBinding implements ViewBinding {
         break missingId;
       }
 
-      return new ItemCartBinding((MaterialCardView) rootView, decreaseQuantityButton,
+      return new ItemCartBinding((MaterialCardView) rootView, categoryTag, decreaseQuantityButton,
           increaseQuantityButton, itemTotalTextView, productImageView, productNameTextView,
           productPriceTextView, quantityLayout, quantityTextView, removeButton);
     }

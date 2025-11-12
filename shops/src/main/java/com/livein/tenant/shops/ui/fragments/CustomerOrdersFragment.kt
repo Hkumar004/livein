@@ -27,6 +27,8 @@ class CustomerOrdersFragment : Fragment() {
     private val viewModel: CustomerOrdersViewModel by viewModels()
     private var navigator: AppNavigator? = null
     private lateinit var orderListAdapter: OrderListAdapter
+    private var selectedFilter: String? = "placed" // Default to "placed"
+    private var allOrders: List<com.livein.tenant.shops.data.model.Order> = emptyList()
 
     override fun onAttach(context: Context) {
         super.onAttach(context)
@@ -48,8 +50,8 @@ class CustomerOrdersFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         setupRecyclerView()
+        setupListeners() // Setup listeners first so filter is ready when data loads
         observeViewModel()
-        setupListeners()
     }
 
     private fun setupRecyclerView() {
@@ -74,40 +76,112 @@ class CustomerOrdersFragment : Fragment() {
                             binding.progressBar.visibility = View.VISIBLE
                             binding.ordersRecyclerView.visibility = View.GONE
                             binding.emptyOrdersMessage.visibility = View.GONE
+                            binding.filterChipGroup.visibility = View.GONE
                         }
                         is Resource.Success -> {
                             binding.progressBar.visibility = View.GONE
-                            if (resource.data.isEmpty()) {
-                                binding.ordersRecyclerView.visibility = View.GONE
-                                binding.emptyOrdersMessage.visibility = View.VISIBLE
-                                binding.emptyOrdersMessage.text = "You haven't placed any orders."
-                            } else {
-                                binding.ordersRecyclerView.visibility = View.VISIBLE
-                                binding.emptyOrdersMessage.visibility = View.GONE
-                                orderListAdapter.submitList(resource.data)
-                            }
+                            binding.filterChipGroup.visibility = View.VISIBLE
+                            allOrders = resource.data
+                            applyFilter()
                         }
                         is Resource.Error -> {
                             binding.progressBar.visibility = View.GONE
+                            binding.filterChipGroup.visibility = View.GONE
                             binding.ordersRecyclerView.visibility = View.GONE
                             binding.emptyOrdersMessage.visibility = View.VISIBLE
-                            binding.emptyOrdersMessage.text = resource.message ?: "Error loading orders."
-                            Toast.makeText(requireContext(), resource.message ?: "Error loading orders", Toast.LENGTH_SHORT).show()
+                            val errorMessage = resource.message ?: "Error loading orders."
+                            binding.emptyOrdersMessage.text = errorMessage
+                            Toast.makeText(requireContext(), errorMessage, Toast.LENGTH_SHORT).show()
                         }
                     }
                 }
             }
         }
     }
+    
+    private fun applyFilter() {
+        android.util.Log.d("CustomerOrdersFragment", "applyFilter: selectedFilter=$selectedFilter, allOrders.size=${allOrders.size}")
+        
+        // Log all order statuses for debugging
+        allOrders.forEach { order ->
+            android.util.Log.d("CustomerOrdersFragment", "Order ${order.orderId}: orderStatus='${order.orderStatus}'")
+        }
+        
+        val filteredOrders = if (selectedFilter == null) {
+            allOrders
+        } else {
+            allOrders.filter { order ->
+                val orderStatusLower = order.orderStatus.trim().lowercase()
+                val filterLower = selectedFilter?.trim()?.lowercase() ?: ""
+                val matches = orderStatusLower == filterLower
+                android.util.Log.d("CustomerOrdersFragment", "Filtering order ${order.orderId}: orderStatus='$orderStatusLower' vs filter='$filterLower' -> matches=$matches")
+                matches
+            }
+        }
+        
+        android.util.Log.d("CustomerOrdersFragment", "Filtered orders count: ${filteredOrders.size}")
+        
+        if (filteredOrders.isEmpty()) {
+            binding.ordersRecyclerView.visibility = View.GONE
+            binding.emptyOrdersMessage.visibility = View.VISIBLE
+            val filterText = when (selectedFilter?.lowercase()) {
+                "placed" -> "placed"
+                "completed" -> "completed"
+                "cancelled" -> "cancelled"
+                else -> ""
+            }
+            binding.emptyOrdersMessage.text = if (filterText.isNotEmpty()) {
+                "You don't have any $filterText orders."
+            } else {
+                "You haven't placed any orders."
+            }
+        } else {
+            binding.ordersRecyclerView.visibility = View.VISIBLE
+            binding.emptyOrdersMessage.visibility = View.GONE
+            orderListAdapter.submitList(filteredOrders)
+        }
+    }
 
     private fun setupListeners() {
-        binding.imgBack.setOnClickListener {
-            navigator?.navigateTo(Destination.HomeFragment)
+        // Set default filter to "placed"
+        selectedFilter = "placed"
+        binding.filterPlaced.isChecked = true
+        
+        // Use ChipGroup's selection listener for better handling
+        binding.filterChipGroup.setOnCheckedStateChangeListener { _, checkedIds ->
+            if (checkedIds.isEmpty()) {
+                // No chip selected - shouldn't happen with selectionRequired=true, but handle it
+                return@setOnCheckedStateChangeListener
+            }
+            
+            val selectedChipId = checkedIds.first()
+            when (selectedChipId) {
+                binding.filterAll.id -> {
+                    android.util.Log.d("CustomerOrdersFragment", "Filter All selected")
+                    selectedFilter = null
+                }
+                binding.filterPlaced.id -> {
+                    android.util.Log.d("CustomerOrdersFragment", "Filter Placed selected")
+                    selectedFilter = "placed"
+                }
+                binding.filterCompleted.id -> {
+                    android.util.Log.d("CustomerOrdersFragment", "Filter Completed selected")
+                    selectedFilter = "completed"
+                }
+                binding.filterCancelled.id -> {
+                    android.util.Log.d("CustomerOrdersFragment", "Filter Cancelled selected")
+                    selectedFilter = "cancelled"
+                }
+            }
+            applyFilter()
         }
     }
 
     private fun showOrderDetailsDialog(order: com.livein.tenant.shops.data.model.Order) {
-        val itemsText = order.items.joinToString("\n") { "• ${it.quantity} x ${it.productName} - ₹${String.format("%.2f", it.price * it.quantity)}" }
+        val itemsText = order.items.joinToString("\n") { item ->
+            val categoryText = if (item.category.isNotEmpty()) " [${item.category}]" else ""
+            "• ${item.quantity} x ${item.productName}$categoryText - ₹${String.format("%.2f", item.price * item.quantity)}"
+        }
         val dateFormat = java.text.SimpleDateFormat("dd/MM/yyyy HH:mm", java.util.Locale.getDefault())
         val orderDate = dateFormat.format(java.util.Date(order.timestamp))
         

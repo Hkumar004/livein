@@ -167,6 +167,18 @@
     </fragment>
 
     <fragment
+        android:id="@+id/shopOrderDetailsFragment"
+        android:name="com.livein.tenant.shops.ui.fragments.ShopOrderDetailsFragment"
+        android:label="Order Details">
+        <argument
+            android:name="shopId"
+            app:argType="string" />
+        <argument
+            android:name="orderId"
+            app:argType="string" />
+    </fragment>
+
+    <fragment
         android:id="@+id/customerOrdersFragment"
         android:name="com.livein.tenant.shops.ui.fragments.CustomerOrdersFragment"
         android:label="My Orders" />
@@ -334,6 +346,9 @@
     <action
         android:id="@+id/action_global_shopOrdersFragment"
         app:destination="@id/shopOrdersFragment" />
+    <action
+        android:id="@+id/action_global_shopOrderDetailsFragment"
+        app:destination="@id/shopOrderDetailsFragment" />
     <action
         android:id="@+id/action_global_customerOrdersFragment"
         app:destination="@id/customerOrdersFragment" />

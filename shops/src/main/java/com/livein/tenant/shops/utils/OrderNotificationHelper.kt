@@ -67,7 +67,12 @@ object OrderNotificationHelper {
             val notificationId = notificationQueueRef.push().key
             if (notificationId != null) {
                 notificationQueueRef.child(notificationId).setValue(notificationData).await()
-                Log.d(TAG, "Notification queued for shop owner: $shopOwnerId")
+                Log.d(TAG, "✅ Notification queued successfully for shop owner: $shopOwnerId")
+                Log.d(TAG, "   Notification ID: $notificationId")
+                Log.d(TAG, "   Order ID: ${order.orderId}, Shop ID: ${order.shopId}")
+                Log.d(TAG, "   Token available: ${token != null}")
+            } else {
+                Log.e(TAG, "❌ Failed to generate notification ID for shop owner: $shopOwnerId")
             }
 
             // If token is available, also try to send directly via topic (fallback)
@@ -125,7 +130,12 @@ object OrderNotificationHelper {
             val notificationId = notificationQueueRef.push().key
             if (notificationId != null) {
                 notificationQueueRef.child(notificationId).setValue(notificationData).await()
-                Log.d(TAG, "Notification queued for customer: $customerId")
+                Log.d(TAG, "✅ Notification queued successfully for customer: $customerId")
+                Log.d(TAG, "   Notification ID: $notificationId")
+                Log.d(TAG, "   Order ID: ${order.orderId}, Status: ${order.orderStatus}")
+                Log.d(TAG, "   Token available: ${token != null}")
+            } else {
+                Log.e(TAG, "❌ Failed to generate notification ID for customer: $customerId")
             }
 
         } catch (e: Exception) {
@@ -186,7 +196,12 @@ object OrderNotificationHelper {
             val notificationId = notificationQueueRef.push().key
             if (notificationId != null) {
                 notificationQueueRef.child(notificationId).setValue(notificationData).await()
-                Log.d(TAG, "Cancellation notification queued for customer: $customerId")
+                Log.d(TAG, "✅ Cancellation notification queued successfully for customer: $customerId")
+                Log.d(TAG, "   Notification ID: $notificationId")
+                Log.d(TAG, "   Order ID: ${order.orderId}")
+                Log.d(TAG, "   Token available: ${token != null}")
+            } else {
+                Log.e(TAG, "❌ Failed to generate notification ID for cancellation: $customerId")
             }
 
         } catch (e: Exception) {

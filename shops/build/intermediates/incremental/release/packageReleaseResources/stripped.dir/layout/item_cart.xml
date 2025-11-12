@@ -46,6 +46,25 @@
             app:layout_constraintTop_toTopOf="@+id/productImageView"
             tools:text="Product Name Here" />
 
+        <!-- Category Tag (Optional) -->
+        <TextView
+            android:id="@+id/categoryTag"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="12dp"
+            android:layout_marginTop="4dp"
+            android:background="@drawable/status_placed_bg"
+            android:fontFamily="@font/nunito_semibold"
+            android:paddingHorizontal="6dp"
+            android:paddingVertical="2dp"
+            android:textColor="@color/white"
+            android:textSize="9sp"
+            android:visibility="gone"
+            app:layout_constraintStart_toStartOf="@id/productNameTextView"
+            app:layout_constraintTop_toBottomOf="@id/productNameTextView"
+            tools:text="Rice"
+            tools:visibility="visible" />
+
         <!-- Product Price per unit -->
         <TextView
             android:id="@+id/productPriceTextView"
@@ -56,7 +75,7 @@
             android:textColor="@color/secondary_text_color"
             android:textSize="14sp"
             app:layout_constraintStart_toStartOf="@+id/productNameTextView"
-            app:layout_constraintTop_toBottomOf="@+id/productNameTextView"
+            app:layout_constraintTop_toBottomOf="@id/categoryTag"
             tools:text="₹ 99.00 per unit" />
 
         <!-- Remove Button -->

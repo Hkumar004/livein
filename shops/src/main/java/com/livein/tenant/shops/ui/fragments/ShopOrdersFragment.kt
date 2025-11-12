@@ -55,9 +55,19 @@ class ShopOrdersFragment : Fragment() {
 
     private fun setupRecyclerView() {
         orderListAdapter = OrderListAdapter(
-            onMarkCompleted = { order -> viewModel.updateOrderStatus(order, "completed") },
-            onCancelOrder = { order -> viewModel.updateOrderStatus(order, "cancelled") },
-            onOrderClick = { order -> showOrderDetailsDialog(order) },
+            onMarkCompleted = null, // Buttons removed from cards
+            onCancelOrder = null, // Buttons removed from cards
+            onOrderClick = { order -> 
+                android.util.Log.d("ShopOrdersFragment", "Order clicked: shopId=${order.shopId}, orderId=${order.orderId}")
+                // Navigate to order details screen
+                try {
+                    navigator?.navigateTo(Destination.ShopOrderDetails(order.shopId, order.orderId))
+                    android.util.Log.d("ShopOrdersFragment", "Navigation called successfully")
+                } catch (e: Exception) {
+                    android.util.Log.e("ShopOrdersFragment", "Navigation error: ${e.message}", e)
+                    Toast.makeText(requireContext(), "Error navigating to order details: ${e.message}", Toast.LENGTH_SHORT).show()
+                }
+            },
             isShopOwner = true
         )
         binding.ordersRecyclerView.apply {
@@ -101,66 +111,10 @@ class ShopOrdersFragment : Fragment() {
     }
 
     private fun setupListeners() {
-        binding.imgBack.setOnClickListener {
-            navigator?.navigateTo(Destination.HomeFragment)
-        }
+        // Back button removed from layout - shop owners navigate only through bottom nav
+        // No listeners needed as there's no back button
     }
 
-    private fun showOrderDetailsDialog(order: com.livein.tenant.shops.data.model.Order) {
-        val itemsText = order.items.joinToString("\n") { "• ${it.quantity} x ${it.productName} - ₹${String.format("%.2f", it.price * it.quantity)}" }
-        val dateFormat = java.text.SimpleDateFormat("dd/MM/yyyy HH:mm", java.util.Locale.getDefault())
-        val orderDate = dateFormat.format(java.util.Date(order.timestamp))
-        
-        var detailsMessage = """
-            Order ID: ${order.orderId}
-            ${if (order.isPreOrder) "📅 PRE-ORDER\n" else ""}Status: ${order.orderStatus.replaceFirstChar { it.uppercaseChar() }}
-            Date: $orderDate
-            
-            Customer Details:
-            • Name: ${order.customerName}
-            • Contact: ${order.customerContact}
-            • Email: ${order.customerEmail}
-            • Society: ${order.customerSocietyName}
-            • Flat: ${order.customerFlatDetails}
-            
-            Order Items:
-            $itemsText
-            
-            Total Amount: ₹ ${String.format("%.2f", order.totalPrice)}
-        """.trimIndent()
-        
-        if (order.isPreOrder) {
-            val scheduledDate = if (order.preOrderDate > 0L) {
-                java.text.SimpleDateFormat("dd/MM/yyyy", java.util.Locale.getDefault()).format(java.util.Date(order.preOrderDate))
-            } else ""
-            detailsMessage += "\n\n📅 PRE-ORDER SCHEDULE:\n"
-            detailsMessage += "• Scheduled Date: $scheduledDate\n"
-            detailsMessage += "• Scheduled Time: ${order.preOrderTime}\n"
-            if (order.preOrderNote.isNotEmpty()) {
-                detailsMessage += "• Notes: ${order.preOrderNote}\n"
-            }
-        }
-        
-        val dialogBuilder = androidx.appcompat.app.AlertDialog.Builder(requireContext())
-            .setTitle("Order Details")
-            .setMessage(detailsMessage)
-        
-        // Add action buttons for orders with status "placed"
-        if (order.orderStatus.lowercase() == "placed") {
-            dialogBuilder
-                .setPositiveButton("Mark Completed") { _, _ ->
-                    viewModel.updateOrderStatus(order, "completed")
-                }
-                .setNeutralButton("Cancel Order") { _, _ ->
-                    viewModel.updateOrderStatus(order, "cancelled")
-                }
-                .setNegativeButton("Close", null)
-        } else {
-            dialogBuilder.setNegativeButton("Close", null)
-        }
-        
-        dialogBuilder.show()
-    }
 
     override fun onDestroyView() {
         super.onDestroyView()

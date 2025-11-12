@@ -18,6 +18,10 @@ import com.google.firebase.database.ValueEventListener
 import com.livein.tenant.account.R
 import com.livein.tenant.core.navigation.AppNavigator
 import com.livein.tenant.core.navigation.Destination
+import com.livein.tenant.core.utils.SharedPrefManager
+import com.livein.tenant.firebase.messaging.FCMTokenManager
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
 
 class AccountApprovalFragment : Fragment() {
 
@@ -83,11 +87,66 @@ class AccountApprovalFragment : Fragment() {
                 
                 Log.d(TAG, "User status changed - Role: $role, Status: $status")
                 
-                // Check if user is approved
-                if (status.equals("Approved", ignoreCase = true)) {
-                    // User account is approved - navigate to home
-                    // Shop status doesn't block app access, it only affects shop functionality
-                    Log.d(TAG, "User is approved, navigating to Society Shops")
+                // Tenant and Owner roles can login without approval, others need "Approved" status
+                val canLogin = status.equals("Approved", ignoreCase = true) || 
+                              (role == "tenant" || role == "owner")
+                
+                if (canLogin) {
+                    // User can login - save user data to SharedPreferences before navigating
+                    // This ensures MainActivity can display correct UI immediately (critical for new registrations)
+                    val userName = (snapshot.child("name").value as? String) ?: ""
+                    val societyNameValue = (snapshot.child("societyName").value as? String) ?: ""
+                    val block = (snapshot.child("block").value as? String) ?: ""
+                    val apartmentNo = (snapshot.child("apartment_no").value as? String) ?: ""
+                    val contactNo = (snapshot.child("contact_no").value as? String) ?: ""
+                    
+                    // Save to SharedPreferences if not already saved (for new registrations)
+                    // This ensures MainActivity has all data needed to set up UI correctly
+                    if (societyNameValue.isNotEmpty()) {
+                        SharedPrefManager.putString("societyName", societyNameValue)
+                    }
+                    if (userName.isNotEmpty()) {
+                        SharedPrefManager.putString("userName", userName)
+                    }
+                    if (block.isNotEmpty() && apartmentNo.isNotEmpty()) {
+                        SharedPrefManager.putString("flatDetails", "$block - $apartmentNo")
+                    }
+                    if (contactNo.isNotEmpty()) {
+                        SharedPrefManager.putString("contactNo", contactNo)
+                    }
+                    val societyId = (snapshot.child("societyId").value as? String) ?: ""
+                    if (societyId.isNotEmpty()) {
+                        SharedPrefManager.putString("societyId", societyId)
+                    }
+                    
+                    // CRITICAL: Save userId for FCM token management
+                    if (uid.isNotEmpty()) {
+                        SharedPrefManager.putString("userId", uid)
+                    }
+                    
+                    // CRITICAL: Register for FCM notifications when user is approved
+                    if (societyId.isNotEmpty() && uid.isNotEmpty()) {
+                        lifecycleScope.launch {
+                            try {
+                                // Subscribe to society topic
+                                FCMTokenManager.subscribeToSocietyTopic(societyId)
+                                
+                                // Generate and save FCM token
+                                val token = FCMTokenManager.generateAndSaveToken(societyId, uid)
+                                if (token != null) {
+                                    Log.d(TAG, "✅ FCM token registered successfully for approved user: $uid")
+                                } else {
+                                    Log.e(TAG, "❌ Failed to register FCM token for approved user: $uid")
+                                }
+                            } catch (e: Exception) {
+                                Log.e(TAG, "❌ Error registering FCM token", e)
+                            }
+                        }
+                    } else {
+                        Log.w(TAG, "⚠️ Cannot register FCM token: societyId or userId is empty")
+                    }
+                    
+                    Log.d(TAG, "User can login (role: $role, status: $status), saved data to SharedPreferences, navigating to Society Shops")
                     navigateToHome()
                 } else {
                     // User not approved yet - keep showing pending screen

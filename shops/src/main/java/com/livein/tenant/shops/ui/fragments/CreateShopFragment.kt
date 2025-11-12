@@ -82,10 +82,10 @@ class CreateShopFragment : Fragment() {
             else -> "Create Shop"
         }
         
-        // Setup category dropdown
-        val categories = resources.getStringArray(R.array.shop_categories)
-        val categoryAdapter = ArrayAdapter(requireContext(), android.R.layout.simple_dropdown_item_1line, categories)
-        binding.autoCompleteCategory.setAdapter(categoryAdapter)
+        // Setup catalog type dropdown (using new catalog_types array)
+        val catalogTypes = resources.getStringArray(R.array.catalog_types)
+        val catalogTypeAdapter = ArrayAdapter(requireContext(), android.R.layout.simple_dropdown_item_1line, catalogTypes)
+        binding.autoCompleteCategory.setAdapter(catalogTypeAdapter)
     }
 
     private fun setupClickListeners() {
@@ -105,17 +105,17 @@ class CreateShopFragment : Fragment() {
             val shopName = binding.editTextShopName.text.toString()
             val shopLocation = binding.editTextShopLocation.text.toString()
             val phoneNumber = binding.editTextPhoneNumber.text.toString()
-            val category = binding.autoCompleteCategory.text.toString()
+            val catalogType = binding.autoCompleteCategory.text.toString()
             val societyId = SharedPrefManager.getString("societyId", "")
             
-            if (category.isBlank()) {
-                Toast.makeText(requireContext(), "Please select a shop category", Toast.LENGTH_SHORT).show()
+            if (catalogType.isBlank()) {
+                Toast.makeText(requireContext(), "Please select a catalog type", Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
             
             // Shop type is automatically determined from which fragment (Local/City) the user came from
             // It's already set in shopType variable from arguments
-            viewModel.createShop(shopName, shopLocation, phoneNumber, shopType, societyId, category, selectedImageUri)
+            viewModel.createShop(shopName, shopLocation, phoneNumber, shopType, societyId, catalogType, selectedImageUri)
         }
     }
 

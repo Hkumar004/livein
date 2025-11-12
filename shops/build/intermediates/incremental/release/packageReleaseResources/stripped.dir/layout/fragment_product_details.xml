@@ -114,6 +114,22 @@
                     tools:src="@drawable/ic_add" />
             </com.google.android.material.card.MaterialCardView>
 
+            <!-- Category Tag (Optional) - in front of product name -->
+            <TextView
+                android:id="@+id/productCategoryTag"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="8dp"
+                android:background="@drawable/status_placed_bg"
+                android:fontFamily="@font/nunito_semibold"
+                android:paddingHorizontal="10dp"
+                android:paddingVertical="6dp"
+                android:textColor="@color/white"
+                android:textSize="12sp"
+                android:visibility="gone"
+                tools:text="Rice"
+                tools:visibility="visible" />
+
             <TextView
                 android:id="@+id/productNameTextView"
                 android:layout_width="match_parent"
@@ -136,6 +152,17 @@
                 android:textSize="20sp"
                 android:visibility="gone"
                 tools:text="₹ 150.00"
+                tools:visibility="visible" />
+
+            <!-- Variant selector (E-COMMERCE only) -->
+            <com.google.android.material.chip.ChipGroup
+                android:id="@+id/variantChipGroup"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="16dp"
+                android:visibility="gone"
+                app:singleSelection="true"
+                app:selectionRequired="true"
                 tools:visibility="visible" />
 
             <TextView

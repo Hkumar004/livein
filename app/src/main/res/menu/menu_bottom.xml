@@ -21,6 +21,11 @@
         android:title="City Shops"
         android:id="@+id/cityShopsFragment"
         android:icon="@drawable/ic_selector_polls" />
+    
+    <item
+        android:title="My Orders"
+        android:id="@+id/customerOrdersFragment"
+        android:icon="@drawable/ic_selector_orders" />
 
     <!-- Services fragment hidden from bottom navigation -->
     <!--

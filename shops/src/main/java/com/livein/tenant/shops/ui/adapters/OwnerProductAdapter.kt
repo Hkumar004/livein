@@ -35,7 +35,22 @@ class OwnerProductAdapter(
         fun bind(product: Product) {
             binding.apply {
                 textProductName.text = product.productName
-                textProductPrice.text = "₹${String.format("%.2f", product.price)}"
+                
+                // Category tag (optional)
+                if (product.category.isNotEmpty()) {
+                    categoryTag.visibility = android.view.View.VISIBLE
+                    categoryTag.text = product.category
+                } else {
+                    categoryTag.visibility = android.view.View.GONE
+                }
+                
+                // Price is no longer on Product - it's on variants/services
+                when (product.productModel) {
+                    "E_COMMERCE" -> textProductPrice.text = "View Variants"
+                    "CLASSIFIED" -> textProductPrice.text = "View Listing"
+                    "SERVICE" -> textProductPrice.text = "View Menu"
+                    else -> textProductPrice.text = "N/A"
+                }
 
                 // Load product image using Glide
                 if (product.productImage.isNotEmpty()) {

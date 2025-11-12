@@ -13,8 +13,11 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.cardview.widget.CardView;
 import androidx.constraintlayout.widget.ConstraintLayout;
+import androidx.core.widget.NestedScrollView;
+import androidx.recyclerview.widget.RecyclerView;
 import androidx.viewbinding.ViewBinding;
 import androidx.viewbinding.ViewBindings;
+import com.google.android.material.button.MaterialButton;
 import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
@@ -31,6 +34,9 @@ public final class FragmentAddEditProductBinding implements ViewBinding {
   public final ConstraintLayout addEditProductRoot;
 
   @NonNull
+  public final MaterialButton btnAddVariant;
+
+  @NonNull
   public final Button btnSaveProduct;
 
   @NonNull
@@ -38,6 +44,12 @@ public final class FragmentAddEditProductBinding implements ViewBinding {
 
   @NonNull
   public final MaterialCardView cardImagePreview;
+
+  @NonNull
+  public final MaterialCardView cardVariantsSection;
+
+  @NonNull
+  public final TextInputEditText editTextProductCategory;
 
   @NonNull
   public final TextInputEditText editTextProductDescription;
@@ -61,6 +73,15 @@ public final class FragmentAddEditProductBinding implements ViewBinding {
   public final ProgressBar progressAddEditProduct;
 
   @NonNull
+  public final RecyclerView recyclerVariants;
+
+  @NonNull
+  public final NestedScrollView scrollAddEdit;
+
+  @NonNull
+  public final TextInputLayout textInputLayoutProductCategory;
+
+  @NonNull
   public final TextInputLayout textInputLayoutProductDescription;
 
   @NonNull
@@ -75,23 +96,33 @@ public final class FragmentAddEditProductBinding implements ViewBinding {
   @NonNull
   public final TextView textTitleAddEditProduct;
 
+  @NonNull
+  public final TextView textVariantsCount;
+
   private FragmentAddEditProductBinding(@NonNull ConstraintLayout rootView,
-      @NonNull ConstraintLayout addEditProductRoot, @NonNull Button btnSaveProduct,
-      @NonNull CardView cardCancelImg, @NonNull MaterialCardView cardImagePreview,
+      @NonNull ConstraintLayout addEditProductRoot, @NonNull MaterialButton btnAddVariant,
+      @NonNull Button btnSaveProduct, @NonNull CardView cardCancelImg,
+      @NonNull MaterialCardView cardImagePreview, @NonNull MaterialCardView cardVariantsSection,
+      @NonNull TextInputEditText editTextProductCategory,
       @NonNull TextInputEditText editTextProductDescription,
       @NonNull TextInputEditText editTextProductName,
       @NonNull TextInputEditText editTextProductPrice, @NonNull ImageButton imgBackAddEditProduct,
       @NonNull ImageView imgCancel, @NonNull ImageView imgProductPreview,
-      @NonNull ProgressBar progressAddEditProduct,
+      @NonNull ProgressBar progressAddEditProduct, @NonNull RecyclerView recyclerVariants,
+      @NonNull NestedScrollView scrollAddEdit,
+      @NonNull TextInputLayout textInputLayoutProductCategory,
       @NonNull TextInputLayout textInputLayoutProductDescription,
       @NonNull TextInputLayout textInputLayoutProductName,
       @NonNull TextInputLayout textInputLayoutProductPrice, @NonNull TextView textSelectImage,
-      @NonNull TextView textTitleAddEditProduct) {
+      @NonNull TextView textTitleAddEditProduct, @NonNull TextView textVariantsCount) {
     this.rootView = rootView;
     this.addEditProductRoot = addEditProductRoot;
+    this.btnAddVariant = btnAddVariant;
     this.btnSaveProduct = btnSaveProduct;
     this.cardCancelImg = cardCancelImg;
     this.cardImagePreview = cardImagePreview;
+    this.cardVariantsSection = cardVariantsSection;
+    this.editTextProductCategory = editTextProductCategory;
     this.editTextProductDescription = editTextProductDescription;
     this.editTextProductName = editTextProductName;
     this.editTextProductPrice = editTextProductPrice;
@@ -99,11 +130,15 @@ public final class FragmentAddEditProductBinding implements ViewBinding {
     this.imgCancel = imgCancel;
     this.imgProductPreview = imgProductPreview;
     this.progressAddEditProduct = progressAddEditProduct;
+    this.recyclerVariants = recyclerVariants;
+    this.scrollAddEdit = scrollAddEdit;
+    this.textInputLayoutProductCategory = textInputLayoutProductCategory;
     this.textInputLayoutProductDescription = textInputLayoutProductDescription;
     this.textInputLayoutProductName = textInputLayoutProductName;
     this.textInputLayoutProductPrice = textInputLayoutProductPrice;
     this.textSelectImage = textSelectImage;
     this.textTitleAddEditProduct = textTitleAddEditProduct;
+    this.textVariantsCount = textVariantsCount;
   }
 
   @Override
@@ -135,6 +170,12 @@ public final class FragmentAddEditProductBinding implements ViewBinding {
     missingId: {
       ConstraintLayout addEditProductRoot = (ConstraintLayout) rootView;
 
+      id = R.id.btn_addVariant;
+      MaterialButton btnAddVariant = ViewBindings.findChildViewById(rootView, id);
+      if (btnAddVariant == null) {
+        break missingId;
+      }
+
       id = R.id.btn_saveProduct;
       Button btnSaveProduct = ViewBindings.findChildViewById(rootView, id);
       if (btnSaveProduct == null) {
@@ -150,6 +191,18 @@ public final class FragmentAddEditProductBinding implements ViewBinding {
       id = R.id.cardImagePreview;
       MaterialCardView cardImagePreview = ViewBindings.findChildViewById(rootView, id);
       if (cardImagePreview == null) {
+        break missingId;
+      }
+
+      id = R.id.card_variants_section;
+      MaterialCardView cardVariantsSection = ViewBindings.findChildViewById(rootView, id);
+      if (cardVariantsSection == null) {
+        break missingId;
+      }
+
+      id = R.id.editText_productCategory;
+      TextInputEditText editTextProductCategory = ViewBindings.findChildViewById(rootView, id);
+      if (editTextProductCategory == null) {
         break missingId;
       }
 
@@ -195,6 +248,24 @@ public final class FragmentAddEditProductBinding implements ViewBinding {
         break missingId;
       }
 
+      id = R.id.recycler_variants;
+      RecyclerView recyclerVariants = ViewBindings.findChildViewById(rootView, id);
+      if (recyclerVariants == null) {
+        break missingId;
+      }
+
+      id = R.id.scroll_add_edit;
+      NestedScrollView scrollAddEdit = ViewBindings.findChildViewById(rootView, id);
+      if (scrollAddEdit == null) {
+        break missingId;
+      }
+
+      id = R.id.textInputLayout_productCategory;
+      TextInputLayout textInputLayoutProductCategory = ViewBindings.findChildViewById(rootView, id);
+      if (textInputLayoutProductCategory == null) {
+        break missingId;
+      }
+
       id = R.id.textInputLayout_productDescription;
       TextInputLayout textInputLayoutProductDescription = ViewBindings.findChildViewById(rootView, id);
       if (textInputLayoutProductDescription == null) {
@@ -225,12 +296,19 @@ public final class FragmentAddEditProductBinding implements ViewBinding {
         break missingId;
       }
 
+      id = R.id.text_variants_count;
+      TextView textVariantsCount = ViewBindings.findChildViewById(rootView, id);
+      if (textVariantsCount == null) {
+        break missingId;
+      }
+
       return new FragmentAddEditProductBinding((ConstraintLayout) rootView, addEditProductRoot,
-          btnSaveProduct, cardCancelImg, cardImagePreview, editTextProductDescription,
-          editTextProductName, editTextProductPrice, imgBackAddEditProduct, imgCancel,
-          imgProductPreview, progressAddEditProduct, textInputLayoutProductDescription,
-          textInputLayoutProductName, textInputLayoutProductPrice, textSelectImage,
-          textTitleAddEditProduct);
+          btnAddVariant, btnSaveProduct, cardCancelImg, cardImagePreview, cardVariantsSection,
+          editTextProductCategory, editTextProductDescription, editTextProductName,
+          editTextProductPrice, imgBackAddEditProduct, imgCancel, imgProductPreview,
+          progressAddEditProduct, recyclerVariants, scrollAddEdit, textInputLayoutProductCategory,
+          textInputLayoutProductDescription, textInputLayoutProductName,
+          textInputLayoutProductPrice, textSelectImage, textTitleAddEditProduct, textVariantsCount);
     }
     String missingId = rootView.getResources().getResourceName(id);
     throw new NullPointerException("Missing required view with ID: ".concat(missingId));

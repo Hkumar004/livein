@@ -26,6 +26,7 @@ import com.livein.tenant.core.navigation.AppNavigator
 import com.livein.tenant.core.navigation.Destination
 import com.livein.tenant.core.utils.SharedPrefManager
 import com.livein.tenant.firebase.auth.FirebaseAuthManager
+import com.livein.tenant.firebase.messaging.FCMTokenManager
 import com.livein.tenant.onboarding.databinding.FragmentLoginBinding
 import kotlinx.coroutines.launch
 
@@ -232,9 +233,41 @@ class LoginFragment : Fragment() {
                 editor.putBoolean("isProfileCreated", true)
                 editor.apply()
 
-                if (dataSnapshot.child("status").value == "Approved") {
+                val status = (dataSnapshot.child("status").value as? String) ?: ""
+                val roleRaw = (dataSnapshot.child("role").value as? String) ?: ""
+                val role = roleRaw.trim().lowercase()
+                
+                // Tenant and Owner roles can login without approval, others need "Approved" status
+                val canLogin = status.equals("Approved", ignoreCase = true) || 
+                              (role == "tenant" || role == "owner")
+                
+                if (canLogin) {
                     editor.putBoolean("isUserVerified", true)
                     editor.apply()
+                    
+                    // CRITICAL: Register for FCM notifications after successful login
+                    val savedSocietyId = SharedPrefManager.getString("societyId")
+                    if (savedSocietyId.isNotEmpty() && uid.isNotEmpty()) {
+                        lifecycleScope.launch {
+                            try {
+                                // Subscribe to society topic
+                                FCMTokenManager.subscribeToSocietyTopic(savedSocietyId)
+                                
+                                // Generate and save FCM token
+                                val token = FCMTokenManager.generateAndSaveToken(savedSocietyId, uid)
+                                if (token != null) {
+                                    Log.d("LoginFragment", "✅ FCM token registered successfully for user: $uid")
+                                } else {
+                                    Log.e("LoginFragment", "❌ Failed to register FCM token for user: $uid")
+                                }
+                            } catch (e: Exception) {
+                                Log.e("LoginFragment", "❌ Error registering FCM token", e)
+                            }
+                        }
+                    } else {
+                        Log.w("LoginFragment", "⚠️ Cannot register FCM token: societyId or userId is empty")
+                    }
+                    
                     (binding.root as ViewGroup).removeView(progressBar)
                     navigator?.navigateTo(Destination.LocalShops) // Navigate to Society Shops by default
                 } else {

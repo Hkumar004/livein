@@ -43,23 +43,16 @@ class ProductListAdapter(
                     .centerCrop()
                     .into(productImage)
                 
-                // Price - format as integer if no decimals
-                val priceInt = product.price.toInt()
-                val priceText = if (product.price == priceInt.toDouble()) {
-                    "₹$priceInt"
+                // Category tag (optional)
+                if (product.category.isNotEmpty()) {
+                    productCategoryTag.visibility = View.VISIBLE
+                    productCategoryTag.text = product.category
                 } else {
-                    "₹${String.format("%.2f", product.price)}"
+                    productCategoryTag.visibility = View.GONE
                 }
-                productPrice.text = priceText
                 
-                // Hide original price (not in current data model)
-                originalPrice.visibility = View.GONE
-                
-                // Hide rating (not in current data model)
-                productRating.visibility = View.GONE
-                
-                // Hide vegetarian indicator (not in current data model)
-                vegetarianIndicator.visibility = View.GONE
+                // Hide price container (no longer needed)
+                // Price is no longer on Product - it's on ProductVariant
                 
                 // Hide ADD button for shop owners (they manage products, not order)
                 btnAdd.visibility = if (isShopOwner) View.GONE else View.VISIBLE

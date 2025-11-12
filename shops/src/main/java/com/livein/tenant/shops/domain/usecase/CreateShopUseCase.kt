@@ -6,5 +6,5 @@ import com.livein.tenant.shops.data.model.Shop
 import com.livein.tenant.shops.domain.repository.ShopRepository
 
 class CreateShopUseCase(private val repository: ShopRepository) {
-    suspend operator fun invoke(shop: Shop, imageUri: Uri) = repository.createShop(shop, imageUri)
+    suspend operator fun invoke(shop: Shop, imageUri: Uri?) = repository.createShop(shop, imageUri)
 }
