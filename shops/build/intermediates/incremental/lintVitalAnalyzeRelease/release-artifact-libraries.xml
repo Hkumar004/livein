@@ -1,9 +1,9 @@
 <libraries>
   <library
       name=":@@:firebase::release"
-      jars="/Users/chaitanyskakde/.gradle/caches/8.11.1/transforms/d264c960d06a9c999f94f59765767757/transformed/out/jars/classes.jar:/Users/chaitanyskakde/.gradle/caches/8.11.1/transforms/d264c960d06a9c999f94f59765767757/transformed/out/jars/libs/R.jar"
+      jars="/Users/chaitanyskakde/.gradle/caches/8.11.1/transforms/58092005a70724d90c1a98bc8cbb2454/transformed/out/jars/classes.jar:/Users/chaitanyskakde/.gradle/caches/8.11.1/transforms/58092005a70724d90c1a98bc8cbb2454/transformed/out/jars/libs/R.jar"
       resolved="Live In:firebase:unspecified"
-      folder="/Users/chaitanyskakde/.gradle/caches/8.11.1/transforms/d264c960d06a9c999f94f59765767757/transformed/out"
+      folder="/Users/chaitanyskakde/.gradle/caches/8.11.1/transforms/58092005a70724d90c1a98bc8cbb2454/transformed/out"
       manifest="AndroidManifest.xml"
       resFolder="res"
       assetsFolder="assets"
@@ -14,9 +14,9 @@
       proguardRules="proguard.txt"/>
   <library
       name=":@@:core::release"
-      jars="/Users/chaitanyskakde/.gradle/caches/8.11.1/transforms/a3e7e459b1b63e7a9a4f5d7771601465/transformed/out/jars/classes.jar:/Users/chaitanyskakde/.gradle/caches/8.11.1/transforms/a3e7e459b1b63e7a9a4f5d7771601465/transformed/out/jars/libs/R.jar"
+      jars="/Users/chaitanyskakde/.gradle/caches/8.11.1/transforms/9d5d97d0b44f6f2db98ba2472a7b588b/transformed/out/jars/classes.jar:/Users/chaitanyskakde/.gradle/caches/8.11.1/transforms/9d5d97d0b44f6f2db98ba2472a7b588b/transformed/out/jars/libs/R.jar"
       resolved="Live In:core:unspecified"
-      folder="/Users/chaitanyskakde/.gradle/caches/8.11.1/transforms/a3e7e459b1b63e7a9a4f5d7771601465/transformed/out"
+      folder="/Users/chaitanyskakde/.gradle/caches/8.11.1/transforms/9d5d97d0b44f6f2db98ba2472a7b588b/transformed/out"
       manifest="AndroidManifest.xml"
       resFolder="res"
       assetsFolder="assets"

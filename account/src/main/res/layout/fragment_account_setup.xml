@@ -295,6 +295,88 @@
         </com.google.android.material.textfield.TextInputLayout>
 
 
+        <!-- Chef-specific fields: Kitchen Name -->
+        <TextView
+            android:id="@+id/textKitchenName"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="28dp"
+            android:layout_marginTop="16dp"
+            android:fontFamily="sans-serif-light"
+            android:text="Kitchen Name"
+            android:textSize="18sp"
+            android:textStyle="bold"
+            android:visibility="gone"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@+id/textYouAreInputLayout" />
+
+        <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/textKitchenNameInputLayout"
+            android:layout_width="0dp"
+            android:layout_height="60dp"
+            android:layout_marginStart="28dp"
+            android:layout_marginTop="2dp"
+            android:layout_marginEnd="32dp"
+            android:visibility="gone"
+            app:boxBackgroundColor="@color/secondary_background_color"
+            app:boxBackgroundMode="outline"
+            app:boxCornerRadiusBottomEnd="10dp"
+            app:boxCornerRadiusBottomStart="10dp"
+            app:boxCornerRadiusTopEnd="10dp"
+            app:boxCornerRadiusTopStart="10dp"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@+id/textKitchenName">
+
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/editText_kitchen_name"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:hint="Enter your kitchen name"
+                android:inputType="text" />
+        </com.google.android.material.textfield.TextInputLayout>
+
+        <!-- Chef-specific fields: Specialty -->
+        <TextView
+            android:id="@+id/textSpecialty"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="28dp"
+            android:layout_marginTop="16dp"
+            android:fontFamily="sans-serif-light"
+            android:text="Specialty"
+            android:textSize="18sp"
+            android:textStyle="bold"
+            android:visibility="gone"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@+id/textKitchenNameInputLayout" />
+
+        <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/textSpecialtyInputLayout"
+            android:layout_width="0dp"
+            android:layout_height="60dp"
+            android:layout_marginStart="28dp"
+            android:layout_marginTop="2dp"
+            android:layout_marginEnd="32dp"
+            android:visibility="gone"
+            app:boxBackgroundColor="@color/secondary_background_color"
+            app:boxBackgroundMode="outline"
+            app:boxCornerRadiusBottomEnd="10dp"
+            app:boxCornerRadiusBottomStart="10dp"
+            app:boxCornerRadiusTopEnd="10dp"
+            app:boxCornerRadiusTopStart="10dp"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@+id/textSpecialty">
+
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/editText_specialty"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:hint="e.g., North Indian, Biryani, Desserts"
+                android:inputType="text" />
+        </com.google.android.material.textfield.TextInputLayout>
+
         <!-- Document upload section hidden - no longer required for registration -->
         <TextView
             android:id="@+id/textView3"
@@ -308,7 +390,7 @@
             android:textStyle="bold"
             android:visibility="gone"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@+id/textYouAreInputLayout" />
+            app:layout_constraintTop_toBottomOf="@+id/textSpecialtyInputLayout" />
 
         <TextView
             android:id="@+id/textView4"
@@ -354,7 +436,7 @@
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@+id/textYouAreInputLayout" />
+            app:layout_constraintTop_toBottomOf="@+id/textSpecialtyInputLayout" />
 
         <TextView
             android:id="@+id/textView5"

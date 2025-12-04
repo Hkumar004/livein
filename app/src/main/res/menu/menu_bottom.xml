@@ -26,6 +26,11 @@
         android:title="My Orders"
         android:id="@+id/customerOrdersFragment"
         android:icon="@drawable/ic_selector_orders" />
+    
+    <item
+        android:title="Request Food"
+        android:id="@+id/requestFoodFragment"
+        android:icon="@drawable/ic_selector_food" />
 
     <!-- Services fragment hidden from bottom navigation -->
     <!--

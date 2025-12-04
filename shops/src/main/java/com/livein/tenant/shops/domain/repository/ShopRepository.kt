@@ -46,10 +46,11 @@ interface ShopRepository {
     fun getProductsForShop(shopId: String): Flow<Resource<List<Product>>>
 
     /**
-     * Adds a new product to a shop. Includes image upload.
+     * Adds a new product to a shop.
+     * If imageUri is provided, uploads the product image; otherwise creates product without image.
      */
     // Returns the created productId on success
-    suspend fun addProduct(product: Product, imageUri: Uri): Resource<String>
+    suspend fun addProduct(product: Product, imageUri: Uri?): Resource<String>
 
     /**
      * Updates an existing product.

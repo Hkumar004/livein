@@ -2,10 +2,13 @@ package com.livein.tenant
 
 import android.animation.AnimatorListenerAdapter
 import android.animation.ValueAnimator
+import android.app.Activity
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
 import android.os.Build
+import android.content.Intent
+import android.content.IntentSender
 import android.os.Bundle
 import android.util.Log
 import android.view.MenuItem
@@ -16,6 +19,7 @@ import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.cardview.widget.CardView
+import androidx.lifecycle.Lifecycle
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.view.GravityCompat
 import androidx.core.os.bundleOf
@@ -25,6 +29,13 @@ import androidx.navigation.NavOptions
 import androidx.navigation.fragment.NavHostFragment
 import androidx.navigation.ui.setupWithNavController
 import com.google.android.material.snackbar.Snackbar
+import com.google.android.play.core.appupdate.AppUpdateInfo
+import com.google.android.play.core.appupdate.AppUpdateManager
+import com.google.android.play.core.appupdate.AppUpdateManagerFactory
+import com.google.android.play.core.install.InstallException
+import com.google.android.play.core.install.model.AppUpdateType
+import com.google.android.play.core.install.model.UpdateAvailability
+import com.google.android.play.core.install.model.InstallErrorCode
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.database.FirebaseDatabase
 import com.livein.tenant.core.navigation.AppNavigator
@@ -32,6 +43,7 @@ import com.livein.tenant.core.navigation.Destination
 import com.livein.tenant.core.utils.SharedPrefManager
 import com.livein.tenant.databinding.ActivityMainBinding
 import com.livein.tenant.firebase.messaging.FCMTokenManager
+import com.livein.tenant.chef.ChefDashboardActivity
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -40,6 +52,7 @@ import kotlinx.coroutines.launch
 class MainActivity : AppCompatActivity(), AppNavigator {
 
     private lateinit var binding: ActivityMainBinding
+    private lateinit var appUpdateManager: AppUpdateManager
     private var isExpanded = false
     private var targetHeight = 0
     private lateinit var userName: String
@@ -52,6 +65,14 @@ class MainActivity : AppCompatActivity(), AppNavigator {
     private val notificationScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val navController: NavController by lazy {
         (supportFragmentManager.findFragmentById(R.id.nav_host_fragment) as NavHostFragment).navController
+    }
+
+    companion object {
+        private const val IMMEDIATE_UPDATE_REQUEST_CODE = 1001
+    }
+
+    private fun isDebugBuild(): Boolean {
+        return (applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0
     }
     
     // NavOptions for clearing back stack
@@ -82,10 +103,17 @@ class MainActivity : AppCompatActivity(), AppNavigator {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         installSplashScreen()
+        appUpdateManager = AppUpdateManagerFactory.create(this)
         createNotificationChannel()
         requestNotificationPermission()
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
+
+        // Enforce forced immediate in-app update before normal app usage
+        // IMPORTANT: Skip this entirely in debug builds so local development is not affected.
+        if (!isDebugBuild()) {
+            checkForAppUpdate()
+        }
 
         // Setup BottomNavigationView with NavController FIRST (for standard menu items)
         binding.bottomNavigationView.setupWithNavController(navController)
@@ -245,6 +273,7 @@ class MainActivity : AppCompatActivity(), AppNavigator {
                 R.id.localShopsFragment,
                 R.id.cityShopsFragment,
                 R.id.customerOrdersFragment,
+                R.id.requestFoodFragment, // Request Food for tenants
                 R.id.shopOrdersFragment, // Shop owner's orders
                 R.id.shopOrderDetailsFragment, // Shop owner's order details
                 // R.id.billsFragment // Hidden from bottom navigation
@@ -416,6 +445,113 @@ class MainActivity : AppCompatActivity(), AppNavigator {
         })
 
         binding.imageView9.setOnClickListener { toggleCardExpansion() }
+    }
+
+    override fun onResume() {
+        super.onResume()
+
+        // In debug builds, do not attempt to resume in-app updates to keep dev experience clean.
+        if (!isDebugBuild()) {
+            // Resume update if already in progress to prevent bypass
+            appUpdateManager.appUpdateInfo
+                .addOnSuccessListener { appUpdateInfo ->
+                    if (appUpdateInfo.updateAvailability() ==
+                        UpdateAvailability.DEVELOPER_TRIGGERED_UPDATE_IN_PROGRESS
+                    ) {
+                        startImmediateUpdate(appUpdateInfo)
+                    }
+                }
+                .addOnFailureListener { throwable ->
+                    // In release, just log resume failures.
+                    Log.e("MainActivity", "In-app update resume check failed", throwable)
+                }
+        }
+    }
+
+    private fun checkForAppUpdate() {
+        val appUpdateInfoTask = appUpdateManager.appUpdateInfo
+
+        appUpdateInfoTask
+            .addOnSuccessListener { appUpdateInfo ->
+                Log.d(
+                    "MainActivity",
+                    "In-app update info: availability=${appUpdateInfo.updateAvailability()}, " +
+                        "immediateAllowed=${appUpdateInfo.isUpdateTypeAllowed(AppUpdateType.IMMEDIATE)}"
+                )
+                val isUpdateAvailable =
+                    appUpdateInfo.updateAvailability() == UpdateAvailability.UPDATE_AVAILABLE
+                val isImmediateAllowed =
+                    appUpdateInfo.isUpdateTypeAllowed(AppUpdateType.IMMEDIATE)
+
+                if (isUpdateAvailable && isImmediateAllowed) {
+                    // Start the forced immediate update
+                    startImmediateUpdate(appUpdateInfo)
+                } else {
+                    Log.d(
+                        "MainActivity",
+                        "No immediate update to start (isUpdateAvailable=$isUpdateAvailable, isImmediateAllowed=$isImmediateAllowed)"
+                    )
+                }
+            }
+            .addOnFailureListener { throwable ->
+                // If update check fails entirely, handle known benign cases gracefully.
+                // Do NOT close the app here to avoid unwanted exits on devices with Play issues.
+                if (throwable is InstallException &&
+                    throwable.errorCode == InstallErrorCode.ERROR_APP_NOT_OWNED
+                ) {
+                    // Common in debug builds or when app not installed from Play Store.
+                    Log.i(
+                        "MainActivity",
+                        "In-app update not available because app is not owned on this device (debug / sideload install)."
+                    )
+                } else {
+                    Log.e("MainActivity", "In-app update check failed", throwable)
+                }
+            }
+    }
+
+    private fun startImmediateUpdate(appUpdateInfo: AppUpdateInfo) {
+        try {
+            appUpdateManager.startUpdateFlowForResult(
+                appUpdateInfo,
+                AppUpdateType.IMMEDIATE,
+                this,
+                IMMEDIATE_UPDATE_REQUEST_CODE
+            )
+        } catch (e: IntentSender.SendIntentException) {
+            e.printStackTrace()
+            // Cannot start update flow; close the app to enforce mandatory update
+            finish()
+        } catch (e: Exception) {
+            e.printStackTrace()
+            finish()
+        }
+    }
+
+    @Deprecated("Required for Play in-app update result handling")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+
+        // In debug builds, ignore in-app update results completely.
+        if (isDebugBuild()) return
+
+        if (requestCode == IMMEDIATE_UPDATE_REQUEST_CODE) {
+            when (resultCode) {
+                Activity.RESULT_OK -> {
+                    // Update completed, app will restart with new version
+                    Log.d("MainActivity", "In-app update completed successfully")
+                }
+                Activity.RESULT_CANCELED -> {
+                    // User canceled the update; app must not be usable
+                    Log.w("MainActivity", "In-app update canceled by user - closing app")
+                    finish()
+                }
+                else -> {
+                    // Update failed or other error; log it instead of closing repeatedly.
+                    Log.e("MainActivity", "In-app update failed or returned unexpected resultCode=$resultCode")
+                }
+            }
+        }
     }
 
     private fun toggleCardExpansion() {
@@ -665,6 +801,7 @@ class MainActivity : AppCompatActivity(), AppNavigator {
                 )
                 navController.navigate(R.id.action_global_productDetailsFragment, bundle, navOptionsSlide)
             }
+            Destination.RequestFoodFragment -> navController.navigate(R.id.action_global_requestFoodFragment, null, navOptionsSlide)
         }
     }
 
@@ -757,12 +894,12 @@ class MainActivity : AppCompatActivity(), AppNavigator {
                 binding.textView18.text = "$societyName $flatDetails"
                 binding.textView19.text = contactNo
                 
-                // Tenant and Owner roles can login without approval, others need "Approved" status
+                // Tenant, Owner, and Chef roles can login without approval, others need "Approved" status
                 val canLogin = status.equals("Approved", ignoreCase = true) || 
-                              (role == "tenant" || role == "owner")
+                              (role == "tenant" || role == "owner" || role == "chef")
                 
                 if (canLogin) {
-                    // User can login - update SharedPreferences and navigate to Society Shops
+                    // User can login - update SharedPreferences and navigate appropriately
                     val editor = sharedPref.edit()
                     editor.putBoolean("isUserVerified", true)
                     editor.putBoolean("isProfileCreated", true)
@@ -790,6 +927,8 @@ class MainActivity : AppCompatActivity(), AppNavigator {
                         Log.w("MainActivity", "⚠️ Cannot register FCM token: societyId or userId is empty")
                     }
                     
+                    // NOTE: Chef-specific dashboard is currently disabled in the user app.
+                    // Even if a user has role == "chef", we keep them in the regular tenant flow.
                     // Update bottom navigation AFTER data is loaded and UI is updated
                     // This will set up menu items visibility (Home, My Orders) based on role and society
                     // Pass the role to setupBottomNavigationForSociety so it can set orders visibility immediately
@@ -826,7 +965,11 @@ class MainActivity : AppCompatActivity(), AppNavigator {
                     
                     // Navigate directly to LocalShopsFragment without calling navigateTo() again
                     // This prevents infinite loops - we already have the data loaded
-                    navController.navigate(R.id.action_global_localShopsFragment, null, navOptions)
+                    if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED) && !isFinishing && !isDestroyed) {
+                        navController.navigate(R.id.action_global_localShopsFragment, null, navOptions)
+                    } else {
+                        Log.w("MainActivity", "Skipping navigation to LocalShopsFragment; activity not in a valid state")
+                    }
                 } else {
                     // User is not approved - ensure SharedPreferences reflects this and navigate to approval screen
                     val editor = sharedPref.edit()
@@ -886,9 +1029,15 @@ class MainActivity : AppCompatActivity(), AppNavigator {
             
             if (isUserVerified) {
                 // Navigate directly to fragment to avoid loop
-                navController.navigate(R.id.action_global_localShopsFragment, null, navOptions)
-            } else {
+                if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED) && !isFinishing && !isDestroyed) {
+                    navController.navigate(R.id.action_global_localShopsFragment, null, navOptions)
+                } else {
+                    Log.w("MainActivity", "Skipping navigation to LocalShopsFragment in error handler; activity not in a valid state")
+                }
+            } else if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED) && !isFinishing && !isDestroyed) {
                 navigateTo(Destination.AccountApprovalFragment)
+            } else {
+                Log.w("MainActivity", "Skipping navigation to AccountApprovalFragment in error handler; activity not in a valid state")
             }
         }
     }
@@ -1003,6 +1152,14 @@ class MainActivity : AppCompatActivity(), AppNavigator {
             }
         } else {
             Log.w("MainActivity", "Home menu item not found in bottom navigation")
+        }
+        
+        // Setup "Request Food" menu item visibility - only for tenants
+        val requestFoodMenuItem = binding.bottomNavigationView.menu.findItem(R.id.requestFoodFragment)
+        if (requestFoodMenuItem != null) {
+            // Hide Request Food for now as chef-related features are disabled in the user app
+            requestFoodMenuItem.isVisible = false
+            Log.d("MainActivity", "Request Food menu item hidden (chef features disabled)")
         }
         
         // For regular users, setup "My Orders" menu item visibility

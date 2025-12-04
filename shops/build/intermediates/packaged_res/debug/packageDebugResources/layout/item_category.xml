@@ -45,21 +45,21 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginStart="4dp"
-            android:layout_marginTop="10dp"
+            android:layout_marginTop="4dp"
             android:layout_marginEnd="4dp"
             android:layout_marginBottom="8dp"
             android:fontFamily="@font/nunito_bold"
             android:textColor="@color/header_title_dark_gray"
             android:textSize="13sp"
-            android:maxLines="1"
+            android:maxLines="2"
             android:ellipsize="end"
             android:gravity="center"
-            android:singleLine="true"
+            android:lineSpacingExtra="2dp"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@+id/img_category_icon"
-            tools:text="Restaurant" />
+            tools:text="Snacks &amp; Sweets" />
 
     </androidx.constraintlayout.widget.ConstraintLayout>
 

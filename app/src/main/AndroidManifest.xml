@@ -48,6 +48,10 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <activity
+            android:name=".chef.ChefDashboardActivity"
+            android:exported="false" />
         <service
             android:name=".NotificationService"
             android:exported="false">

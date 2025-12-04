@@ -111,6 +111,12 @@ exports.sendOrderNotifications = functions.database
         orderStatus: (data && data.orderStatus) ? String(data.orderStatus) : '',
         timestamp: (data && data.timestamp) ? String(data.timestamp) : '',
         societyId: recipientSocietyId || '',
+        // Chef request specific fields
+        requestId: (data && data.requestId) ? String(data.requestId) : '',
+        tenantName: (data && data.tenantName) ? String(data.tenantName) : '',
+        foodDescription: (data && data.foodDescription) ? String(data.foodDescription) : '',
+        chefName: (data && data.chefName) ? String(data.chefName) : '',
+        chefPhone: (data && data.chefPhone) ? String(data.chefPhone) : '',
       },
       android: {
         priority: 'high',

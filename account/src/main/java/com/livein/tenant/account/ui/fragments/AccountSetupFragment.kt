@@ -64,11 +64,34 @@ class AccountSetupFragment : Fragment() {
             ArrayAdapter(requireContext(), android.R.layout.simple_dropdown_item_1line, options)
         binding.dropdownYouAre.setAdapter(youAreAdapter)
         // setupFileSelector() removed - document upload no longer required
+        setupRoleDropdownListener()
         fetchSocieties()
         setupCreateProfileButton()
     }
 
     // setupFileSelector() method removed - document upload no longer required
+
+    private fun setupRoleDropdownListener() {
+        binding.dropdownYouAre.setOnItemClickListener { _, _, position, _ ->
+            val options = resources.getStringArray(R.array.you_are_options)
+            val selectedRole = options[position]
+            val isChef = selectedRole.equals("Chef", ignoreCase = true)
+            
+            // Show/hide tenant fields (Block, Apartment)
+            val tenantFieldsVisible = if (isChef) View.GONE else View.VISIBLE
+            binding.textFlatHouseDetails.visibility = tenantFieldsVisible
+            binding.textBlockBuildingInputLayout.visibility = tenantFieldsVisible
+            binding.textHouseNo.visibility = tenantFieldsVisible
+            binding.textHouseInputLayout.visibility = tenantFieldsVisible
+            
+            // Show/hide chef fields (Kitchen Name, Specialty)
+            val chefFieldsVisible = if (isChef) View.VISIBLE else View.GONE
+            binding.textKitchenName.visibility = chefFieldsVisible
+            binding.textKitchenNameInputLayout.visibility = chefFieldsVisible
+            binding.textSpecialty.visibility = chefFieldsVisible
+            binding.textSpecialtyInputLayout.visibility = chefFieldsVisible
+        }
+    }
 
     private fun fetchSocieties() {
         // Show loading indicator for society dropdown
@@ -227,29 +250,52 @@ class AccountSetupFragment : Fragment() {
                 "User" -> "tenant" // UI shows "User" but database stores as "tenant"
                 "Tenant" -> "tenant" // Keep backward compatibility
                 "Shop Owner" -> "shop_owner"
+                "Chef" -> "chef"
                 else -> roleSelection.trim().lowercase()
             }
             val requestDate = java.time.LocalDate.now()
                 .format(java.time.format.DateTimeFormatter.ofPattern("dd-MM-yyyy"))
-            // Tenant role is auto-approved, Shop Owner requires approval
+            // Tenant and Chef roles are auto-approved, Shop Owner requires approval
             val status = when (normalizedRole) {
-                "tenant" -> "Approved"
+                "tenant", "chef" -> "Approved"
                 else -> "Pending"
             }
+            
+            // Get chef-specific fields if role is chef
+            val kitchenName = if (normalizedRole == "chef") {
+                binding.editTextKitchenName?.text?.toString()?.trim() ?: ""
+            } else null
+            val specialty = if (normalizedRole == "chef") {
+                binding.editTextSpecialty?.text?.toString()?.trim() ?: ""
+            } else null
             val societyId = selectedSocietyId // Replace with actual logic to fetch ID if needed
 
-            if (societyName.isNotEmpty() && email != null && selectedSocietyId != "None") {
+            // Validation: Chef needs kitchen name and specialty, others need block/flat
+            val isValid = when (normalizedRole) {
+                "chef" -> {
+                    societyName.isNotEmpty() && email != null && selectedSocietyId != "None" &&
+                    kitchenName?.isNotEmpty() == true && specialty?.isNotEmpty() == true
+                }
+                else -> {
+                    societyName.isNotEmpty() && email != null && selectedSocietyId != "None" &&
+                    blockName.isNotEmpty() && houseNo.isNotEmpty()
+                }
+            }
+            
+            if (isValid) {
                 uploadDataToFirebase(
                     societyName,
                     contactNo,
-                    email,
+                    email!!, // Safe to use !! since we validated email != null above
                     blockName,
                     houseNo,
                     name,
                     normalizedRole,
                     requestDate,
                     status,
-                    societyId
+                    societyId,
+                    kitchenName,
+                    specialty
                 )
             } else {
                 // Show error or handle missing data
@@ -269,25 +315,38 @@ class AccountSetupFragment : Fragment() {
         role: String,
         requestDate: String,
         status: String,
-        societyId: String
+        societyId: String,
+        kitchenName: String? = null,
+        specialty: String? = null
     ) {
         val safeContext = context ?: return
         
         CoroutineScope(Dispatchers.IO).launch {
             try {
                 // Prepare data to upload (without document_url)
-                val tenantData = mapOf(
+                val baseData = mutableMapOf<String, Any>(
                     "societyName" to societyName,
                     "contact_no" to contactNo,
                     "email" to email,
-                    "block" to blockName,
-                    "apartment_no" to houseNo,
                     "name" to name,
                     "role" to role,
+                    "userType" to role, // Add userType field for consistency (same as role)
                     "request_date" to requestDate,
                     "status" to status,
                     "societyId" to societyId
                 )
+                
+                // Add role-specific fields
+                if (role == "chef") {
+                    kitchenName?.let { baseData["kitchenName"] = it }
+                    specialty?.let { baseData["specialty"] = it }
+                    baseData["isAvailable"] = true
+                } else {
+                    baseData["block"] = blockName
+                    baseData["apartment_no"] = houseNo
+                }
+                
+                val tenantData = baseData.toMap()
 
                 // Save data in Firebase Realtime Database
                 val currentUserUid = FirebaseAuth.getInstance().currentUser?.uid
@@ -308,7 +367,9 @@ class AccountSetupFragment : Fragment() {
                     SharedPrefManager.putString("societyId", societyId)
                     SharedPrefManager.putString("societyName", societyName) // CRITICAL: Save societyName
                     SharedPrefManager.putString("userName", name)
-                    SharedPrefManager.putString("flatDetails", blockName + " - $houseNo")
+                    // For chefs, flatDetails is empty; for tenants, use block + houseNo
+                    val flatDetailsValue = if (role == "chef") "" else (blockName + " - $houseNo")
+                    SharedPrefManager.putString("flatDetails", flatDetailsValue)
                     SharedPrefManager.putString("contactNo", contactNo)
 
                     // CRITICAL: Register for FCM notifications after account setup

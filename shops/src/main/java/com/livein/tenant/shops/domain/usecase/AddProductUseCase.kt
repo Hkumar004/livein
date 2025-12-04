@@ -7,5 +7,6 @@ import com.livein.tenant.shops.domain.repository.ShopRepository
 
 class AddProductUseCase(private val repository: ShopRepository) {
     // Returns productId
-    suspend operator fun invoke(product: Product, imageUri: Uri) = repository.addProduct(product, imageUri)
+    // imageUri is OPTIONAL - if null, product will be created without an image.
+    suspend operator fun invoke(product: Product, imageUri: Uri?) = repository.addProduct(product, imageUri)
 }

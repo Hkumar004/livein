@@ -44,6 +44,7 @@ sealed class Destination {
     data class AddEditProduct(val shopId: String, val productId: String? = null) : Destination()
     data class ProductList(val shopId: String) : Destination()
     data class ProductDetails(val shopId: String, val productId: String) : Destination()
+    object RequestFoodFragment : Destination()
 }
 
 interface AppNavigator {

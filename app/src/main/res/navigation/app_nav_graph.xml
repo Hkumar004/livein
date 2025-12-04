@@ -189,6 +189,11 @@
         android:label="Shopping Cart" />
 
     <fragment
+        android:id="@+id/requestFoodFragment"
+        android:name="com.livein.tenant.food.RequestFoodFragment"
+        android:label="Request Food" />
+
+    <fragment
         android:id="@+id/addEditProductFragment"
             android:name="com.livein.tenant.shops.ui.fragments.AddEditProductFragment"
             android:label="Add/Edit Product">
@@ -355,6 +360,9 @@
     <action
         android:id="@+id/action_global_cartFragment"
         app:destination="@id/cartFragment" />
+    <action
+        android:id="@+id/action_global_requestFoodFragment"
+        app:destination="@id/requestFoodFragment" />
     <action
         android:id="@+id/action_global_addEditProductFragment"
         app:destination="@id/addEditProductFragment" />

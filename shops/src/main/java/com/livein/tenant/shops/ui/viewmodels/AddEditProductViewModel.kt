@@ -134,11 +134,9 @@ class AddEditProductViewModel : ViewModel() {
 
         // Price validation removed - price is now stored on ProductVariant, not Product
         // For CLASSIFIED products, price will be handled in CreateListingFragment
-
-        if (imageUri == null && existingProduct == null) {
-            _saveResult.value = Resource.Error("Please select a product image")
-            return
-        }
+        //
+        // NOTE: Product image is now OPTIONAL for both new and existing products.
+        // If no image is provided, the product will be created/updated without an image.
 
         viewModelScope.launch {
             isInitialState = false
@@ -220,7 +218,7 @@ class AddEditProductViewModel : ViewModel() {
             } else {
                 // Add new product
                 // Create product first and get productId
-                val addResult = addProductUseCase(product, imageUri!!)
+                val addResult = addProductUseCase(product, imageUri)
                 if (addResult is com.livein.tenant.core.utils.Resource.Success) {
                     val createdProductId = addResult.data
                     // Save variants if any

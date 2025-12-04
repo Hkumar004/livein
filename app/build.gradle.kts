@@ -23,8 +23,8 @@ android {
         applicationId = "com.livein.tenant"
         minSdk = 28
         targetSdk = 35
-        versionCode = 11
-        versionName = "1.11"
+        versionCode = 13
+        versionName = "1.13"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         
@@ -78,6 +78,9 @@ dependencies {
 
     implementation(libs.androidx.navigation.fragment.ktx)
     implementation(libs.androidx.navigation.ui.ktx)
+
+    // Google Play In-App Updates (KTX)
+    implementation("com.google.android.play:app-update-ktx:2.1.0")
     implementation(libs.glide)
     implementation(libs.whynotimagecarousel)
     

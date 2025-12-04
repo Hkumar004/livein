@@ -276,7 +276,7 @@ class ShopRepositoryImpl : ShopRepository {
         awaitClose { query.removeEventListener(listener) }
     }
 
-    override suspend fun addProduct(product: Product, imageUri: Uri): Resource<String> {
+    override suspend fun addProduct(product: Product, imageUri: Uri?): Resource<String> {
         return try {
             val currentUser = auth.currentUser
             if (currentUser == null) return Resource.Error("User not logged in")
@@ -300,9 +300,12 @@ class ShopRepositoryImpl : ShopRepository {
             // 1. Generate new Product ID
             val productId = productsRef.child(shopId).push().key ?: return Resource.Error("Could not create product ID")
 
-            // 2. Upload Image
-            val imageRef = storageRef.child("product_images/$shopId/$productId.jpg")
-            val downloadUrl = imageRef.putFile(imageUri).await().storage.downloadUrl.await().toString()
+            // 2. Upload Image (OPTIONAL)
+            var downloadUrl = ""
+            if (imageUri != null) {
+                val imageRef = storageRef.child("product_images/$shopId/$productId.jpg")
+                downloadUrl = imageRef.putFile(imageUri).await().storage.downloadUrl.await().toString()
+            }
 
             // 3. Create final Product object
             val newProduct = product.copy(

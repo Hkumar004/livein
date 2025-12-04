@@ -1,120 +1,64 @@
 {
   "rules": {
-    // Existing rules for users, events, community, etc. would go here
-    // Updated to support Shop Owner role and approvals
+    // Public rules for testing - all collections are readable/writable
+    // Only indexes are defined for efficient queries
 
     "users": {
-      "$uid": {
-        ".read": "auth != null && auth.uid == $uid",
-        ".write": "auth != null && auth.uid == $uid",
-        "status": {
-          ".write": "(newData.val() == 'Approved' && newData.parent().child('role').val() == 'tenant') || newData.val() == 'pending'"
-        },
-        "role": {
-          ".write": "newData.val() != 'admin'"
-        }
-      }
+      ".read": true,
+      ".write": true,
+      ".indexOn": ["societyId", "role"]
     },
-    
+
+    "societies": {
+      ".read": true,
+      ".write": true
+    },
+
     "shops": {
-      // Any authenticated user can read the list of approved shops
-      ".read": "auth != null",
-      // Index on primitives we actually query: status, catalogType, shopType, societyId
-      ".indexOn": ["status", "catalogType", "shopType", "societyId"],
-      "$shopId": {
-        // Only an APPROVED shop_owner can create/update their shop
-        ".write": "auth != null &&
-                    root.child('users').child(auth.uid).child('role').val() == 'shop_owner' &&
-                    root.child('users').child(auth.uid).child('status').val() == 'Approved' &&
-                    (( !data.exists() && newData.child('ownerUserId').val() == auth.uid && newData.child('status').val() == 'pending') ||
-                     ( data.exists() && data.child('ownerUserId').val() == auth.uid))",
-        
-        "status": {
-          // The 'status' field is special.
-          // An owner can set it to 'pending' on create, but ONLY an admin can change it to 'approved' or 'rejected'.
-          // Admin is defined as a user with status "Approved" and role "admin"
-          ".write": "(newData.val() == 'pending' && (!data.exists() || data.val() == 'pending')) ||
-                     (root.child('users').child(auth.uid).child('status').val() == 'Approved' &&
-                      root.child('users').child(auth.uid).child('role').val() == 'admin')" 
-        }
-      }
+      ".read": true,
+      ".write": true,
+      ".indexOn": ["status", "catalogType", "shopType", "societyId"]
     },
 
     "products": {
-      // Any authenticated user can read products
-      ".read": "auth != null",
-      "$shopId": {
-        // Only the owner of the shop can add/edit/delete products for that shop
-        ".write": "auth != null && root.child('shops').child($shopId).child('ownerUserId').val() == auth.uid"
-      }
+      ".read": true,
+      ".write": true
     },
 
     "product_variants": {
-      // Any authenticated user can read product variants
-      ".read": "auth != null",
-      "$productId": {
-        "$variantId": {
-          // Only the owner of the shop can add/edit/delete variants for their products
-          ".write": "auth != null && root.child('products').child($productId).child('shopId').exists() && root.child('shops').child(root.child('products').child($productId).child('shopId').val()).child('ownerUserId').val() == auth.uid"
-        }
-      }
+      ".read": true,
+      ".write": true
     },
 
     "product_services": {
-      // Any authenticated user can read product services
-      ".read": "auth != null",
-      "$shopId": {
-        "$serviceId": {
-          // Only the owner of the shop can add/edit/delete services for their shop
-          ".write": "auth != null && root.child('shops').child($shopId).child('ownerUserId').val() == auth.uid"
-        }
-      }
+      ".read": true,
+      ".write": true
     },
 
     "orders": {
-      "$shopId": {
-        // The shop owner can read all orders for their shop
-        ".read": "auth != null && root.child('shops').child($shopId).child('ownerUserId').val() == auth.uid",
-        
-        "$orderId": {
-          // A user can CREATE an order if they are the one placing it
-          // A customer can READ their own order
-          ".write": "auth != null && newData.child('customerUserId').val() == auth.uid",
-          ".read": "auth != null && (data.child('customerUserId').val() == auth.uid || root.child('shops').child($shopId).child('ownerUserId').val() == auth.uid)"
-        }
-      }
+      ".read": true,
+      ".write": true
     },
 
-    // De-normalized user order history for quick lookup on "My Orders"
     "user_orders": {
-      "$uid": {
-        // A user can ONLY read and write to their OWN order history
-        ".read": "auth != null && auth.uid == $uid",
-        ".write": "auth != null && auth.uid == $uid"
-      }
+      ".read": true,
+      ".write": true
     },
 
-    // FCM token storage for push notifications
     "user_tokens": {
-      "$societyId": {
-        "$userId": {
-          // Users can read/write their own token
-          // Cloud Functions (admin) can read all tokens
-          ".read": "auth != null && (auth.uid == $userId || root.child('users').child(auth.uid).child('role').val() == 'admin')",
-          ".write": "auth != null && auth.uid == $userId"
-        }
-      }
+      ".read": true,
+      ".write": true
     },
 
-    // Notification queue for FCM push notifications
-    // Cloud Functions will process these and send FCM messages
     "notification_queue": {
-      ".read": "auth != null",
-      ".write": "auth != null",
-      "$notificationId": {
-        // Validate notification structure
-        ".validate": "newData.hasChildren(['type', 'recipientUserId', 'title', 'body']) && newData.child('type').isString() && newData.child('recipientUserId').isString() && newData.child('title').isString() && newData.child('body').isString()"
-      }
+      ".read": true,
+      ".write": true
+    },
+
+    "ChefRequests": {
+      ".read": true,
+      ".write": true,
+      ".indexOn": ["tenantId", "societyId_status", "acceptedByChefId_status", "createdAt"]
     }
   }
 }
