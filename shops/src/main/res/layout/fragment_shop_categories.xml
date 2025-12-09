@@ -60,6 +60,29 @@
 
         </LinearLayout>
 
+        <!-- Ads Carousel Container (16:9 Aspect Ratio) -->
+        <androidx.constraintlayout.widget.ConstraintLayout
+            android:id="@+id/adsCarouselContainer"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:layout_marginStart="12dp"
+            android:layout_marginTop="16dp"
+            android:layout_marginEnd="12dp"
+            android:visibility="gone"
+            app:layout_constraintDimensionRatio="16:9"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@+id/headerBanner">
+
+            <androidx.viewpager2.widget.ViewPager2
+                android:id="@+id/viewPagerAds"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:clipToPadding="false"
+                android:clipChildren="false" />
+
+        </androidx.constraintlayout.widget.ConstraintLayout>
+
         <!-- RecyclerView for Categories -->
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/recyclerViewCategories"
@@ -74,7 +97,7 @@
             android:padding="0dp"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@+id/headerBanner"
+            app:layout_constraintTop_toBottomOf="@id/adsCarouselContainer"
             tools:listitem="@layout/item_category" />
 
         <!-- Progress Bar -->

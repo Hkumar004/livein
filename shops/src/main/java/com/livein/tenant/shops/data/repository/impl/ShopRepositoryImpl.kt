@@ -873,6 +873,19 @@ class ShopRepositoryImpl : ShopRepository {
                 return Resource.Error("You cannot add your own products to cart")
             }
 
+            // Check if variant is available
+            if (variantId.isNotEmpty()) {
+                val variantRef = productVariantsRef.child(productId).child(variantId)
+                val variantSnapshot = variantRef.get().await()
+                val variant = variantSnapshot.getValue(ProductVariant::class.java)
+                if (variant == null) {
+                    return Resource.Error("Variant not found")
+                }
+                if (!variant.isAvailable) {
+                    return Resource.Error("This variant is not available")
+                }
+            }
+
             val cartItem = CartItem(
                 productId = productId,
                 variantId = variantId,
@@ -1011,37 +1024,91 @@ class ShopRepositoryImpl : ShopRepository {
                 return Resource.Error("No items from this shop in cart")
             }
 
-            // Fetch product images and category for cart items that don't have them
-            shopCartItems = shopCartItems.map { cartItem ->
-                if (cartItem.productImage.isEmpty() || cartItem.category.isEmpty()) {
-                    // Fetch product details to get image and category
+            // Fetch product images, category, and validate variant availability
+            val updatedCartItems = mutableListOf<CartItem>()
+            val unavailableItems = mutableListOf<String>()
+            
+            for (cartItem in shopCartItems) {
+                // For E_COMMERCE products with variants, check availability
+                if (cartItem.variantId.isNotEmpty()) {
                     try {
-                        val productSnapshot = productsRef.child(shopId).child(cartItem.productId).get().await()
-                        val product = productSnapshot.getValue(Product::class.java)
-                        val updatedCartItem = cartItem.copy(
-                            productImage = product?.productImage ?: cartItem.productImage,
-                            category = product?.category ?: cartItem.category // Preserve category from product
-                        )
+                        val variantSnapshot = productVariantsRef.child(cartItem.productId).child(cartItem.variantId).get().await()
+                        val variant = variantSnapshot.getValue(ProductVariant::class.java)
+                        if (variant == null || !variant.isAvailable) {
+                            unavailableItems.add("${cartItem.productName} - ${cartItem.variantName}")
+                            continue // Skip unavailable variant
+                        }
+                        // Variant is available, update price from variant
+                        var updatedItem = cartItem.copy(price = variant.price)
                         
-                        // Update cart item in database with product image and category for future use
-                        if (product != null) {
-                            if (product.productImage.isNotEmpty()) {
-                                cartRef.child(uid).child(cartItem.productId).child("productImage").setValue(product.productImage).await()
-                            }
-                            if (product.category.isNotEmpty()) {
-                                cartRef.child(uid).child(cartItem.productId).child("category").setValue(product.category).await()
+                        // Fetch product details if needed for image/category
+                        if (updatedItem.productImage.isEmpty() || updatedItem.category.isEmpty()) {
+                            try {
+                                val productSnapshot = productsRef.child(shopId).child(cartItem.productId).get().await()
+                                val product = productSnapshot.getValue(Product::class.java)
+                                updatedItem = updatedItem.copy(
+                                    productImage = product?.productImage ?: updatedItem.productImage,
+                                    category = product?.category ?: updatedItem.category
+                                )
+                                
+                                // Update cart item in database
+                                if (product != null) {
+                                    if (product.productImage.isNotEmpty()) {
+                                        cartRef.child(uid).child(cartItem.variantId).child("productImage").setValue(product.productImage).await()
+                                    }
+                                    if (product.category.isNotEmpty()) {
+                                        cartRef.child(uid).child(cartItem.variantId).child("category").setValue(product.category).await()
+                                    }
+                                }
+                            } catch (e: Exception) {
+                                // Continue with item even if product fetch fails
                             }
                         }
-                        
-                        updatedCartItem
+                        updatedCartItems.add(updatedItem)
                     } catch (e: Exception) {
-                        // If fetching fails, use cart item as-is
-                        cartItem
+                        // If variant fetch fails, skip item to be safe
+                        unavailableItems.add("${cartItem.productName} - ${cartItem.variantName}")
                     }
                 } else {
-                    cartItem
+                    // Non-variant items (SERVICE, CLASSIFIED) - fetch product details if needed
+                    var updatedItem = cartItem
+                    if (cartItem.productImage.isEmpty() || cartItem.category.isEmpty()) {
+                        try {
+                            val productSnapshot = productsRef.child(shopId).child(cartItem.productId).get().await()
+                            val product = productSnapshot.getValue(Product::class.java)
+                            updatedItem = updatedItem.copy(
+                                productImage = product?.productImage ?: cartItem.productImage,
+                                category = product?.category ?: cartItem.category
+                            )
+                            
+                            // Update cart item in database
+                            if (product != null) {
+                                if (product.productImage.isNotEmpty()) {
+                                    cartRef.child(uid).child(cartItem.productId).child("productImage").setValue(product.productImage).await()
+                                }
+                                if (product.category.isNotEmpty()) {
+                                    cartRef.child(uid).child(cartItem.productId).child("category").setValue(product.category).await()
+                                }
+                            }
+                        } catch (e: Exception) {
+                            // Continue with item even if product fetch fails
+                        }
+                    }
+                    updatedCartItems.add(updatedItem)
                 }
             }
+            
+            // If there are unavailable items, return error
+            if (unavailableItems.isNotEmpty()) {
+                return Resource.Error("Some items are no longer available:\n${unavailableItems.joinToString("\n")}\n\nPlease remove them from cart and try again.")
+            }
+            
+            // If no items remain after filtering, return error
+            if (updatedCartItems.isEmpty()) {
+                return Resource.Error("No available items in cart for this shop")
+            }
+            
+            shopCartItems = updatedCartItems
 
             // Get user details
             val (userEmail, userDetails) = getUserDetails()
@@ -1163,7 +1230,11 @@ class ShopRepositoryImpl : ShopRepository {
                 snapshot.children.forEach { variantSnapshot ->
                     val variantId = variantSnapshot.key ?: return@forEach
                     val variant = variantSnapshot.getValue(ProductVariant::class.java)
-                    variant?.let { variants.add(it.copy(variantId = variantId)) }
+                    variant?.let {
+                        // Ensure isAvailable is read correctly, default to true if missing (backward compatibility)
+                        val isAvailable = variantSnapshot.child("isAvailable").getValue(Boolean::class.java) ?: true
+                        variants.add(it.copy(variantId = variantId, isAvailable = isAvailable))
+                    }
                 }
                 trySend(Resource.Success(variants))
             }

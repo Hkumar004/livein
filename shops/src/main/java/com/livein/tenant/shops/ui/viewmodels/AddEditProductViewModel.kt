@@ -64,9 +64,9 @@ class AddEditProductViewModel : ViewModel() {
         }
     }
 
-    fun addVariantDraft(name: String, price: Double) {
+    fun addVariantDraft(name: String, price: Double, isAvailable: Boolean = true) {
         val newList = _variantsDraft.value.toMutableList()
-        newList.add(ProductVariant(name = name.trim(), price = price))
+        newList.add(ProductVariant(name = name.trim(), price = price, isAvailable = isAvailable))
         _variantsDraft.value = newList
     }
 
@@ -78,11 +78,11 @@ class AddEditProductViewModel : ViewModel() {
         }
     }
 
-    fun updateVariantDraft(index: Int, name: String, price: Double) {
+    fun updateVariantDraft(index: Int, name: String, price: Double, isAvailable: Boolean = true) {
         if (index in _variantsDraft.value.indices) {
             val newList = _variantsDraft.value.toMutableList()
             val existing = newList[index]
-            newList[index] = existing.copy(name = name.trim(), price = price)
+            newList[index] = existing.copy(name = name.trim(), price = price, isAvailable = isAvailable)
             _variantsDraft.value = newList
         }
     }
@@ -175,12 +175,13 @@ class AddEditProductViewModel : ViewModel() {
                         // Add or update
                         for (draft in drafts) {
                             if (draft.variantId.isBlank()) {
-                                // New variant
+                                // New variant - preserve isAvailable from draft
                                 repository.addProductVariant(
                                     draft.copy(
                                         productId = existingProduct.productId,
                                         shopId = existingProduct.shopId,
-                                        stock = draft.stock.takeIf { it >= 0 } ?: 0
+                                        stock = draft.stock.takeIf { it >= 0 } ?: 0,
+                                        isAvailable = draft.isAvailable // Explicitly preserve availability
                                     )
                                 )
                             } else {
@@ -189,12 +190,14 @@ class AddEditProductViewModel : ViewModel() {
                                 if (original == null ||
                                     original.name != draft.name ||
                                     original.price != draft.price ||
-                                    original.stock != draft.stock
+                                    original.stock != draft.stock ||
+                                    original.isAvailable != draft.isAvailable
                                 ) {
                                     repository.updateProductVariant(
                                         draft.copy(
                                             productId = existingProduct.productId,
-                                            shopId = existingProduct.shopId
+                                            shopId = existingProduct.shopId,
+                                            isAvailable = draft.isAvailable // Explicitly preserve availability
                                         )
                                     )
                                 }
@@ -226,11 +229,12 @@ class AddEditProductViewModel : ViewModel() {
                     val variants = _variantsDraft.value
                     if (variants.isNotEmpty()) {
                         variants.forEach { draft ->
-                            // Fill linkage fields and default stock
+                            // Fill linkage fields and default stock, preserve isAvailable
                             val variant = draft.copy(
                                 productId = createdProductId,
                                 shopId = shopIdFinal,
-                                stock = draft.stock.takeIf { it >= 0 } ?: 0
+                                stock = draft.stock.takeIf { it >= 0 } ?: 0,
+                                isAvailable = draft.isAvailable // Explicitly preserve availability
                             )
                             // Fire and forget; errors will surface via repository logs
                             launch { repository.addProductVariant(variant) }

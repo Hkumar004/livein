@@ -103,13 +103,30 @@ class AddEditProductFragment : Fragment() {
             clearImageSelection()
         }
 
-        // Add Variant button (simple dialog for name + price)
+        // Add Variant button (simple dialog for name + price + availability)
         binding.btnAddVariant.setOnClickListener {
             val context = requireContext()
             val inflater = LayoutInflater.from(context)
             val dialogView = inflater.inflate(R.layout.dialog_add_variant, null)
             val nameInput = dialogView.findViewById<com.google.android.material.textfield.TextInputEditText>(R.id.input_variant_name)
             val priceInput = dialogView.findViewById<com.google.android.material.textfield.TextInputEditText>(R.id.input_variant_price)
+            val availabilitySwitch = dialogView.findViewById<com.google.android.material.switchmaterial.SwitchMaterial>(R.id.switch_availability)
+            val availabilityIcon = dialogView.findViewById<android.widget.ImageView>(R.id.icon_availability)
+            
+            // Update icon based on switch state
+            availabilitySwitch.setOnCheckedChangeListener { _, isChecked ->
+                if (isChecked) {
+                    availabilityIcon.setImageResource(android.R.drawable.ic_menu_edit)
+                    availabilityIcon.setColorFilter(context.getColor(android.R.color.holo_green_dark))
+                } else {
+                    availabilityIcon.setImageResource(android.R.drawable.ic_menu_close_clear_cancel)
+                    availabilityIcon.setColorFilter(context.getColor(android.R.color.holo_red_dark))
+                }
+            }
+            // Set initial icon state
+            availabilityIcon.setImageResource(android.R.drawable.ic_menu_edit)
+            availabilityIcon.setColorFilter(context.getColor(android.R.color.holo_green_dark))
+            
             MaterialAlertDialogBuilder(context)
                 .setTitle("Add Variant")
                 .setView(dialogView)
@@ -117,10 +134,11 @@ class AddEditProductFragment : Fragment() {
                     val vName = nameInput.text?.toString()?.trim().orEmpty()
                     val vPriceStr = priceInput.text?.toString()?.trim().orEmpty()
                     val vPrice = vPriceStr.toDoubleOrNull() ?: 0.0
+                    val isAvailable = availabilitySwitch.isChecked
                     if (vName.isEmpty() || vPrice <= 0) {
                         Toast.makeText(context, "Enter valid name and price", Toast.LENGTH_SHORT).show()
                     } else {
-                        viewModel.addVariantDraft(vName, vPrice)
+                        viewModel.addVariantDraft(vName, vPrice, isAvailable)
                         Toast.makeText(context, "Variant added", Toast.LENGTH_SHORT).show()
                     }
                 }
@@ -157,7 +175,7 @@ class AddEditProductFragment : Fragment() {
                 val variantsAdapter = AddEditVariantAdapter(
                     items = emptyList(),
                     onEdit = { index, item ->
-                        showEditVariantDialog(index, item.name, item.price)
+                        showEditVariantDialog(index, item.name, item.price, item.isAvailable)
                     },
                     onDelete = { index, _ ->
                         viewModel.removeVariantDraft(index)
@@ -299,13 +317,37 @@ class AddEditProductFragment : Fragment() {
         binding.cardCancelImg.visibility = View.GONE
     }
 
-    private fun showEditVariantDialog(index: Int, currentName: String, currentPrice: Double) {
+    private fun showEditVariantDialog(index: Int, currentName: String, currentPrice: Double, currentIsAvailable: Boolean = true) {
         val context = requireContext()
         val dialogView = LayoutInflater.from(context).inflate(R.layout.dialog_add_variant, null)
         val nameInput = dialogView.findViewById<com.google.android.material.textfield.TextInputEditText>(R.id.input_variant_name)
         val priceInput = dialogView.findViewById<com.google.android.material.textfield.TextInputEditText>(R.id.input_variant_price)
+        val availabilitySwitch = dialogView.findViewById<com.google.android.material.switchmaterial.SwitchMaterial>(R.id.switch_availability)
+        val availabilityIcon = dialogView.findViewById<android.widget.ImageView>(R.id.icon_availability)
+        
         nameInput.setText(currentName)
         priceInput.setText(String.format("%.2f", currentPrice))
+        availabilitySwitch.isChecked = currentIsAvailable
+        
+        // Update icon based on switch state
+        availabilitySwitch.setOnCheckedChangeListener { _, isChecked ->
+            if (isChecked) {
+                availabilityIcon.setImageResource(android.R.drawable.ic_menu_edit)
+                availabilityIcon.setColorFilter(context.getColor(android.R.color.holo_green_dark))
+            } else {
+                availabilityIcon.setImageResource(android.R.drawable.ic_menu_close_clear_cancel)
+                availabilityIcon.setColorFilter(context.getColor(android.R.color.holo_red_dark))
+            }
+        }
+        // Set initial icon state
+        if (currentIsAvailable) {
+            availabilityIcon.setImageResource(android.R.drawable.ic_menu_edit)
+            availabilityIcon.setColorFilter(context.getColor(android.R.color.holo_green_dark))
+        } else {
+            availabilityIcon.setImageResource(android.R.drawable.ic_menu_close_clear_cancel)
+            availabilityIcon.setColorFilter(context.getColor(android.R.color.holo_red_dark))
+        }
+        
         MaterialAlertDialogBuilder(context)
             .setTitle("Edit Variant")
             .setView(dialogView)
@@ -313,10 +355,11 @@ class AddEditProductFragment : Fragment() {
                 val vName = nameInput.text?.toString()?.trim().orEmpty()
                 val vPriceStr = priceInput.text?.toString()?.trim().orEmpty()
                 val vPrice = vPriceStr.toDoubleOrNull() ?: 0.0
+                val isAvailable = availabilitySwitch.isChecked
                 if (vName.isEmpty() || vPrice <= 0) {
                     Toast.makeText(context, "Enter valid name and price", Toast.LENGTH_SHORT).show()
                 } else {
-                    viewModel.updateVariantDraft(index, vName, vPrice)
+                    viewModel.updateVariantDraft(index, vName, vPrice, isAvailable)
                     Toast.makeText(context, "Variant updated", Toast.LENGTH_SHORT).show()
                 }
             }

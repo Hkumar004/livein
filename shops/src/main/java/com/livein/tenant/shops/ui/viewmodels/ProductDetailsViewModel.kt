@@ -166,6 +166,18 @@ class ProductDetailsViewModel(
                 return@launch
             }
             
+            // Check if variant is available (for E_COMMERCE products)
+            if (product.productModel == "E_COMMERCE" && variantId.isNotEmpty()) {
+                val variants = _variants.value
+                if (variants is Resource.Success) {
+                    val variant = variants.data.find { it.variantId == variantId }
+                    if (variant != null && !variant.isAvailable) {
+                        _orderStatus.value = Resource.Error("This variant is not available")
+                        return@launch
+                    }
+                }
+            }
+            
             val cartItem = CartItem(
                 productId = product.productId,
                 variantId = variantId, // For E_COMMERCE: variantId, for SERVICE: serviceId, for CLASSIFIED: empty
@@ -199,6 +211,18 @@ class ProductDetailsViewModel(
             if (product.productModel == "E_COMMERCE" && (variantId.isEmpty() || variantPrice == 0.0)) {
                 _cartStatus.value = Resource.Error("Please select a variant before adding to cart")
                 return@launch
+            }
+            
+            // Check if variant is available (for E_COMMERCE products)
+            if (product.productModel == "E_COMMERCE" && variantId.isNotEmpty()) {
+                val variants = _variants.value
+                if (variants is Resource.Success) {
+                    val variant = variants.data.find { it.variantId == variantId }
+                    if (variant != null && !variant.isAvailable) {
+                        _cartStatus.value = Resource.Error("This variant is not available")
+                        return@launch
+                    }
+                }
             }
             
             // Use repository's addToCartWithVariant method

@@ -154,20 +154,48 @@ class ProductDetailsFragment : Fragment() {
                             chipGroup.removeAllViews()
                             if (resource.data.isNotEmpty()) {
                                 chipGroup.visibility = View.VISIBLE
+                                var firstAvailableSelected = false
                                 resource.data.forEachIndexed { index, v ->
                                     val chip = Chip(requireContext())
-                                    chip.text = if (v.price > 0) "${v.name} - ₹${String.format("%.2f", v.price)}" else v.name
+                                    // Build chip text with availability indicator
+                                    val priceText = if (v.price > 0) " - ₹${String.format("%.2f", v.price)}" else ""
+                                    val availabilityText = if (!v.isAvailable) " (Not Available)" else ""
+                                    chip.text = "${v.name}$priceText$availabilityText"
                                     chip.isCheckable = true
+                                    chip.isEnabled = v.isAvailable // Disable unavailable variants
+                                    chip.alpha = if (v.isAvailable) 1.0f else 0.5f // Visual indicator
+                                    
+                                    // Set chip colors based on availability
+                                    if (!v.isAvailable) {
+                                        chip.chipBackgroundColor = android.content.res.ColorStateList.valueOf(
+                                            requireContext().getColor(android.R.color.darker_gray)
+                                        )
+                                        chip.setTextColor(requireContext().getColor(android.R.color.darker_gray))
+                                    }
+                                    
                                     chip.setOnClickListener {
-                                        viewModel.selectVariant(v)
-                                        binding.productPriceTextView.text = "₹ ${String.format("%.2f", v.price)}"
+                                        if (v.isAvailable) {
+                                            viewModel.selectVariant(v)
+                                            binding.productPriceTextView.text = "₹ ${String.format("%.2f", v.price)}"
+                                        } else {
+                                            Toast.makeText(requireContext(), "This variant is not available", Toast.LENGTH_SHORT).show()
+                                        }
                                     }
                                     chipGroup.addView(chip)
-                                    if (index == 0) {
+                                    
+                                    // Auto-select first available variant
+                                    if (!firstAvailableSelected && v.isAvailable) {
                                         chip.isChecked = true
                                         viewModel.selectVariant(v)
                                         binding.productPriceTextView.text = "₹ ${String.format("%.2f", v.price)}"
+                                        firstAvailableSelected = true
                                     }
+                                }
+                                
+                                // If no variants are available, show message
+                                val hasAvailableVariants = resource.data.any { it.isAvailable }
+                                if (!hasAvailableVariants) {
+                                    binding.productPriceTextView.text = "No variants available"
                                 }
                             } else {
                                 chipGroup.visibility = View.GONE
@@ -246,10 +274,12 @@ class ProductDetailsFragment : Fragment() {
                             val product = productResource.data
                             if (product.productModel == "E_COMMERCE") {
                                 val isVariantSelected = variant != null
-                                binding.placeOrderButton.isEnabled = isVariantSelected
-                                binding.preOrderButton.isEnabled = isVariantSelected
-                                binding.addToCartButton.isEnabled = isVariantSelected
-                                binding.orderOnWhatsAppButton.isEnabled = isVariantSelected
+                                val isVariantAvailable = variant?.isAvailable ?: false
+                                // Buttons should be enabled only if variant is selected AND available
+                                binding.placeOrderButton.isEnabled = isVariantSelected && isVariantAvailable
+                                binding.preOrderButton.isEnabled = isVariantSelected && isVariantAvailable
+                                binding.addToCartButton.isEnabled = isVariantSelected && isVariantAvailable
+                                binding.orderOnWhatsAppButton.isEnabled = isVariantSelected && isVariantAvailable
                             }
                         }
                     }
@@ -353,6 +383,12 @@ class ProductDetailsFragment : Fragment() {
                     return@setOnClickListener
                 }
                 
+                // Check if variant is available
+                if (product.productModel == "E_COMMERCE" && variant != null && !variant.isAvailable) {
+                    Toast.makeText(requireContext(), "This variant is not available", Toast.LENGTH_SHORT).show()
+                    return@setOnClickListener
+                }
+                
                 showPlaceOrderConfirmationDialog(product, shop, variant, isPreOrder = false)
             } else {
                 Toast.makeText(requireContext(), "Product or shop information not available", Toast.LENGTH_SHORT).show()
@@ -375,6 +411,12 @@ class ProductDetailsFragment : Fragment() {
                     return@setOnClickListener
                 }
                 
+                // Check if variant is available
+                if (product.productModel == "E_COMMERCE" && variant != null && !variant.isAvailable) {
+                    Toast.makeText(requireContext(), "This variant is not available", Toast.LENGTH_SHORT).show()
+                    return@setOnClickListener
+                }
+                
                 showPreOrderDialog(product, shop, variant)
             } else {
                 Toast.makeText(requireContext(), "Product or shop information not available", Toast.LENGTH_SHORT).show()
@@ -390,6 +432,10 @@ class ProductDetailsFragment : Fragment() {
                 if (product.productModel == "E_COMMERCE") {
                     if (variant == null) {
                         Toast.makeText(requireContext(), "Select a variant before adding to cart", Toast.LENGTH_SHORT).show()
+                        return@setOnClickListener
+                    }
+                    if (!variant.isAvailable) {
+                        Toast.makeText(requireContext(), "This variant is not available", Toast.LENGTH_SHORT).show()
                         return@setOnClickListener
                     }
                     viewModel.addToCart(

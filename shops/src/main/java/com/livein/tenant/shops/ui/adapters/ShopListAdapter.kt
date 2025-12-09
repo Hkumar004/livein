@@ -33,13 +33,16 @@ class ShopListAdapter(
                 shopName.text = shop.shopName
                 shopLocation.text = shop.location
                 
-                // Load shop image with Glide
+                // Load shop image with Glide - rounded corners for modern look
                 Glide.with(root.context)
                     .load(shop.shopImage)
                     .centerCrop()
                     .placeholder(com.livein.tenant.shops.R.drawable.ic_add)
                     .error(com.livein.tenant.shops.R.drawable.ic_add)
                     .into(shopImage)
+                
+                // Apply rounded corners to image
+                shopImage.clipToOutline = true
 
                 // Show "Your Shop" badge if this shop belongs to the current user
                 if (currentUserId != null && shop.ownerUserId == currentUserId) {

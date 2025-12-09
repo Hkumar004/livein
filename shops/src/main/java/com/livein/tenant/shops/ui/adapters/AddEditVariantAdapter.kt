@@ -37,11 +37,27 @@ class AddEditVariantAdapter(
     class VH(itemView: View) : RecyclerView.ViewHolder(itemView) {
         private val name: TextView = itemView.findViewById(R.id.text_variant_name)
         private val price: TextView = itemView.findViewById(R.id.text_variant_price)
+        private val availabilityIcon: android.widget.ImageView = itemView.findViewById(R.id.icon_availability_status)
+        private val availabilityStatus: TextView = itemView.findViewById(R.id.text_availability_status)
         val btnEdit: MaterialButton = itemView.findViewById(R.id.btn_edit)
         val btnDelete: MaterialButton = itemView.findViewById(R.id.btn_delete)
+        
         fun bind(item: ProductVariant) {
             name.text = item.name
             price.text = "₹${String.format("%.2f", item.price)}"
+            
+            // Update availability status
+            if (item.isAvailable) {
+                availabilityStatus.text = "Available"
+                availabilityStatus.setTextColor(itemView.context.getColor(android.R.color.holo_green_dark))
+                availabilityIcon.setImageResource(android.R.drawable.ic_menu_edit)
+                availabilityIcon.setColorFilter(itemView.context.getColor(android.R.color.holo_green_dark))
+            } else {
+                availabilityStatus.text = "Not Available"
+                availabilityStatus.setTextColor(itemView.context.getColor(android.R.color.holo_red_dark))
+                availabilityIcon.setImageResource(android.R.drawable.ic_menu_close_clear_cancel)
+                availabilityIcon.setColorFilter(itemView.context.getColor(android.R.color.holo_red_dark))
+            }
         }
     }
 }

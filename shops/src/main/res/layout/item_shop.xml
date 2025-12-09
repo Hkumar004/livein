@@ -5,8 +5,8 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_margin="8dp"
-    app:cardElevation="4dp"
+    android:layout_margin="6dp"
+    app:cardElevation="2dp"
     app:cardCornerRadius="16dp"
     app:cardBackgroundColor="@color/white"
     app:strokeWidth="0dp"
@@ -16,22 +16,22 @@
 
     <androidx.constraintlayout.widget.ConstraintLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:padding="16dp">
+        android:layout_height="wrap_content">
 
-        <!-- Shop Image -->
+        <!-- Shop Image - Full width at top with rounded corners -->
         <ImageView
             android:id="@+id/shopImage"
-            android:layout_width="100dp"
-            android:layout_height="100dp"
+            android:layout_width="0dp"
+            android:layout_height="140dp"
             android:scaleType="centerCrop"
             android:background="@drawable/rounded_corner_background"
-            android:padding="4dp"
+            android:clipToOutline="true"
+            app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent"
             tools:src="@drawable/ic_add" />
 
-        <!-- Your Shop Badge -->
+        <!-- Your Shop Badge - Overlay on image -->
         <TextView
             android:id="@+id/yourShopBadge"
             android:layout_width="wrap_content"
@@ -44,63 +44,67 @@
             android:paddingVertical="6dp"
             android:text="Your Shop"
             android:textColor="@color/white"
-            android:textSize="11sp"
+            android:textSize="10sp"
             android:visibility="gone"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintTop_toTopOf="parent"
-            tools:visibility="visible" />
-
-        <!-- Shop Name -->
-        <TextView
-            android:id="@+id/shopName"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="12dp"
-            android:layout_marginEnd="8dp"
-            android:fontFamily="@font/nunito_bold"
-            android:textColor="@color/black"
-            android:textSize="18sp"
-            android:maxLines="2"
-            android:ellipsize="end"
-            app:layout_constraintEnd_toStartOf="@+id/yourShopBadge"
-            app:layout_constraintStart_toEndOf="@+id/shopImage"
+            app:layout_constraintEnd_toEndOf="@+id/shopImage"
             app:layout_constraintTop_toTopOf="@+id/shopImage"
-            tools:text="Awesome Shop Name Here" />
+            tools:visibility="visible" />
 
-        <!-- Shop Location -->
-        <TextView
-            android:id="@+id/shopLocation"
+        <!-- Content Section -->
+        <LinearLayout
+            android:id="@+id/contentLayout"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="12dp"
-            android:layout_marginTop="8dp"
-            android:fontFamily="@font/nunito_regular"
-            android:textColor="@color/secondary_text_color"
-            android:textSize="14sp"
-            android:maxLines="2"
-            android:ellipsize="end"
+            android:orientation="vertical"
+            android:padding="12dp"
             app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toEndOf="@+id/shopImage"
-            app:layout_constraintTop_toBottomOf="@+id/shopName"
-            tools:text="123 Main Street, City, State" />
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@+id/shopImage">
 
-        <!-- Category Badge (Optional - can be shown if category is available) -->
-        <TextView
-            android:id="@+id/shopCategoryBadge"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:background="@drawable/price_badge_background"
-            android:fontFamily="@font/nunito_semibold"
-            android:paddingHorizontal="10dp"
-            android:paddingVertical="4dp"
-            android:text="Restaurant"
-            android:textColor="@color/black"
-            android:textSize="11sp"
-            android:visibility="gone"
-            app:layout_constraintStart_toEndOf="@+id/shopImage"
-            app:layout_constraintTop_toBottomOf="@+id/shopLocation"
-            tools:visibility="visible" />
+            <!-- Shop Name -->
+            <TextView
+                android:id="@+id/shopName"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:fontFamily="@font/nunito_bold"
+                android:textColor="@color/black"
+                android:textSize="16sp"
+                android:maxLines="2"
+                android:ellipsize="end"
+                android:lineSpacingExtra="2dp"
+                tools:text="Awesome Shop Name Here" />
+
+            <!-- Shop Location -->
+            <TextView
+                android:id="@+id/shopLocation"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:fontFamily="@font/nunito_regular"
+                android:textColor="@color/secondary_text_color"
+                android:textSize="12sp"
+                android:maxLines="2"
+                android:ellipsize="end"
+                android:lineSpacingExtra="2dp"
+                tools:text="123 Main Street, City" />
+
+            <!-- Category Badge -->
+            <TextView
+                android:id="@+id/shopCategoryBadge"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:background="@drawable/price_badge_background"
+                android:fontFamily="@font/nunito_semibold"
+                android:paddingHorizontal="8dp"
+                android:paddingVertical="4dp"
+                android:text="Restaurant"
+                android:textColor="@color/black"
+                android:textSize="10sp"
+                android:visibility="gone"
+                tools:visibility="visible" />
+
+        </LinearLayout>
 
     </androidx.constraintlayout.widget.ConstraintLayout>
 </com.google.android.material.card.MaterialCardView>

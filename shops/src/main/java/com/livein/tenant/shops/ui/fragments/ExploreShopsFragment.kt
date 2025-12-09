@@ -17,7 +17,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
-import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.GridLayoutManager
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.database.FirebaseDatabase
 import com.livein.tenant.core.navigation.AppNavigator
@@ -116,8 +116,32 @@ class ExploreShopsFragment : Fragment() {
         }
         val recyclerView = findView<androidx.recyclerview.widget.RecyclerView>(com.livein.tenant.shops.R.id.shopsRecyclerView)
         recyclerView.apply {
-            layoutManager = LinearLayoutManager(requireContext())
+            // Use GridLayoutManager with 2 columns for modern grid layout
+            layoutManager = GridLayoutManager(requireContext(), 2).apply {
+                // Add spacing between items
+            }
             adapter = shopAdapter
+            // Add item decoration for spacing
+            val spacing = try {
+                resources.getDimensionPixelSize(com.livein.tenant.shops.R.dimen.spacing_8)
+            } catch (e: Exception) {
+                // Fallback if dimension not found
+                val spacingDp = 8
+                val scale = resources.displayMetrics.density
+                (spacingDp * scale + 0.5f).toInt()
+            }
+            if (itemDecorationCount == 0) {
+                addItemDecoration(object : androidx.recyclerview.widget.RecyclerView.ItemDecoration() {
+                    override fun getItemOffsets(
+                        outRect: android.graphics.Rect,
+                        view: android.view.View,
+                        parent: androidx.recyclerview.widget.RecyclerView,
+                        state: androidx.recyclerview.widget.RecyclerView.State
+                    ) {
+                        outRect.set(spacing, spacing, spacing, spacing)
+                    }
+                })
+            }
         }
     }
 
