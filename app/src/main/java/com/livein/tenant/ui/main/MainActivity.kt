@@ -38,12 +38,14 @@ import com.google.android.play.core.install.model.UpdateAvailability
 import com.google.android.play.core.install.model.InstallErrorCode
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.database.FirebaseDatabase
+import com.livein.tenant.R
 import com.livein.tenant.core.navigation.AppNavigator
 import com.livein.tenant.core.navigation.Destination
 import com.livein.tenant.core.utils.SharedPrefManager
-import com.livein.tenant.R
+import com.livein.tenant.data.session.SessionGatekeeper
 import com.livein.tenant.databinding.ActivityMainBinding
 import com.livein.tenant.firebase.messaging.FCMTokenManager
+import com.livein.tenant.navigation.coordinators.RoleRouter
 import com.livein.tenant.chef.ChefDashboardActivity
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -388,15 +390,28 @@ class MainActivity : AppCompatActivity(), AppNavigator {
                 val currentUser = FirebaseAuth.getInstance().currentUser
                 val sharedPref = getSharedPreferences("pref", Context.MODE_PRIVATE)
                 val isProfileCreated = sharedPref.getBoolean("isProfileCreated", false)
-                
-                if (currentUser != null && isProfileCreated) {
-                    // Verify user status from database and load all user data
-                    // This will update app bar, bottom navigation, and navigate appropriately
-                    verifyUserStatusAndNavigate(currentUser.uid)
-                } else {
-                    // User not logged in - hide loading and navigate to login
-                    binding.loadingContainer.visibility = View.GONE
-                    navigateTo(Destination.LoginFragment)
+
+                val launchAction = SessionGatekeeper.decideOnLaunch(
+                    currentUserUid = currentUser?.uid,
+                    isProfileCreated = isProfileCreated
+                )
+
+                when (launchAction) {
+                    is SessionGatekeeper.LaunchAction.VerifyUserStatus -> {
+                        // Verify user status from database and load all user data
+                        // This will update app bar, bottom navigation, and navigate appropriately
+                        verifyUserStatusAndNavigate(launchAction.uid)
+                    }
+
+                    SessionGatekeeper.LaunchAction.ShowLogin -> {
+                        // User not logged in - hide loading and navigate to login
+                        binding.loadingContainer.visibility = View.GONE
+                        navigateTo(Destination.LoginFragment)
+                    }
+
+                    SessionGatekeeper.LaunchAction.NoOp -> {
+                        // Intentionally do nothing (currently unused branch)
+                    }
                 }
             } else {
                 // Notification navigation - hide loading container
@@ -864,9 +879,10 @@ class MainActivity : AppCompatActivity(), AppNavigator {
         val databaseRef = FirebaseDatabase.getInstance().getReference("users").child(uid)
         databaseRef.get().addOnSuccessListener { dataSnapshot ->
             if (dataSnapshot.exists() && dataSnapshot.child("name").value != null) {
-                val status = (dataSnapshot.child("status").value as? String) ?: ""
+                val statusRaw = (dataSnapshot.child("status").value as? String) ?: ""
                 val roleRaw = (dataSnapshot.child("role").value as? String) ?: ""
-                val role = roleRaw.trim().lowercase()
+                val roleResolution = RoleRouter.resolve(roleRaw, statusRaw)
+                val role = roleResolution.roleLower
                 val sharedPref = getSharedPreferences("pref", Context.MODE_PRIVATE)
                 
                 // Load and save all user data to SharedPreferences
@@ -896,8 +912,7 @@ class MainActivity : AppCompatActivity(), AppNavigator {
                 binding.textView19.text = contactNo
                 
                 // Tenant, Owner, and Chef roles can login without approval, others need "Approved" status
-                val canLogin = status.equals("Approved", ignoreCase = true) || 
-                              (role == "tenant" || role == "owner" || role == "chef")
+                val canLogin = roleResolution.canLogin
                 
                 if (canLogin) {
                     // User can login - update SharedPreferences and navigate appropriately
