@@ -45,6 +45,7 @@ import com.livein.tenant.core.utils.SharedPrefManager
 import com.livein.tenant.data.session.SessionGatekeeper
 import com.livein.tenant.databinding.ActivityMainBinding
 import com.livein.tenant.firebase.messaging.FCMTokenManager
+import com.livein.tenant.navigation.coordinators.NotificationNavigator
 import com.livein.tenant.navigation.coordinators.RoleRouter
 import com.livein.tenant.chef.ChefDashboardActivity
 import kotlinx.coroutines.CoroutineScope
@@ -1369,20 +1370,10 @@ class MainActivity : AppCompatActivity(), AppNavigator {
     private fun handleNotificationNavigation(intent: android.content.Intent?) {
         val screen = intent?.getStringExtra("notification_screen")
         val shopId = intent?.getStringExtra("notification_shopId")
-        
-        if (screen != null) {
-            when (screen) {
-                "shop_orders" -> {
-                    // Navigate to shop orders page
-                    shopId?.let {
-                        navigateTo(Destination.ShopOrders(it))
-                    }
-                }
-                "customer_orders" -> {
-                    // Navigate to customer orders page
-                    navigateTo(Destination.CustomerOrders)
-                }
-            }
+
+        when (val action = NotificationNavigator.resolve(screen, shopId)) {
+            is NotificationNavigator.NotificationAction.Navigate -> navigateTo(action.destination)
+            NotificationNavigator.NotificationAction.None -> Unit
         }
     }
 
