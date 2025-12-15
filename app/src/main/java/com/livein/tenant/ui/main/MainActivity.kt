@@ -1,4 +1,4 @@
-package com.livein.tenant
+package com.livein.tenant.ui.main
 
 import android.animation.AnimatorListenerAdapter
 import android.animation.ValueAnimator
@@ -41,6 +41,7 @@ import com.google.firebase.database.FirebaseDatabase
 import com.livein.tenant.core.navigation.AppNavigator
 import com.livein.tenant.core.navigation.Destination
 import com.livein.tenant.core.utils.SharedPrefManager
+import com.livein.tenant.R
 import com.livein.tenant.databinding.ActivityMainBinding
 import com.livein.tenant.firebase.messaging.FCMTokenManager
 import com.livein.tenant.chef.ChefDashboardActivity

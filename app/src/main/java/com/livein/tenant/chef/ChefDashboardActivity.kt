@@ -337,7 +337,7 @@ class ChefDashboardActivity : AppCompatActivity(), AppNavigator {
         val sharedPref = getSharedPreferences("pref", Context.MODE_PRIVATE)
         sharedPref.edit().clear().apply()
         // Navigate to login
-        val intent = Intent(this, com.livein.tenant.MainActivity::class.java).apply {
+        val intent = Intent(this, com.livein.tenant.ui.main.MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
         }
         startActivity(intent)

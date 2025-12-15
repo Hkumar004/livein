@@ -67,7 +67,7 @@
 
 # Keep Application class and MainActivity
 -keep class com.livein.tenant.App { *; }
--keep class com.livein.tenant.MainActivity { *; }
+-keep class com.livein.tenant.ui.main.MainActivity { *; }
 
 # Keep all classes in the main package
 -keep class com.livein.tenant.** { *; }
