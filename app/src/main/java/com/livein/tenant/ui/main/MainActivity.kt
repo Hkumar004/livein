@@ -48,6 +48,7 @@ import com.livein.tenant.firebase.messaging.FCMTokenManager
 import com.livein.tenant.navigation.coordinators.MenuController
 import com.livein.tenant.navigation.coordinators.NotificationNavigator
 import com.livein.tenant.navigation.coordinators.RoleRouter
+import com.livein.tenant.navigation.coordinators.UIChromeController
 import com.livein.tenant.chef.ChefDashboardActivity
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -139,18 +140,14 @@ class MainActivity : AppCompatActivity(), AppNavigator {
         // Listen for destination changes to update UI visibility (drawer, toolbar, bottom nav, etc.)
         navController.addOnDestinationChangedListener { _, destination, _ ->
             val societyName = SharedPrefManager.getString("societyName")
-            
-            // CRITICAL: For new registrations navigating to LocalShops, show loading until data is ready
-            // BUT: Don't trigger loading if it's already in progress to prevent infinite loops
+
             if (destination.id == R.id.localShopsFragment && !isDataLoading) {
                 val currentUser = FirebaseAuth.getInstance().currentUser
                 if (currentUser != null && societyName.isEmpty()) {
-                    // Data not loaded yet - show loading and trigger data loading
                     binding.loadingContainer.visibility = View.VISIBLE
                     binding.cardView.visibility = View.GONE
                     binding.bottomNavigationView.visibility = View.GONE
-                    
-                    // Trigger data loading only if not already loading
+
                     if (!isDataLoading) {
                         isDataLoading = true
                         verifyUserStatusAndNavigate(currentUser.uid)
@@ -158,115 +155,84 @@ class MainActivity : AppCompatActivity(), AppNavigator {
                     }
                 }
             }
-            
-            // If society name is not loaded yet, don't process navigation changes
-            // The loading container should be visible and will handle navigation after data loads
+
             if (societyName.isEmpty() && binding.loadingContainer.visibility == View.VISIBLE) {
                 return@addOnDestinationChangedListener
             }
-            
+
             val isCandeur40 = societyName.equals("Candeur 40", ignoreCase = true)
-            
-            // Redirect Candeur 40 users away from HomeFragment
+
             if (destination.id == R.id.homeFragment && isCandeur40) {
-                Log.d("MainActivity", "Redirecting Candeur 40 user away from HomeFragment")
                 navController.navigate(R.id.action_global_localShopsFragment, null, navOptions)
                 return@addOnDestinationChangedListener
             }
-            
-            // List destination IDs where UI should be shown.
+
             val baseDestinations = listOf(
-                // R.id.communityFragment, // Hidden from bottom navigation
                 R.id.localShopsFragment,
                 R.id.cityShopsFragment,
                 R.id.customerOrdersFragment,
-                R.id.requestFoodFragment, // Request Food for tenants
-                R.id.shopOrdersFragment, // Shop owner's orders
-                R.id.shopOrderDetailsFragment, // Shop owner's order details
-                // R.id.billsFragment // Hidden from bottom navigation
+                R.id.requestFoodFragment,
+                R.id.shopOrdersFragment,
+                R.id.shopOrderDetailsFragment,
             )
-            
-            // Add homeFragment only if NOT Candeur 40
-            val showToolAndNavBar = if (isCandeur40) {
-                baseDestinations
-            } else {
-                baseDestinations + R.id.homeFragment
-            }
-            
+
+            val showToolAndNavBar = if (isCandeur40) baseDestinations else baseDestinations + R.id.homeFragment
             val shouldShow = destination.id in showToolAndNavBar
+            val visibility = UIChromeController.DestinationVisibility(
+                showAppBarAndBottomNav = shouldShow,
+                showCardExpand = false,
+                lockDrawer = !shouldShow
+            )
+
             if (shouldShow) {
-                // CRITICAL: For new registrations, ensure data is loaded and UI is set up
-                // Check if we have user data in SharedPreferences but menu items aren't set up yet
                 val userName = SharedPrefManager.getString("userName")
                 val flatDetails = SharedPrefManager.getString("flatDetails")
                 val contactNo = SharedPrefManager.getString("contactNo")
-                
-                // If we have data but menu items aren't set up, set them up now
+
                 if (!menuItemsSetup && userName.isNotEmpty() && societyName.isNotEmpty()) {
-                    Log.d("MainActivity", "Setting up menu items on destination change (new registration)")
-                    // Get role from Firebase to set up menu items correctly
                     val currentUser = FirebaseAuth.getInstance().currentUser
                     if (currentUser != null) {
-                        // Fetch role from Firebase to set up menu items with correct visibility
                         FirebaseDatabase.getInstance().getReference("users").child(currentUser.uid)
                             .get()
                             .addOnSuccessListener { dataSnapshot ->
                                 if (dataSnapshot.exists()) {
                                     val roleRaw = (dataSnapshot.child("role").value as? String) ?: ""
                                     val role = roleRaw.trim().lowercase()
-                                    // Set up menu items with role for immediate visibility setting
                                     setupBottomNavigationForSociety(role)
-                                    Log.d("MainActivity", "Menu items set up with role: $role (from destination change)")
                                 } else {
-                                    // Fallback to async setup
                                     setupBottomNavigationForSociety()
                                 }
                             }
                             .addOnFailureListener {
-                                // Fallback to async setup on error
                                 setupBottomNavigationForSociety()
                             }
                     } else {
                         setupBottomNavigationForSociety()
                     }
                 } else if (!menuItemsSetup) {
-                    // No data yet, but still try to set up (will use async)
                     setupBottomNavigationForSociety()
                 }
-                
-                // Update app bar if data is available
+
                 if (userName.isNotEmpty() && societyName.isNotEmpty()) {
-                    // Update app bar immediately
                     binding.textViewName.text = userName
                     binding.textView18.text = "$societyName $flatDetails"
                     binding.textView19.text = contactNo
-                    Log.d("MainActivity", "App bar updated: $userName, $societyName $flatDetails")
-                    
-                    // Also use post() as a safety measure to ensure updates are applied
+
                     binding.cardView.post {
                         binding.textViewName.text = userName
                         binding.textView18.text = "$societyName $flatDetails"
                         binding.textView19.text = contactNo
                     }
                 } else {
-                    // Data not in SharedPreferences yet - try to load from Firebase
                     val currentUser = FirebaseAuth.getInstance().currentUser
                     if (currentUser != null && binding.loadingContainer.visibility == View.VISIBLE) {
-                        // Load data from Firebase
                         verifyUserStatusAndNavigate(currentUser.uid)
                         return@addOnDestinationChangedListener
                     }
                 }
-                
-                binding.cardView.visibility = View.VISIBLE
-                binding.bottomNavigationView.visibility = View.VISIBLE
-                binding.drawerLayoutMain.setDrawerLockMode(DrawerLayout.LOCK_MODE_UNLOCKED)
-            } else {
-                binding.cardView.visibility = View.GONE
-                binding.bottomNavigationView.visibility = View.GONE
-                binding.cardExpandMoredetails.visibility = View.GONE
-                binding.drawerLayoutMain.setDrawerLockMode(DrawerLayout.LOCK_MODE_LOCKED_CLOSED)
             }
+
+            UIChromeController.applyDestinationVisibility(binding, visibility)
         }
 
         // Hide app bar and bottom navigation initially - will show after data loads
