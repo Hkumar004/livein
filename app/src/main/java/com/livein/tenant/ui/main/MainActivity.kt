@@ -45,6 +45,7 @@ import com.livein.tenant.core.utils.SharedPrefManager
 import com.livein.tenant.data.session.SessionGatekeeper
 import com.livein.tenant.databinding.ActivityMainBinding
 import com.livein.tenant.firebase.messaging.FCMTokenManager
+import com.livein.tenant.navigation.coordinators.MenuController
 import com.livein.tenant.navigation.coordinators.NotificationNavigator
 import com.livein.tenant.navigation.coordinators.RoleRouter
 import com.livein.tenant.chef.ChefDashboardActivity
@@ -125,112 +126,14 @@ class MainActivity : AppCompatActivity(), AppNavigator {
         // THEN override with custom listener to handle special cases
         binding.bottomNavigationView.setOnItemSelectedListener { item ->
             Log.d("MainActivity", "Bottom nav item clicked: ${item.itemId}, title: ${item.title}")
-            
-            // Handle "My Shop Orders" for shop owners - this is a custom menu item not in nav graph
-            if (item.itemId == R.id.shopOrdersMenuItem) {
-                Log.d("MainActivity", "My Shop Orders clicked - handling custom navigation")
-                val currentUser = FirebaseAuth.getInstance().currentUser
-                if (currentUser != null) {
-                    Log.d("MainActivity", "Fetching shop for user: ${currentUser.uid}")
-                    // Get shop owner's shopId and navigate to shop orders
-                    FirebaseDatabase.getInstance().getReference("shops")
-                        .orderByChild("ownerUserId")
-                        .equalTo(currentUser.uid)
-                        .limitToFirst(1)
-                        .get()
-                        .addOnSuccessListener { snapshot ->
-                            Log.d("MainActivity", "Shop query result: ${snapshot.childrenCount} shops found")
-                            val shopSnapshot = snapshot.children.firstOrNull()
-                            if (shopSnapshot != null) {
-                                val shopId = shopSnapshot.key ?: ""
-                                Log.d("MainActivity", "Navigating to shop orders with shopId: $shopId")
-                                if (shopId.isNotEmpty()) {
-                                    val bundle = android.os.Bundle().apply {
-                                        putString("shopId", shopId)
-                                    }
-                                    try {
-                                        // Use global action to navigate
-                                        navController.navigate(R.id.action_global_shopOrdersFragment, bundle, navOptions)
-                                        Log.d("MainActivity", "Navigation to shopOrdersFragment successful")
-                                    } catch (e: Exception) {
-                                        Log.e("MainActivity", "Navigation error: ${e.message}", e)
-                                        e.printStackTrace()
-                                        Toast.makeText(this@MainActivity, "Navigation error: ${e.message}", Toast.LENGTH_SHORT).show()
-                                    }
-                                } else {
-                                    Log.w("MainActivity", "Shop ID is empty")
-                                    Toast.makeText(this@MainActivity, "Shop not found", Toast.LENGTH_SHORT).show()
-                                }
-                            } else {
-                                Log.w("MainActivity", "No shop found for user")
-                                Toast.makeText(this@MainActivity, "No shop found. Please create a shop first.", Toast.LENGTH_SHORT).show()
-                            }
-                        }
-                        .addOnFailureListener { e ->
-                            Log.e("MainActivity", "Error loading shop: ${e.message}", e)
-                            e.printStackTrace()
-                            Toast.makeText(this@MainActivity, "Error loading shop: ${e.message}", Toast.LENGTH_SHORT).show()
-                        }
-                } else {
-                    Log.w("MainActivity", "User not logged in")
-                    Toast.makeText(this@MainActivity, "Please log in first", Toast.LENGTH_SHORT).show()
-                }
-                true // Return true to indicate we handled the click
-            }
-            // Prevent navigation to Home fragment for "Candeur 40" society users
-            else if (item.itemId == R.id.homeFragment) {
-                val societyName = SharedPrefManager.getString("societyName")
-                val isCandeur40 = societyName.equals("Candeur 40", ignoreCase = true)
-                if (isCandeur40) {
-                    Log.d("MainActivity", "Preventing Home navigation for Candeur 40")
-                    false // Prevent navigation
-                } else {
-                    // Manually navigate to home
-                    navController.navigate(R.id.action_global_homeFragment, null, navOptions)
-                    true
-                }
-            }
-            // Check if user is trying to navigate to LocalShops (Society Shops)
-            else if (item.itemId == R.id.localShopsFragment) {
-                val currentUser = FirebaseAuth.getInstance().currentUser
-                val sharedPref = getSharedPreferences("pref", Context.MODE_PRIVATE)
-                val isUserVerified = sharedPref.getBoolean("isUserVerified", false)
-                
-                if (currentUser == null || !isUserVerified) {
-                    // User not authenticated or not verified - redirect to approval screen
-                    navController.navigate(R.id.action_global_accountApprovalFragment, null, navOptionsClearBackStack)
-                    false // Prevent default navigation
-                } else {
-                    // Manually navigate to local shops
-                    navController.navigate(R.id.action_global_localShopsFragment, null, navOptions)
-                    true
-                }
-            }
-            // Handle City Shops
-            else if (item.itemId == R.id.cityShopsFragment) {
-                Log.d("MainActivity", "City Shops clicked - navigating manually")
-                navController.navigate(R.id.action_global_cityShopsFragment, null, navOptions)
-                true
-            }
-            // Handle Customer Orders
-            else if (item.itemId == R.id.customerOrdersFragment) {
-                Log.d("MainActivity", "Customer Orders clicked - navigating manually")
-                navController.navigate(R.id.action_global_customerOrdersFragment, null, navOptions)
-                true
-            }
-            else {
-                // For any other items, let setupWithNavController handle it
-                // But we need to manually trigger navigation since we're overriding the listener
-                Log.d("MainActivity", "Unknown item clicked: ${item.itemId}, allowing default")
-                // Try to navigate using the item ID as fragment ID
-                try {
-                    navController.navigate(item.itemId, null, navOptions)
-                    true
-                } catch (e: Exception) {
-                    Log.e("MainActivity", "Navigation failed for item: ${item.itemId}", e)
-                    false
-                }
-            }
+            MenuController.handleSelection(
+                activity = this,
+                item = item,
+                binding = binding,
+                navController = navController,
+                navOptions = navOptions,
+                navOptionsClearBackStack = navOptionsClearBackStack
+            )
         }
 
         // Listen for destination changes to update UI visibility (drawer, toolbar, bottom nav, etc.)
