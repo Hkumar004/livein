@@ -1,5 +1,6 @@
 package com.livein.tenant.home.ui.fragments
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -484,6 +485,7 @@ class HomeTabFragment : Fragment() {
     }
 
 
+    @SuppressLint("SetTextI18n")
     private fun setupBillsRecyclerView(unpaidBills: List<Bill>) {
         val safeContext = context ?: return
         val recyclerView = view?.findViewById<RecyclerView>(R.id.rv_bills_due)

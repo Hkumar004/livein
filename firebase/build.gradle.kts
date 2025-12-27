@@ -35,7 +35,6 @@ android {
 }
 
 dependencies {
-
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.appcompat)
     implementation(libs.material)
@@ -50,9 +49,8 @@ dependencies {
     api(libs.play.services.auth)
     api(libs.play.services.basement)
     api(libs.firebase.messaging.ktx)
+    api(libs.firebase.firestore.ktx)
     
     // Coroutines for Firebase tasks
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.7.3")
-
-
 }
