@@ -45,6 +45,10 @@ sealed class Destination {
     data class ProductList(val shopId: String) : Destination()
     data class ProductDetails(val shopId: String, val productId: String) : Destination()
     object RequestFoodFragment : Destination()
+
+    object SocialFeedFragment : Destination()
+    object CreatePostFragment : Destination()
+    object PostDetailFragment : Destination()
 }
 
 interface AppNavigator {

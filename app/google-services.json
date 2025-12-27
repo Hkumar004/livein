@@ -23,6 +23,14 @@
           }
         },
         {
+          "client_id": "626948946882-7i5k1ngiqg2cldqe0bv9itrba9sl5r7e.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.livein.guards",
+            "certificate_hash": "dd216fe750ecdb14e27e7a62862056199445a8c4"
+          }
+        },
+        {
           "client_id": "626948946882-j0cvkdep7ohguna5hm69h1p7dhkt4icq.apps.googleusercontent.com",
           "client_type": 1,
           "android_info": {
@@ -62,6 +70,13 @@
             {
               "client_id": "626948946882-n4a0obur57v8e0slovtusuve1uqiuntd.apps.googleusercontent.com",
               "client_type": 3
+            },
+            {
+              "client_id": "626948946882-oaeeqsp1q6otcj6o5uio131mvpopvh1m.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.slotin.liveinuser.Live-User-IOS"
+              }
             }
           ]
         }
@@ -84,6 +99,14 @@
           }
         },
         {
+          "client_id": "626948946882-84dh7a203bk0boacsuga1m9ng1q2ice0.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.livein.tenant",
+            "certificate_hash": "c8ef4193ecbe13e6ae750a8b4dda8d9a7d086d60"
+          }
+        },
+        {
           "client_id": "626948946882-ehgbmhkgl3jt6l733lbr3hkqbup64i8s.apps.googleusercontent.com",
           "client_type": 1,
           "android_info": {
@@ -97,6 +120,14 @@
           "android_info": {
             "package_name": "com.livein.tenant",
             "certificate_hash": "52ef9ea88059dd6c16972c0587905de7dccbd70a"
+          }
+        },
+        {
+          "client_id": "626948946882-pajc302evfo0lg9hed8kgi4kdtbqeetl.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.livein.tenant",
+            "certificate_hash": "dd216fe750ecdb14e27e7a62862056199445a8c4"
           }
         },
         {
@@ -123,6 +154,13 @@
             {
               "client_id": "626948946882-n4a0obur57v8e0slovtusuve1uqiuntd.apps.googleusercontent.com",
               "client_type": 3
+            },
+            {
+              "client_id": "626948946882-oaeeqsp1q6otcj6o5uio131mvpopvh1m.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.slotin.liveinuser.Live-User-IOS"
+              }
             }
           ]
         }

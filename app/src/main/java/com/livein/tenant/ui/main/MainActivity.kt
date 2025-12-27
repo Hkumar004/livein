@@ -2,6 +2,7 @@ package com.livein.tenant.ui.main
 
 import android.animation.AnimatorListenerAdapter
 import android.animation.ValueAnimator
+import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -54,6 +55,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import androidx.core.view.isVisible
 
 class MainActivity : AppCompatActivity(), AppNavigator {
 
@@ -106,6 +108,7 @@ class MainActivity : AppCompatActivity(), AppNavigator {
             .build()
     }
 
+    @SuppressLint("UseKtx", "SetTextI18n")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         installSplashScreen()
@@ -156,7 +159,7 @@ class MainActivity : AppCompatActivity(), AppNavigator {
                 }
             }
 
-            if (societyName.isEmpty() && binding.loadingContainer.visibility == View.VISIBLE) {
+            if (societyName.isEmpty() && binding.loadingContainer.isVisible) {
                 return@addOnDestinationChangedListener
             }
 
@@ -174,6 +177,7 @@ class MainActivity : AppCompatActivity(), AppNavigator {
                 R.id.requestFoodFragment,
                 R.id.shopOrdersFragment,
                 R.id.shopOrderDetailsFragment,
+                R.id.socialFeedFragment
             )
 
             val showToolAndNavBar = if (isCandeur40) baseDestinations else baseDestinations + R.id.homeFragment
@@ -567,17 +571,7 @@ class MainActivity : AppCompatActivity(), AppNavigator {
             Destination.AccountSetupFragment -> navController.navigate(R.id.action_global_accountSetupFragment, null, navOptionsClearBackStack)
             Destination.AccountUpdateFragment -> navController.navigate(R.id.action_global_accountUpdateFragment, null, navOptionsClearBackStack)
             Destination.AccountApprovalFragment -> navController.navigate(R.id.action_global_accountApprovalFragment, null, navOptionsClearBackStack)
-            Destination.HomeFragment -> {
-                // Prevent navigation to HomeFragment for "Candeur 40" society users
-                val societyName = SharedPrefManager.getString("societyName")
-                val isCandeur40 = societyName.equals("Candeur 40", ignoreCase = true)
-                if (isCandeur40) {
-                    // Redirect to Society Shops instead for Candeur 40 users
-                    navController.navigate(R.id.action_global_localShopsFragment, null, navOptions)
-                } else {
-                    navController.navigate(R.id.action_global_homeFragment, null, navOptionsClearBackStack)
-                }
-            }
+            Destination.SocialFeedFragment ->  navController.navigate(R.id.action_global_socialFeedFragment, null, navOptionsClearBackStack)
             Destination.CommunityFragment -> navController.navigate(R.id.action_global_communityFragment, null, navOptions)
             Destination.LocalShops -> {
                 // Navigate to LocalShopsFragment (which will handle role-based content)
@@ -650,6 +644,9 @@ class MainActivity : AppCompatActivity(), AppNavigator {
             Destination.SocietyResidentsFragment -> navController.navigate(R.id.action_global_societyResidentsFragment, null, navOptionsSlide)
             Destination.VehiclesParkedFragment -> navController.navigate(R.id.action_global_vehiclesParkedFragment, null, navOptionsSlide)
             Destination.NewPostFragment -> navController.navigate(R.id.action_global_newPostFragment, null, navOptionsSlide)
+            Destination.CreatePostFragment -> navController.navigate(R.id.action_global_createPostFragment, null, navOptionsSlide)
+            Destination.PostDetailFragment -> navController.navigate(R.id.action_global_socialPostDetailsFragment, null, navOptionsSlide)
+
             is Destination.CreateShopFragment -> {
                 val bundle = bundleOf("shopType" to destination.shopType)
                 navController.navigate(R.id.action_global_createShopFragment, bundle, navOptionsSlide)
@@ -688,6 +685,7 @@ class MainActivity : AppCompatActivity(), AppNavigator {
                 navController.navigate(R.id.action_global_productDetailsFragment, bundle, navOptionsSlide)
             }
             Destination.RequestFoodFragment -> navController.navigate(R.id.action_global_requestFoodFragment, null, navOptionsSlide)
+            else -> {}
         }
     }
 

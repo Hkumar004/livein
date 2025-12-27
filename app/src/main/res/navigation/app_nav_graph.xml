@@ -143,6 +143,26 @@
         android:label="Emergency Numbers" />
 
     <fragment
+        android:id="@+id/socialFeedFragment"
+        android:name="com.livein.tenant.home.ui.social.SocialFeedFragment"
+        android:label="Social">
+
+        <action
+            android:id="@+id/action_socialFeedFragment_to_createPostFragment"
+            app:destination="@id/createPostFragment"/>
+    </fragment>
+
+    <fragment
+        android:id="@+id/createPostFragment"
+        android:name="com.livein.tenant.home.ui.social.CreatePostFragment"
+        android:label="Create Post" />
+
+    <fragment
+        android:id="@+id/PostDetailFragment"
+        android:name="com.livein.tenant.home.ui.social.PostDetailFragment"
+        android:label="Post Details" />
+
+    <fragment
         android:id="@+id/newPostFragment"
         android:name="com.livein.tenant.home.ui.fragments.NewPostFragment"
         android:label="New Post" />
@@ -378,5 +398,17 @@
     <action
         android:id="@+id/action_global_productDetailsFragment"
         app:destination="@id/productDetailsFragment" />
+
+    <action
+        android:id="@+id/action_global_socialFeedFragment"
+        app:destination="@id/socialFeedFragment" />
+
+    <action
+        android:id="@+id/action_global_createPostFragment"
+        app:destination="@id/createPostFragment" />
+
+    <action
+        android:id="@+id/action_global_socialPostDetailsFragment"
+        app:destination="@id/PostDetailFragment" />
 
 </navigation>

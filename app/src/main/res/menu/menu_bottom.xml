@@ -3,9 +3,9 @@
     xmlns:app="http://schemas.android.com/apk/res-auto">
 
     <item
-        android:title="Home"
-        android:id="@+id/homeFragment"
-        android:icon="@drawable/ic_selector_home" />
+        android:title="Social"
+        android:id="@+id/socialFeedFragment"
+        android:icon="@drawable/ic_connect" />
     <!-- Community fragment hidden from bottom navigation -->
     <!--
     <item

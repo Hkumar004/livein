@@ -85,16 +85,8 @@ object MenuController {
             return true
         }
 
-        // Prevent navigation to Home fragment for "Candeur 40" society users
-        if (item.itemId == R.id.homeFragment) {
-            val societyName = SharedPrefManager.getString("societyName")
-            val isCandeur40 = societyName.equals("Candeur 40", ignoreCase = true)
-            return if (isCandeur40) {
-                false
-            } else {
-                navController.navigate(R.id.action_global_homeFragment, null, navOptions)
-                true
-            }
+        if (item.itemId == R.id.socialFeedFragment) {
+                navController.navigate(R.id.action_global_socialFeedFragment, null, navOptions)
         }
 
         // Check if user is trying to navigate to LocalShops (Society Shops)
