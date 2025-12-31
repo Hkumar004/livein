@@ -5,6 +5,9 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
+import androidx.core.net.toUri
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
 import java.io.File
 
@@ -13,10 +16,15 @@ object ImageCompressor {
     private const val MAX_SIZE_KB = 200
     private const val MIN_QUALITY = 40
 
-    fun compress(
+    /**
+     * Compress image on background thread using coroutines
+     * @return Uri of compressed image file
+     * @throws Exception if compression fails
+     */
+    suspend fun compress(
         context: Context,
         uri: Uri
-    ): File {
+    ): Uri = withContext(Dispatchers.IO) {
         val resolver = context.contentResolver
 
         val bitmap = loadScaledBitmap(resolver, uri)
@@ -38,7 +46,7 @@ object ImageCompressor {
             quality > MIN_QUALITY
         )
 
-        return outputFile
+        outputFile.toUri()
     }
 
     /**

@@ -5,7 +5,7 @@
     <item
         android:title="Social"
         android:id="@+id/socialFeedFragment"
-        android:icon="@drawable/ic_connect" />
+        android:icon="@drawable/ic_selector_social" />
     <!-- Community fragment hidden from bottom navigation -->
     <!--
     <item

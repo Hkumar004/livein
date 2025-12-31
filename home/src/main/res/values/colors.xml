@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- Base Colors -->
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
     <color name="main_theme_color">#00ADC8</color>
@@ -10,4 +11,39 @@
 
     <color name="primary_action_color">#FF622D</color>
     <color name="secondary_action_color">#FCE8E3</color>
+
+    <!-- Material Design 3 Colors for Social Media -->
+    <color name="md3_primary">#6750A4</color>
+    <color name="md3_on_primary">#FFFFFF</color>
+    <color name="md3_primary_container">#EADDFF</color>
+    <color name="md3_on_primary_container">#21005D</color>
+    
+    <color name="md3_secondary">#625B71</color>
+    <color name="md3_on_secondary">#FFFFFF</color>
+    <color name="md3_secondary_container">#E8DEF8</color>
+    <color name="md3_on_secondary_container">#1D192B</color>
+    
+    <color name="md3_tertiary">#7D5260</color>
+    <color name="md3_on_tertiary">#FFFFFF</color>
+    <color name="md3_tertiary_container">#FFD8E4</color>
+    <color name="md3_on_tertiary_container">#31111D</color>
+    
+    <color name="md3_error">#BA1A1A</color>
+    <color name="md3_on_error">#FFFFFF</color>
+    <color name="md3_error_container">#FFDAD6</color>
+    <color name="md3_on_error_container">#410002</color>
+    
+    <color name="md3_surface">#FFFBFE</color>
+    <color name="md3_on_surface">#1C1B1F</color>
+    <color name="md3_surface_variant">#E7E0EC</color>
+    <color name="md3_on_surface_variant">#49454F</color>
+    
+    <color name="md3_outline">#79747E</color>
+    <color name="md3_outline_variant">#CAC4D0</color>
+    
+    <!-- Social Media Specific -->
+    <color name="social_like_active">#E91E63</color>
+    <color name="social_comment_active">#2196F3</color>
+    <color name="social_share_active">#4CAF50</color>
+    <color name="social_card_elevation">#F5F5F5</color>
 </resources>

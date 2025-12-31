@@ -1,14 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="100dp"
-    android:layout_height="100dp"
-    android:layout_marginEnd="8dp">
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="120dp"
+    android:layout_height="120dp"
+    android:layout_marginEnd="12dp"
+    android:layout_marginBottom="12dp">
 
     <ImageView
         android:id="@+id/ivPreview"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:scaleType="centerCrop" />
+        android:scaleType="centerCrop"
+        android:background="@color/md3_surface_variant" />
 
     <!-- Video play icon overlay -->
     <ImageView
@@ -17,6 +20,23 @@
         android:layout_height="32dp"
         android:layout_gravity="center"
         android:src="@android:drawable/ic_media_play"
+        android:background="@drawable/ic_account_circle"
+        android:backgroundTint="#80000000"
+        android:padding="4dp"
         android:visibility="gone" />
+
+    <!-- Remove button -->
+    <com.google.android.material.floatingactionbutton.FloatingActionButton
+        android:id="@+id/fabRemove"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top|end"
+        android:layout_margin="4dp"
+        android:contentDescription="Remove"
+        app:backgroundTint="@color/md3_error"
+        app:tint="@android:color/white"
+        app:srcCompat="@android:drawable/ic_menu_delete"
+        app:elevation="4dp"
+        app:fabSize="mini" />
 
 </FrameLayout>

@@ -54,6 +54,9 @@ dependencies {
     implementation(libs.lifecycle.viewmodel.ktx)
     implementation(libs.androidx.navigation.runtime.ktx)
     implementation(libs.androidx.media3.ui)
+    implementation("androidx.media3:media3-exoplayer:1.9.0")
+    implementation("androidx.media3:media3-common:1.9.0")
+    implementation("androidx.viewpager2:viewpager2:1.1.0")
     annotationProcessor(libs.compiler)
 
     testImplementation(libs.junit)

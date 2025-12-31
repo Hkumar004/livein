@@ -1,7 +1,26 @@
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
-    alias(libs.plugins.google.gms.google.services)
+    alias(libs.plugins.google.gms.google.services) apply false
+}
+
+// Conditionally apply Google Services plugin only if google-services.json exists
+// Check both standard locations: module root and src/main/
+val googleServicesFileRoot = file("google-services.json")
+val googleServicesFileMain = file("src/main/google-services.json")
+val googleServicesFile = if (googleServicesFileRoot.exists()) {
+    googleServicesFileRoot
+} else if (googleServicesFileMain.exists()) {
+    googleServicesFileMain
+} else {
+    null
+}
+
+if (googleServicesFile != null) {
+    apply(plugin = "com.google.gms.google-services")
+    println("✅ Google Services plugin applied - found google-services.json at: ${googleServicesFile.absolutePath}")
+} else {
+    println("⚠️ Google Services plugin NOT applied - google-services.json not found in app/ or app/src/main/")
 }
 
 android {

@@ -160,7 +160,11 @@
     <fragment
         android:id="@+id/PostDetailFragment"
         android:name="com.livein.tenant.home.ui.social.PostDetailFragment"
-        android:label="Post Details" />
+        android:label="Post Details">
+        <argument
+            android:name="postId"
+            app:argType="string" />
+    </fragment>
 
     <fragment
         android:id="@+id/newPostFragment"

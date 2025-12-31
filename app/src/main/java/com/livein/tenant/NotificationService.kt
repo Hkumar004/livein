@@ -65,11 +65,25 @@ class NotificationService : FirebaseMessagingService() {
             val screen = remoteMessage.data["screen"]
             val orderId = remoteMessage.data["orderId"]
             val shopId = remoteMessage.data["shopId"]
+            
+            // Check if this is a post notification
+            val postId = remoteMessage.data["postId"]
+            val authorName = remoteMessage.data["authorName"]
+            val postPreview = remoteMessage.data["postPreview"]
 
             // Only show notification if society IDs match or if societyId is not specified
             if (messageSocietyId == null || messageSocietyId == userSocietyId) {
+                // Handle post notifications with expanded layout
+                if (notificationType == "new_post" && postId != null) {
+                    showPostNotification(
+                        title = title,
+                        postPreview = postPreview ?: description,
+                        postId = postId,
+                        authorName = authorName ?: "Someone"
+                    )
+                }
                 // Handle order-specific notifications with navigation
-                if (notificationType != null && screen != null) {
+                else if (notificationType != null && screen != null) {
                     showOrderNotification(
                         title = title,
                         content = description,
@@ -137,6 +151,48 @@ class NotificationService : FirebaseMessagingService() {
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setContentIntent(pendingIntent)
             .setAutoCancel(true)
+            .build()
+
+        val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        manager.notify(notificationId, notification)
+    }
+
+    /**
+     * Show post notification with expanded layout (BigTextStyle) showing post preview
+     */
+    private fun showPostNotification(
+        title: String,
+        postPreview: String,
+        postId: String,
+        authorName: String
+    ) {
+        val notificationId = postId.hashCode() // Use postId for consistent notification ID
+        val intent = Intent(this, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+            // Add postId for navigation
+            putExtra("notification_postId", postId)
+            putExtra("notification_type", "new_post")
+        }
+
+        val pendingIntent = PendingIntent.getActivity(
+            this, notificationId, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        )
+
+        // Create expanded notification with BigTextStyle
+        val bigTextStyle = NotificationCompat.BigTextStyle()
+            .bigText(postPreview)
+            .setBigContentTitle(title)
+            .setSummaryText("Tap to view post")
+
+        val notification = NotificationCompat.Builder(this, "announcements_channel")
+            .setSmallIcon(R.drawable.ic_notifications)
+            .setContentTitle(title)
+            .setContentText(postPreview)
+            .setStyle(bigTextStyle)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setContentIntent(pendingIntent)
+            .setAutoCancel(true)
+            .setCategory(NotificationCompat.CATEGORY_SOCIAL)
             .build()
 
         val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager

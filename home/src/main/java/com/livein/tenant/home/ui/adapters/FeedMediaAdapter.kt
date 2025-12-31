@@ -14,22 +14,39 @@ import com.livein.tenant.home.data.model.MediaItem
 class FeedMediaAdapter :
     ListAdapter<MediaItem, FeedMediaAdapter.MediaViewHolder>(DIFF) {
 
+    private var onMediaClickListener: ((Int) -> Unit)? = null
+
+    fun setOnMediaClickListener(listener: (Int) -> Unit) {
+        onMediaClickListener = listener
+    }
+
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): MediaViewHolder {
         val view = LayoutInflater.from(parent.context)
             .inflate(R.layout.item_media_preview, parent, false)
-        return MediaViewHolder(view)
+        return MediaViewHolder(view, onMediaClickListener)
     }
 
     override fun onBindViewHolder(holder: MediaViewHolder, position: Int) {
-        holder.bind(getItem(position))
+        holder.bind(getItem(position), position)
     }
 
-    class MediaViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
+    class MediaViewHolder(
+        itemView: View,
+        private val clickListener: ((Int) -> Unit)?
+    ) : RecyclerView.ViewHolder(itemView) {
 
         private val imageView: ImageView = itemView.findViewById(R.id.ivPreview)
         private val videoIcon: ImageView = itemView.findViewById(R.id.ivVideoIcon)
 
-        fun bind(media: MediaItem) {
+        init {
+            itemView.setOnClickListener {
+                val position = adapterPosition
+                if (position == RecyclerView.NO_POSITION) return@setOnClickListener
+                clickListener?.invoke(position)
+            }
+        }
+
+        fun bind(media: MediaItem, position: Int) {
             if (media.type == "video") {
                 videoIcon.visibility = View.VISIBLE
                 Glide.with(itemView.context)

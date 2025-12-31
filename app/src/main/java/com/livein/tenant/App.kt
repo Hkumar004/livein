@@ -12,7 +12,7 @@ import kotlinx.coroutines.launch
 
 class App : MultiDexApplication() {
     private val TAG = "App"
-    private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     override fun onCreate() {
         super.onCreate()

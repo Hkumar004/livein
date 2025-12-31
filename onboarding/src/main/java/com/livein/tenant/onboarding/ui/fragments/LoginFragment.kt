@@ -8,6 +8,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ProgressBar
+import android.widget.Toast
 import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
@@ -27,6 +28,7 @@ import com.livein.tenant.core.navigation.Destination
 import com.livein.tenant.core.utils.SharedPrefManager
 import com.livein.tenant.firebase.auth.FirebaseAuthManager
 import com.livein.tenant.firebase.messaging.FCMTokenManager
+import com.livein.tenant.firebase.utils.FirebaseModule
 import com.livein.tenant.onboarding.databinding.FragmentLoginBinding
 import kotlinx.coroutines.launch
 
@@ -62,20 +64,33 @@ class LoginFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
-        firebaseAuth = FirebaseAuth.getInstance()
-        sharedPref = requireActivity().getSharedPreferences("pref", Context.MODE_PRIVATE)
-        isProfileCreated = sharedPref.getBoolean("isProfileCreated", false)
-        isUserVerified = sharedPref.getBoolean("isUserVerified", false)
-        credentialManager = CredentialManager.create(requireContext())
-
-        // Check if user is already signed in
-        val currentUser = firebaseAuth.currentUser
-        currentUser?.let {
-            handleExistingUser()
+        // Check if Firebase is initialized
+        if (!FirebaseModule.isFirebaseInitialized()) {
+            Log.w(TAG, "Firebase not initialized. Login features will be disabled.")
+            showSnackbar("Firebase not configured. Please add google-services.json to enable login.")
+            setupListeners() // Still setup listeners, but they won't work
             return
         }
 
-        setupListeners()
+        try {
+            firebaseAuth = FirebaseAuth.getInstance()
+            sharedPref = requireActivity().getSharedPreferences("pref", Context.MODE_PRIVATE)
+            isProfileCreated = sharedPref.getBoolean("isProfileCreated", false)
+            isUserVerified = sharedPref.getBoolean("isUserVerified", false)
+            credentialManager = CredentialManager.create(requireContext())
+
+            // Check if user is already signed in
+            val currentUser = firebaseAuth.currentUser
+            currentUser?.let {
+                handleExistingUser()
+                return
+            }
+
+            setupListeners()
+        } catch (e: IllegalStateException) {
+            Log.e(TAG, "Firebase not available", e)
+            showSnackbar("Firebase authentication not available. Please configure google-services.json")
+        }
     }
 
     private fun handleExistingUser() {
@@ -201,6 +216,11 @@ class LoginFragment : Fragment() {
     }
 
     private fun checkUserProfile(uid: String) {
+        if (!FirebaseModule.isFirebaseInitialized()) {
+            showSnackbar("Firebase not available")
+            return
+        }
+
         val progressBar = ProgressBar(requireContext()).apply {
             id = View.generateViewId()
             layoutParams = ConstraintLayout.LayoutParams(
@@ -215,7 +235,8 @@ class LoginFragment : Fragment() {
         }
         binding.root.addView(progressBar)
 
-        val databaseRef = FirebaseDatabase.getInstance().getReference("users").child(uid)
+        try {
+            val databaseRef = FirebaseDatabase.getInstance().getReference("users").child(uid)
         databaseRef.get().addOnSuccessListener { dataSnapshot ->
             if (dataSnapshot.exists() && dataSnapshot.child("name").value != null) {
                 // Save user ID for FCM token management
@@ -280,11 +301,14 @@ class LoginFragment : Fragment() {
             }
         }.addOnFailureListener { exception ->
             (binding.root as ViewGroup).removeView(progressBar)
-            Snackbar.make(
-                binding.root,
-                "Error: Unable to verify profile information.",
-                Snackbar.LENGTH_SHORT
-            ).show()
+            // Use Toast instead of Snackbar to avoid FragmentContainerView issue
+            Toast.makeText(requireContext(), "Error: Unable to verify profile information.", Toast.LENGTH_SHORT).show()
+        }
+        } catch (e: IllegalStateException) {
+            (binding.root as ViewGroup).removeView(progressBar)
+            Log.e(TAG, "Firebase Database not available", e)
+            // Use Toast instead of Snackbar to avoid FragmentContainerView issue
+            Toast.makeText(requireContext(), "Firebase not configured. Please add google-services.json", Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -313,16 +337,19 @@ class LoginFragment : Fragment() {
             try {
                 val user = FirebaseAuthManager.loginWithEmail(email, password)
                 if (user != null) {
-                    Snackbar.make(binding.root, "Login Successful", Snackbar.LENGTH_SHORT).show()
+                    // Use Toast instead of Snackbar to avoid FragmentContainerView issue
+                    Toast.makeText(requireContext(), "Login Successful", Toast.LENGTH_SHORT).show()
                     val currentUserUid = firebaseAuth.currentUser?.uid
                     if (currentUserUid != null) {
                         checkUserProfile(currentUserUid)
                     }
                 } else {
-                    Snackbar.make(binding.root, "Login Failed", Snackbar.LENGTH_SHORT).show()
+                    // Use Toast instead of Snackbar to avoid FragmentContainerView issue
+                    Toast.makeText(requireContext(), "Login Failed", Toast.LENGTH_SHORT).show()
                 }
             } catch (e: Exception) {
-                Snackbar.make(binding.root, e.message ?: "An error occurred", Snackbar.LENGTH_SHORT).show()
+                // Use Toast instead of Snackbar to avoid FragmentContainerView issue
+                Toast.makeText(requireContext(), e.message ?: "An error occurred", Toast.LENGTH_SHORT).show()
             }
         }
     }
@@ -331,19 +358,18 @@ class LoginFragment : Fragment() {
         viewLifecycleOwner.lifecycleScope.launch {
             try {
                 FirebaseAuthManager.sendPasswordResetEmail(email)
-                Snackbar.make(binding.root, "Password reset email sent", Snackbar.LENGTH_SHORT).show()
+                // Use Toast instead of Snackbar to avoid FragmentContainerView issue
+                Toast.makeText(requireContext(), "Password reset email sent", Toast.LENGTH_SHORT).show()
             } catch (e: Exception) {
-                Snackbar.make(
-                    binding.root,
-                    e.message ?: "Failed to send reset email",
-                    Snackbar.LENGTH_SHORT
-                ).show()
+                // Use Toast instead of Snackbar to avoid FragmentContainerView issue
+                Toast.makeText(requireContext(), e.message ?: "Failed to send reset email", Toast.LENGTH_SHORT).show()
             }
         }
     }
 
     private fun showSnackbar(message: String) {
-        Snackbar.make(binding.root, message, Snackbar.LENGTH_SHORT).show()
+        // Use Toast instead of Snackbar to avoid FragmentContainerView issue
+        Toast.makeText(requireContext(), message, Toast.LENGTH_SHORT).show()
     }
 
     companion object {

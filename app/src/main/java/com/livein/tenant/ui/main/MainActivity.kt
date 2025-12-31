@@ -14,6 +14,7 @@ import android.os.Bundle
 import android.util.Log
 import android.view.MenuItem
 import android.view.View
+import android.view.ViewGroup
 import android.view.ViewTreeObserver
 import android.view.animation.AccelerateDecelerateInterpolator
 import android.widget.Toast
@@ -22,6 +23,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.cardview.widget.CardView
 import androidx.lifecycle.Lifecycle
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.core.content.ContextCompat
 import androidx.core.view.GravityCompat
 import androidx.core.os.bundleOf
 import androidx.drawerlayout.widget.DrawerLayout
@@ -46,6 +48,8 @@ import com.livein.tenant.core.utils.SharedPrefManager
 import com.livein.tenant.data.session.SessionGatekeeper
 import com.livein.tenant.databinding.ActivityMainBinding
 import com.livein.tenant.firebase.messaging.FCMTokenManager
+import com.livein.tenant.firebase.utils.FirebaseModule
+import com.livein.tenant.home.data.UploadStateManager
 import com.livein.tenant.navigation.coordinators.MenuController
 import com.livein.tenant.navigation.coordinators.NotificationNavigator
 import com.livein.tenant.navigation.coordinators.RoleRouter
@@ -77,6 +81,33 @@ class MainActivity : AppCompatActivity(), AppNavigator {
 
     companion object {
         private const val IMMEDIATE_UPDATE_REQUEST_CODE = 1001
+    }
+
+    // Helper functions to safely access Firebase
+    private fun getFirebaseAuth(): FirebaseAuth? {
+        return if (FirebaseModule.isFirebaseInitialized()) {
+            try {
+                FirebaseAuth.getInstance()
+            } catch (e: IllegalStateException) {
+                Log.w("MainActivity", "Firebase Auth not available", e)
+                null
+            }
+        } else {
+            null
+        }
+    }
+
+    private fun getFirebaseDatabase(): FirebaseDatabase? {
+        return if (FirebaseModule.isFirebaseInitialized()) {
+            try {
+                FirebaseDatabase.getInstance()
+            } catch (e: IllegalStateException) {
+                Log.w("MainActivity", "Firebase Database not available", e)
+                null
+            }
+        } else {
+            null
+        }
     }
 
     private fun isDebugBuild(): Boolean {
@@ -145,7 +176,7 @@ class MainActivity : AppCompatActivity(), AppNavigator {
             val societyName = SharedPrefManager.getString("societyName")
 
             if (destination.id == R.id.localShopsFragment && !isDataLoading) {
-                val currentUser = FirebaseAuth.getInstance().currentUser
+                val currentUser = getFirebaseAuth()?.currentUser
                 if (currentUser != null && societyName.isEmpty()) {
                     binding.loadingContainer.visibility = View.VISIBLE
                     binding.cardView.visibility = View.GONE
@@ -194,11 +225,11 @@ class MainActivity : AppCompatActivity(), AppNavigator {
                 val contactNo = SharedPrefManager.getString("contactNo")
 
                 if (!menuItemsSetup && userName.isNotEmpty() && societyName.isNotEmpty()) {
-                    val currentUser = FirebaseAuth.getInstance().currentUser
+                    val currentUser = getFirebaseAuth()?.currentUser
                     if (currentUser != null) {
-                        FirebaseDatabase.getInstance().getReference("users").child(currentUser.uid)
-                            .get()
-                            .addOnSuccessListener { dataSnapshot ->
+                        getFirebaseDatabase()?.getReference("users")?.child(currentUser.uid)
+                            ?.get()
+                            ?.addOnSuccessListener { dataSnapshot ->
                                 if (dataSnapshot.exists()) {
                                     val roleRaw = (dataSnapshot.child("role").value as? String) ?: ""
                                     val role = roleRaw.trim().lowercase()
@@ -207,7 +238,7 @@ class MainActivity : AppCompatActivity(), AppNavigator {
                                     setupBottomNavigationForSociety()
                                 }
                             }
-                            .addOnFailureListener {
+                            ?.addOnFailureListener {
                                 setupBottomNavigationForSociety()
                             }
                     } else {
@@ -228,7 +259,7 @@ class MainActivity : AppCompatActivity(), AppNavigator {
                         binding.textView19.text = contactNo
                     }
                 } else {
-                    val currentUser = FirebaseAuth.getInstance().currentUser
+                    val currentUser = getFirebaseAuth()?.currentUser
                     if (currentUser != null && binding.loadingContainer.visibility == View.VISIBLE) {
                         verifyUserStatusAndNavigate(currentUser.uid)
                         return@addOnDestinationChangedListener
@@ -257,11 +288,15 @@ class MainActivity : AppCompatActivity(), AppNavigator {
         contactNo = SharedPrefManager.getString("contactNo")
 
         if (savedInstanceState == null) {
-            // Check if app was opened from a notification
-            handleNotificationNavigation(intent)
-            if (intent.extras?.getString("notification_screen") == null) {
+            // Check if app was opened from a deep link
+            val deepLinkHandled = handleDeepLink(intent)
+            // Check if app was opened from a notification (only if deep link wasn't handled)
+            if (!deepLinkHandled) {
+                handleNotificationNavigation(intent)
+            }
+            if (intent.extras?.getString("notification_screen") == null && !deepLinkHandled) {
                 // Check if user is already logged in - verify with database, not just SharedPreferences
-                val currentUser = FirebaseAuth.getInstance().currentUser
+                val currentUser = getFirebaseAuth()?.currentUser
                 val sharedPref = getSharedPreferences("pref", Context.MODE_PRIVATE)
                 val isProfileCreated = sharedPref.getBoolean("isProfileCreated", false)
 
@@ -306,7 +341,7 @@ class MainActivity : AppCompatActivity(), AppNavigator {
                 showMainUI()
             } else {
                 // If data not in SharedPreferences, fetch from Firebase
-                FirebaseAuth.getInstance().currentUser?.uid?.let { checkUserProfile(it) }
+                getFirebaseAuth()?.currentUser?.uid?.let { checkUserProfile(it) }
             }
         }
 
@@ -335,6 +370,79 @@ class MainActivity : AppCompatActivity(), AppNavigator {
         })
 
         binding.imageView9.setOnClickListener { toggleCardExpansion() }
+        
+        // Observe upload state for progress bar
+        observeUploadState()
+    }
+    
+    private fun observeUploadState() {
+        UploadStateManager.uploadState.observe(this) { state ->
+            val progressCard = binding.root.findViewById<CardView>(R.id.uploadProgressCard)
+            val progressBar = binding.root.findViewById<android.widget.ProgressBar>(R.id.progressBarUpload)
+            val tvStatus = binding.root.findViewById<android.widget.TextView>(R.id.tvUploadStatus)
+            val tvProgress = binding.root.findViewById<android.widget.TextView>(R.id.tvUploadProgress)
+            val btnRetry = binding.root.findViewById<com.google.android.material.button.MaterialButton>(R.id.btnRetryUpload)
+            
+            when (state.status) {
+                UploadStateManager.UploadStatus.IDLE -> {
+                    progressCard?.visibility = View.GONE
+                }
+                UploadStateManager.UploadStatus.COMPRESSING,
+                UploadStateManager.UploadStatus.UPLOADING -> {
+                    progressCard?.visibility = View.VISIBLE
+                    progressBar?.visibility = View.VISIBLE
+                    btnRetry?.visibility = View.GONE
+                    progressBar?.progress = state.progress
+                    tvStatus?.text = state.currentOperation
+                    tvProgress?.text = "${state.progress}%"
+                    tvStatus?.setTextColor(ContextCompat.getColor(this, android.R.color.black))
+                }
+                UploadStateManager.UploadStatus.COMPLETE -> {
+                    progressCard?.visibility = View.VISIBLE
+                    progressBar?.visibility = View.VISIBLE
+                    btnRetry?.visibility = View.GONE
+                    progressBar?.progress = 100
+                    tvStatus?.text = "Upload complete!"
+                    tvProgress?.text = "100%"
+                    // Hide after 2 seconds
+                    progressCard?.postDelayed({
+                        progressCard.visibility = View.GONE
+                        UploadStateManager.reset()
+                    }, 2000)
+                }
+                UploadStateManager.UploadStatus.ERROR -> {
+                    progressCard?.visibility = View.VISIBLE
+                    progressBar?.visibility = View.GONE
+                    btnRetry?.visibility = View.VISIBLE
+                    tvStatus?.text = state.errorMessage ?: "Upload failed"
+                    tvProgress?.text = "Error"
+                    tvStatus?.setTextColor(ContextCompat.getColor(this, android.R.color.holo_red_dark))
+                    
+                    // Retry button click handler
+                    btnRetry?.setOnClickListener {
+                        // Reset upload state
+                        UploadStateManager.reset()
+                        progressCard?.visibility = View.GONE
+                        
+                        // Navigate to create post screen so user can retry
+                        try {
+                            navigateTo(Destination.CreatePostFragment)
+                        } catch (e: Exception) {
+                            // If navigation fails, just show toast
+                            Toast.makeText(this, "Please go to Create Post and try again", Toast.LENGTH_LONG).show()
+                        }
+                    }
+                    
+                    // Auto-hide after 10 seconds if user doesn't interact
+                    progressCard?.postDelayed({
+                        if (UploadStateManager.hasError()) {
+                            progressCard.visibility = View.GONE
+                            UploadStateManager.reset()
+                        }
+                    }, 10000)
+                }
+            }
+        }
     }
 
     override fun onResume() {
@@ -516,7 +624,7 @@ class MainActivity : AppCompatActivity(), AppNavigator {
                 menuItemsSetup = false
                 currentRole = null
                 Log.d("MainActivity", "Logout: Reset menu state")
-                FirebaseAuth.getInstance().signOut()
+                getFirebaseAuth()?.signOut()
                 navigateTo(Destination.LoginFragment)
             }
             else -> Toast.makeText(this, "Unknown Item", Toast.LENGTH_SHORT).show()
@@ -576,7 +684,7 @@ class MainActivity : AppCompatActivity(), AppNavigator {
             Destination.LocalShops -> {
                 // Navigate to LocalShopsFragment (which will handle role-based content)
                 // Check authentication first
-                val currentUser = FirebaseAuth.getInstance().currentUser
+                val currentUser = getFirebaseAuth()?.currentUser
                 val sharedPref = getSharedPreferences("pref", Context.MODE_PRIVATE)
                 val isUserVerified = sharedPref.getBoolean("isUserVerified", false)
                 val isProfileCreated = sharedPref.getBoolean("isProfileCreated", false)
@@ -645,7 +753,10 @@ class MainActivity : AppCompatActivity(), AppNavigator {
             Destination.VehiclesParkedFragment -> navController.navigate(R.id.action_global_vehiclesParkedFragment, null, navOptionsSlide)
             Destination.NewPostFragment -> navController.navigate(R.id.action_global_newPostFragment, null, navOptionsSlide)
             Destination.CreatePostFragment -> navController.navigate(R.id.action_global_createPostFragment, null, navOptionsSlide)
-            Destination.PostDetailFragment -> navController.navigate(R.id.action_global_socialPostDetailsFragment, null, navOptionsSlide)
+            is Destination.PostDetailFragment -> {
+                val bundle = bundleOf("postId" to destination.postId)
+                navController.navigate(R.id.action_global_socialPostDetailsFragment, bundle, navOptionsSlide)
+            }
 
             is Destination.CreateShopFragment -> {
                 val bundle = bundleOf("shopType" to destination.shopType)
@@ -690,7 +801,7 @@ class MainActivity : AppCompatActivity(), AppNavigator {
     }
 
     private fun checkUserRoleAndNavigate(filterType: String) {
-        val uid = FirebaseAuth.getInstance().currentUser?.uid
+        val uid = getFirebaseAuth()?.currentUser?.uid
         
         // Create nav options for tab navigation
         val navOptionsForTab = NavOptions.Builder()
@@ -709,7 +820,11 @@ class MainActivity : AppCompatActivity(), AppNavigator {
             return
         }
         
-        val databaseRef = FirebaseDatabase.getInstance().getReference("users").child(uid)
+        val databaseRef = getFirebaseDatabase()?.getReference("users")?.child(uid)
+        if (databaseRef == null) {
+            Log.w("MainActivity", "Firebase Database not available for checkUserRoleAndNavigate")
+            return
+        }
         databaseRef.get().addOnSuccessListener { snapshot ->
             val roleRaw = (snapshot.child("role").value as? String) ?: ""
             val statusRaw = (snapshot.child("status").value as? String) ?: ""
@@ -744,7 +859,11 @@ class MainActivity : AppCompatActivity(), AppNavigator {
         currentRole = null
         Log.d("MainActivity", "verifyUserStatusAndNavigate: Reset menu state for new user login")
         
-        val databaseRef = FirebaseDatabase.getInstance().getReference("users").child(uid)
+        val databaseRef = getFirebaseDatabase()?.getReference("users")?.child(uid)
+        if (databaseRef == null) {
+            Log.w("MainActivity", "Firebase Database not available for verifyUserStatusAndNavigate")
+            return
+        }
         databaseRef.get().addOnSuccessListener { dataSnapshot ->
             if (dataSnapshot.exists() && dataSnapshot.child("name").value != null) {
                 val statusRaw = (dataSnapshot.child("status").value as? String) ?: ""
@@ -847,6 +966,33 @@ class MainActivity : AppCompatActivity(), AppNavigator {
                     // Reset loading flag
                     isDataLoading = false
                     
+                    // Check for pending deep link
+                    val sharedPref = getSharedPreferences("pref", Context.MODE_PRIVATE)
+                    // Check for pending deep link post
+                    val pendingPostId = sharedPref.getString("pending_deeplink_postId", null)
+                    if (pendingPostId != null) {
+                        // Clear the pending deep link
+                        sharedPref.edit().remove("pending_deeplink_postId").apply()
+                        // Navigate to the post
+                        if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED) && !isFinishing && !isDestroyed) {
+                            navigateTo(Destination.PostDetailFragment(pendingPostId))
+                        }
+                        return@addOnSuccessListener
+                    }
+                    
+                    // Check for pending notification post
+                    val pendingNotificationPostId = sharedPref.getString("pending_notification_postId", null)
+                    if (pendingNotificationPostId != null) {
+                        // Clear the pending notification
+                        sharedPref.edit().remove("pending_notification_postId").apply()
+                        // Navigate to the post
+                        if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED) && !isFinishing && !isDestroyed) {
+                            navigateTo(Destination.PostDetailFragment(pendingNotificationPostId))
+                        }
+                        return@addOnSuccessListener
+                    }
+                    
+                    // No pending navigation, proceed with normal flow
                     // Navigate directly to LocalShopsFragment without calling navigateTo() again
                     // This prevents infinite loops - we already have the data loaded
                     if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED) && !isFinishing && !isDestroyed) {
@@ -1090,7 +1236,7 @@ class MainActivity : AppCompatActivity(), AppNavigator {
         
         // Also check if we can determine user role immediately from SharedPreferences or Firebase
         // This helps for shop owners to hide "My Orders" immediately
-        val currentUser = FirebaseAuth.getInstance().currentUser
+        val currentUser = getFirebaseAuth()?.currentUser
         if (currentUser != null) {
             // Try to get role from the data we already have in verifyUserStatusAndNavigate
             // If not available, setupOrdersMenuItemVisibility will handle it async
@@ -1182,7 +1328,11 @@ class MainActivity : AppCompatActivity(), AppNavigator {
     }
 
     private fun checkUserProfile(uid: String) {
-        val databaseRef = FirebaseDatabase.getInstance().getReference("users").child(uid)
+        val databaseRef = getFirebaseDatabase()?.getReference("users")?.child(uid)
+        if (databaseRef == null) {
+            Log.w("MainActivity", "Firebase Database not available for checkUserProfile")
+            return
+        }
         databaseRef.get().addOnSuccessListener { dataSnapshot ->
             if (dataSnapshot.exists() && dataSnapshot.child("name").value != null) {
 
@@ -1227,14 +1377,105 @@ class MainActivity : AppCompatActivity(), AppNavigator {
             Log.e("TAG", "checkUserProfile: Failed to retrieve data", exception)
             // Hide loading container on error
             binding.loadingContainer.visibility = View.GONE
-            Snackbar.make(binding.root, "Error: Unable to verify profile information.", Toast.LENGTH_SHORT).show()
+            
+            // #region agent log
+            try {
+                val logFile = java.io.File("c:\\Users\\Chaitany Kakde\\StudioProjects\\Livein_User\\.cursor\\debug.log")
+                val json = """{"sessionId":"debug-session","runId":"run4","hypothesisId":"FINAL_FIX","location":"MainActivity.kt:1276","message":"Using Toast instead of Snackbar to avoid FragmentContainerView issue","data":{"reason":"Snackbar's addToTargetParent finds FragmentContainerView which rejects non-Fragment views"},"timestamp":${System.currentTimeMillis()}}"""
+                logFile.appendText(json + "\n")
+            } catch (e: Exception) { /* ignore */ }
+            // #endregion
+            
+            // FINAL FIX: Use Toast instead of Snackbar
+            // Root Cause: Snackbar's addToTargetParent() method searches the view hierarchy to find a parent.
+            // It finds FragmentContainerView (nav_host_fragment) which has a restriction: it only allows
+            // views that are associated with Fragments. Snackbar's view is NOT a Fragment, so it gets rejected.
+            // Solution: Use Toast which doesn't attach to the view hierarchy - it uses WindowManager directly.
+            Toast.makeText(this, "Error: Unable to verify profile information.", Toast.LENGTH_SHORT).show()
         }
+    }
+
+    /**
+     * Handle deep link navigation for social media posts
+     * @return true if deep link was handled, false otherwise
+     */
+    private fun handleDeepLink(intent: android.content.Intent?): Boolean {
+        val data = intent?.data ?: return false
+        val scheme = data.scheme
+        val host = data.host
+        
+        // Handle livein://post/{societyId}/{postId}
+        if (scheme == "livein" && host == "post") {
+            val pathSegments = data.pathSegments
+            if (pathSegments.size >= 2) {
+                val societyId = pathSegments[0]
+                val postId = pathSegments[1]
+                
+                Log.d("MainActivity", "Deep link detected: societyId=$societyId, postId=$postId")
+                
+                // Wait for user data to load, then navigate
+                if (userName.isNotEmpty() && societyName.isNotEmpty()) {
+                    // User is already logged in, navigate immediately
+                    navigateTo(Destination.PostDetailFragment(postId))
+                } else {
+                    // User not logged in yet, wait for data to load
+                    // Store the postId to navigate after login
+                    val sharedPref = getSharedPreferences("pref", Context.MODE_PRIVATE)
+                    sharedPref.edit().putString("pending_deeplink_postId", postId).apply()
+                    
+                    // After user data loads, check for pending deep link in verifyUserStatusAndNavigate
+                }
+                return true
+            }
+        }
+        
+        // Handle https://livein.app/post/{societyId}/{postId}
+        if ((scheme == "https" || scheme == "http") && host?.contains("livein") == true) {
+            val path = data.path
+            if (path != null && path.startsWith("/post/")) {
+                val segments = path.removePrefix("/post/").split("/")
+                if (segments.size >= 2) {
+                    val societyId = segments[0]
+                    val postId = segments[1]
+                    
+                    Log.d("MainActivity", "HTTP deep link detected: societyId=$societyId, postId=$postId")
+                    
+                    if (userName.isNotEmpty() && societyName.isNotEmpty()) {
+                        navigateTo(Destination.PostDetailFragment(postId))
+                    } else {
+                        val sharedPref = getSharedPreferences("pref", Context.MODE_PRIVATE)
+                        sharedPref.edit().putString("pending_deeplink_postId", postId).apply()
+                    }
+                    return true
+                }
+            }
+        }
+        
+        return false
     }
 
     /**
      * Handle navigation when app is opened from a notification
      */
     private fun handleNotificationNavigation(intent: android.content.Intent?) {
+        // Check for post notification first
+        val postId = intent?.getStringExtra("notification_postId")
+        val notificationType = intent?.getStringExtra("notification_type")
+        
+        if (notificationType == "new_post" && postId != null) {
+            Log.d("MainActivity", "Post notification clicked: postId=$postId")
+            // Wait for user data to load, then navigate
+            if (userName.isNotEmpty() && societyName.isNotEmpty()) {
+                navigateTo(Destination.PostDetailFragment(postId))
+            } else {
+                // Store postId to navigate after login
+                val sharedPref = getSharedPreferences("pref", Context.MODE_PRIVATE)
+                sharedPref.edit().putString("pending_notification_postId", postId).apply()
+            }
+            return
+        }
+        
+        // Handle order notifications
         val screen = intent?.getStringExtra("notification_screen")
         val shopId = intent?.getStringExtra("notification_shopId")
 
@@ -1278,8 +1519,12 @@ class MainActivity : AppCompatActivity(), AppNavigator {
 
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
-        // Handle notification navigation when app is already running
-        handleNotificationNavigation(intent)
+        setIntent(intent)
+        // Handle deep link when app is already running
+        if (!handleDeepLink(intent)) {
+            // Handle notification navigation when app is already running
+            handleNotificationNavigation(intent)
+        }
     }
 
     private val requestPermissionLauncher = registerForActivityResult(
@@ -1290,5 +1535,43 @@ class MainActivity : AppCompatActivity(), AppNavigator {
         } else {
             Log.d("MainActivity", "Notification permission denied")
         }
+    }
+    
+    // Helper function to find FragmentContainerView in view hierarchy
+    private fun findFragmentContainerView(view: View?): View? {
+        if (view == null) return null
+        if (view.javaClass.simpleName == "FragmentContainerView") {
+            return view
+        }
+        if (view is ViewGroup) {
+            for (i in 0 until view.childCount) {
+                val child = findFragmentContainerView(view.getChildAt(i))
+                if (child != null) return child
+            }
+        }
+        return null
+    }
+    
+    // Helper function to get view hierarchy as string
+    private fun getViewHierarchy(view: View?, depth: Int, maxDepth: Int): String {
+        if (view == null || depth > maxDepth) return ""
+        val indent = "  ".repeat(depth)
+        val className = view.javaClass.simpleName
+        val viewId = if (view.id != View.NO_ID) {
+            try {
+                resources.getResourceEntryName(view.id)
+            } catch (e: Exception) {
+                String.format("0x%08X", view.id)
+            }
+        } else {
+            "NO_ID"
+        }
+        var result = "$indent$className(id=$viewId)\n"
+        if (view is ViewGroup && depth < maxDepth) {
+            for (i in 0 until view.childCount) {
+                result += getViewHierarchy(view.getChildAt(i), depth + 1, maxDepth)
+            }
+        }
+        return result
     }
 }
