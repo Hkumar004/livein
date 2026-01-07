@@ -49,6 +49,7 @@ sealed class Destination {
     object SocialFeedFragment : Destination()
     object CreatePostFragment : Destination()
     data class PostDetailFragment(val postId: String) : Destination()
+    object ProfileFragment : Destination()
 }
 
 interface AppNavigator {

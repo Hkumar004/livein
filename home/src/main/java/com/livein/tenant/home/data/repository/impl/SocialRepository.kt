@@ -1,6 +1,7 @@
 package com.livein.tenant.home.data.repository.impl
 
 import com.google.firebase.Timestamp
+import com.google.firebase.database.FirebaseDatabase
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
@@ -312,6 +313,207 @@ class SocialRepository {
                     postId = snapshot.id
                 )
                 onSuccess(post)
+            }
+            .addOnFailureListener { exception ->
+                onError(exception)
+            }
+    }
+
+    // Profile and Post Management
+
+    /**
+     * Fetch posts created by a specific user
+     * Note: We fetch all posts and sort in memory to avoid requiring a composite index
+     */
+    fun fetchUserPosts(
+        authorId: String,
+        lastVisibleDoc: DocumentSnapshot?,
+        onSuccess: (List<SocialPost>, DocumentSnapshot?) -> Unit,
+        onError: (Exception) -> Unit
+    ) {
+        // Fetch posts without orderBy to avoid index requirement, then sort in memory
+        firestore.collection("posts")
+            .whereEqualTo("authorId", authorId)
+            .get()
+            .addOnSuccessListener { snapshot ->
+                val allPosts = snapshot.documents.mapNotNull { doc ->
+                    doc.toObject(SocialPost::class.java)?.copy(
+                        postId = doc.id
+                    )
+                }
+                
+                // Sort by createdAt descending in memory
+                val sortedPosts = allPosts.sortedByDescending { post ->
+                    post.createdAt?.seconds ?: 0L
+                }
+                
+                // Handle pagination manually
+                val startIndex = if (lastVisibleDoc != null) {
+                    // Find the index of the last visible document
+                    val lastPostId = lastVisibleDoc.id
+                    sortedPosts.indexOfFirst { it.postId == lastPostId } + 1
+                } else {
+                    0
+                }
+                
+                val paginatedPosts = sortedPosts.drop(startIndex).take(10)
+                val newLastVisibleDoc = if (paginatedPosts.isNotEmpty() && startIndex + paginatedPosts.size < sortedPosts.size) {
+                    // Create a dummy document snapshot for pagination
+                    // We'll use the last post's ID to track pagination
+                    snapshot.documents.find { it.id == paginatedPosts.last().postId }
+                } else {
+                    null
+                }
+                
+                onSuccess(paginatedPosts, newLastVisibleDoc)
+            }
+            .addOnFailureListener { exception ->
+                onError(exception)
+            }
+    }
+
+    /**
+     * Update post caption
+     */
+    fun updatePostCaption(
+        postId: String,
+        newCaption: String,
+        onSuccess: () -> Unit,
+        onError: (Exception) -> Unit
+    ) {
+        // Extract hashtags from new caption
+        val hashtags = Regex("#(\\w+)")
+            .findAll(newCaption)
+            .map { it.value.lowercase() }
+            .distinct()
+            .toList()
+
+        firestore.collection("posts")
+            .document(postId)
+            .update(
+                mapOf(
+                    "caption" to newCaption,
+                    "hashtags" to hashtags
+                )
+            )
+            .addOnSuccessListener {
+                onSuccess()
+            }
+            .addOnFailureListener { exception ->
+                onError(exception)
+            }
+    }
+
+    /**
+     * Delete a post and all its associated data
+     * This includes:
+     * - Post document
+     * - All likes subcollection
+     * - All comments subcollection
+     * Note: Storage files should be deleted separately using StorageHelper
+     */
+    fun deletePost(
+        postId: String,
+        onSuccess: () -> Unit,
+        onError: (Exception) -> Unit
+    ) {
+        val postRef = firestore.collection("posts").document(postId)
+
+        // First, delete all likes
+        postRef.collection("likes")
+            .get()
+            .addOnSuccessListener { likesSnapshot ->
+                val deleteLikesTasks = likesSnapshot.documents.map { it.reference.delete() }
+                
+                // Then, delete all comments
+                postRef.collection("comments")
+                    .get()
+                    .addOnSuccessListener { commentsSnapshot ->
+                        val deleteCommentsTasks = commentsSnapshot.documents.map { it.reference.delete() }
+                        
+                        // Wait for all likes and comments to be deleted, then delete the post
+                        com.google.android.gms.tasks.Tasks.whenAll(deleteLikesTasks + deleteCommentsTasks)
+                            .continueWithTask {
+                                postRef.delete()
+                            }
+                            .addOnSuccessListener {
+                                onSuccess()
+                            }
+                            .addOnFailureListener { exception ->
+                                onError(exception)
+                            }
+                    }
+                    .addOnFailureListener { exception ->
+                        onError(exception)
+                    }
+            }
+            .addOnFailureListener { exception ->
+                onError(exception)
+            }
+    }
+
+    // Profile Management
+
+    /**
+     * Update profile photo URL in Realtime Database
+     */
+    fun updateProfilePhoto(
+        userId: String,
+        photoUrl: String,
+        onSuccess: () -> Unit,
+        onError: (Exception) -> Unit
+    ) {
+        FirebaseDatabase.getInstance()
+            .getReference("users")
+            .child(userId)
+            .child("profilePhoto")
+            .setValue(photoUrl)
+            .addOnSuccessListener {
+                onSuccess()
+            }
+            .addOnFailureListener { exception ->
+                onError(exception)
+            }
+    }
+
+    /**
+     * Update user name in Realtime Database
+     */
+    fun updateUserName(
+        userId: String,
+        newName: String,
+        onSuccess: () -> Unit,
+        onError: (Exception) -> Unit
+    ) {
+        FirebaseDatabase.getInstance()
+            .getReference("users")
+            .child(userId)
+            .child("name")
+            .setValue(newName)
+            .addOnSuccessListener {
+                onSuccess()
+            }
+            .addOnFailureListener { exception ->
+                onError(exception)
+            }
+    }
+
+    /**
+     * Update user bio in Realtime Database
+     */
+    fun updateBio(
+        userId: String,
+        newBio: String,
+        onSuccess: () -> Unit,
+        onError: (Exception) -> Unit
+    ) {
+        FirebaseDatabase.getInstance()
+            .getReference("users")
+            .child(userId)
+            .child("bio")
+            .setValue(newBio)
+            .addOnSuccessListener {
+                onSuccess()
             }
             .addOnFailureListener { exception ->
                 onError(exception)

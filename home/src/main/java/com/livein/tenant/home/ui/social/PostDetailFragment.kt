@@ -8,20 +8,28 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.TextView
+import androidx.appcompat.widget.PopupMenu
 import androidx.core.os.bundleOf
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
+import androidx.lifecycle.lifecycleScope
 import androidx.viewpager2.widget.ViewPager2
 import com.bumptech.glide.Glide
 import com.google.android.material.snackbar.Snackbar
+import com.google.firebase.auth.FirebaseAuth
+import com.livein.tenant.core.utils.SharedPrefManager
 import com.livein.tenant.home.R
+import com.livein.tenant.home.data.StorageHelper
 import com.livein.tenant.home.data.model.SocialPost
+import com.livein.tenant.home.data.repository.impl.SocialRepository
 import com.livein.tenant.home.ui.adapters.MediaViewPagerAdapter
 import com.livein.tenant.home.ui.viewmodels.PostDetailViewModel
 import com.livein.tenant.home.ui.viewholders.VideoPostViewHolder
 import androidx.media3.common.MediaItem
 import androidx.media3.exoplayer.ExoPlayer
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -29,7 +37,10 @@ import java.util.Locale
 class PostDetailFragment : Fragment(R.layout.fragment_post_detail) {
 
     private val viewModel: PostDetailViewModel by viewModels()
+    private val repository = SocialRepository()
+    private val auth = FirebaseAuth.getInstance()
     private var postId: String? = null
+    private var currentPost: SocialPost? = null
 
     // UI References
     private lateinit var ivProfilePhoto: ImageView
@@ -44,6 +55,7 @@ class PostDetailFragment : Fragment(R.layout.fragment_post_detail) {
     private lateinit var llComment: LinearLayout
     private lateinit var tvCommentCount: TextView
     private lateinit var llShare: LinearLayout
+    private lateinit var ivMenu: ImageView
     private lateinit var progressBar: ProgressBar
     private lateinit var tvError: TextView
     
@@ -101,6 +113,7 @@ class PostDetailFragment : Fragment(R.layout.fragment_post_detail) {
         llComment = view.findViewById(R.id.llComment)
         tvCommentCount = view.findViewById(R.id.tvCommentCount)
         llShare = view.findViewById(R.id.llShare)
+        ivMenu = view.findViewById(R.id.ivMenu)
         progressBar = view.findViewById(R.id.progressBar)
         tvError = view.findViewById(R.id.tvError)
 
@@ -110,13 +123,15 @@ class PostDetailFragment : Fragment(R.layout.fragment_post_detail) {
         }
 
         llComment.setOnClickListener {
-            // TODO: Open comments BottomSheet in Phase 4
             showCommentsBottomSheet()
         }
 
         llShare.setOnClickListener {
-            // TODO: Implement share in Phase 6
             showShareDialog()
+        }
+
+        ivMenu.setOnClickListener {
+            showMenu(it)
         }
 
         // Observe ViewModel
@@ -153,6 +168,8 @@ class PostDetailFragment : Fragment(R.layout.fragment_post_detail) {
     }
 
     private fun displayPost(post: SocialPost) {
+        currentPost = post
+        
         // Author info
         tvAuthor.text = post.author.name
         if (post.author.profilePhoto.isNotEmpty()) {
@@ -175,6 +192,11 @@ class PostDetailFragment : Fragment(R.layout.fragment_post_detail) {
 
         // Caption
         tvCaption.text = post.caption
+
+        // Show menu button if post belongs to current user
+        val currentUserId = auth.currentUser?.uid
+        val isOwnPost = currentUserId != null && post.authorId == currentUserId
+        ivMenu.visibility = if (isOwnPost) View.VISIBLE else View.GONE
 
         // Like and comment counts
         tvLikeCount.text = formatCount(post.likeCount)
@@ -299,6 +321,81 @@ class PostDetailFragment : Fragment(R.layout.fragment_post_detail) {
         postId?.let {
             val shareDialog = ShareDialogFragment.newInstance(it)
             shareDialog.show(parentFragmentManager, "ShareDialog")
+        }
+    }
+
+    private fun showMenu(view: View) {
+        val post = currentPost ?: return
+        val popupMenu = PopupMenu(requireContext(), view)
+        popupMenu.menuInflater.inflate(R.menu.menu_post_options, popupMenu.menu)
+        
+        popupMenu.setOnMenuItemClickListener { item ->
+            when (item.itemId) {
+                R.id.menu_edit -> {
+                    val editDialog = EditPostDialogFragment.newInstance(post.postId, post.caption)
+                    editDialog.setOnSaveListener { newCaption ->
+                        repository.updatePostCaption(
+                            postId = post.postId,
+                            newCaption = newCaption,
+                            onSuccess = {
+                                // Update UI
+                                tvCaption.text = newCaption
+                                currentPost = post.copy(caption = newCaption)
+                                Snackbar.make(requireView(), "Post updated", Snackbar.LENGTH_SHORT).show()
+                            },
+                            onError = { exception ->
+                                Snackbar.make(requireView(), "Failed to update post: ${exception.message}", Snackbar.LENGTH_LONG).show()
+                            }
+                        )
+                    }
+                    editDialog.show(parentFragmentManager, "EditPostDialog")
+                    true
+                }
+                R.id.menu_delete -> {
+                    val deleteDialog = DeletePostDialogFragment.newInstance()
+                    deleteDialog.setOnDeleteListener {
+                        val societyId = SharedPrefManager.getString("societyId") ?: ""
+                        if (societyId.isNotEmpty()) {
+                            deletePost(post.postId, societyId)
+                        } else {
+                            Snackbar.make(requireView(), "Failed to get society ID", Snackbar.LENGTH_SHORT).show()
+                        }
+                    }
+                    deleteDialog.show(parentFragmentManager, "DeletePostDialog")
+                    true
+                }
+                else -> false
+            }
+        }
+        
+        popupMenu.show()
+    }
+
+    private fun deletePost(postId: String, societyId: String) {
+        val post = currentPost ?: return
+        
+        viewLifecycleOwner.lifecycleScope.launch {
+            try {
+                // Delete storage files first
+                withContext(Dispatchers.IO) {
+                    StorageHelper.deletePostMedia(societyId, postId, post.media)
+                }
+
+                // Then delete Firestore data
+                repository.deletePost(
+                    postId = postId,
+                    onSuccess = {
+                        Snackbar.make(requireView(), "Post deleted", Snackbar.LENGTH_SHORT).show()
+                        // Navigate back
+                        activity?.onBackPressed()
+                    },
+                    onError = { exception ->
+                        Snackbar.make(requireView(), "Failed to delete post: ${exception.message}", Snackbar.LENGTH_LONG).show()
+                    }
+                )
+            } catch (e: Exception) {
+                Snackbar.make(requireView(), "Failed to delete post: ${e.message}", Snackbar.LENGTH_LONG).show()
+            }
         }
     }
 

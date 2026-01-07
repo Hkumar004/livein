@@ -84,7 +84,7 @@ class CreatePostViewModel(
                 societyId = it.getValue(String::class.java)
             }
             .addOnFailureListener {
-                _error.value = "Failed to load society"
+                _error.postValue("Failed to load society")
             }
     }
 
@@ -155,16 +155,16 @@ class CreatePostViewModel(
                 )
                 // Mark upload as complete after successful post save
                 UploadStateManager.completeUpload()
-                _posting.value = false
+                _posting.postValue(false)
             } catch (e: CancellationException) {
                 // Handle cancellation gracefully - don't show error if user navigated away
                 android.util.Log.d("CreatePostViewModel", "Upload cancelled: ${e.message}")
                 UploadStateManager.setError("Upload was cancelled. Please try again.")
-                _posting.value = false
+                _posting.postValue(false)
             } catch (e: Exception) {
                 android.util.Log.e("CreatePostViewModel", "Upload failed", e)
-                _posting.value = false
-                _error.value = e.message ?: "Upload failed"
+                _posting.postValue(false)
+                _error.postValue(e.message ?: "Upload failed")
                 UploadStateManager.setError(e.message ?: "Upload failed")
             }
         }
@@ -241,7 +241,7 @@ class CreatePostViewModel(
                         progress = itemCompressionStart.toInt(),
                         operation = "Compressing image ${index + 1}/$totalMedia"
                     )
-                    _compressionProgress.value = itemCompressionStart.toInt()
+                    _compressionProgress.postValue(itemCompressionStart.toInt())
 
                     val compressedUri = try {
                         ImageCompressor.compress(context, media.uri)
@@ -308,7 +308,7 @@ class CreatePostViewModel(
                     
                     // Update to show this item is complete
                     val currentProgress = itemUploadEnd.toInt().coerceAtMost(100)
-                    _uploadProgress.value = currentProgress
+                    _uploadProgress.postValue(currentProgress)
                     UploadStateManager.updateUploadProgress(
                         progress = currentProgress,
                         operation = "Uploaded ${index + 1}/$totalMedia"
@@ -320,7 +320,7 @@ class CreatePostViewModel(
                         progress = itemCompressionStart.toInt(),
                         operation = "Compressing video ${index + 1}/$totalMedia"
                     )
-                    _compressionProgress.value = itemCompressionStart.toInt()
+                    _compressionProgress.postValue(itemCompressionStart.toInt())
 
                     android.util.Log.d("CreatePostViewModel", "Starting video compression ${index + 1}/$totalMedia")
                     
@@ -471,7 +471,7 @@ class CreatePostViewModel(
 
                     // Update to show this item is complete
                     val currentProgress = itemUploadEnd.toInt().coerceAtMost(100)
-                    _uploadProgress.value = currentProgress
+                    _uploadProgress.postValue(currentProgress)
                     UploadStateManager.updateUploadProgress(
                         progress = currentProgress,
                         operation = "Uploaded ${index + 1}/$totalMedia"
@@ -533,12 +533,12 @@ class CreatePostViewModel(
                 hasMedia = hasMedia
             )
             
-            _posting.value = false
-            _postCreated.value = Unit
+            _posting.postValue(false)
+            _postCreated.postValue(Unit)
             UploadStateManager.completeUpload()
         } catch (e: Exception) {
-            _posting.value = false
-            _error.value = "Failed to create post: ${e.message}"
+            _posting.postValue(false)
+            _error.postValue("Failed to create post: ${e.message}")
             UploadStateManager.setError("Failed to create post: ${e.message}")
         }
     }

@@ -10,4 +10,5 @@
 
     <color name="primary_action_color">#FF622D</color>
     <color name="secondary_action_color">#FCE8E3</color>
+    <color name="primary_color">#00ADC8</color>
 </resources>

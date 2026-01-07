@@ -17,4 +17,5 @@
 
     <color name="event_primary_action_color">#FF622D</color>
     <color name="event_secondary_action_color">#FCE8E3</color>
+    <color name="secondary_background_color">#F8F8F8</color>
 </resources>

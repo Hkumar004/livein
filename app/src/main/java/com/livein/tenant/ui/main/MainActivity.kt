@@ -615,6 +615,7 @@ class MainActivity : AppCompatActivity(), AppNavigator {
 
     private fun handleMenuItemClick(menuItem: MenuItem) {
         when (menuItem.itemId) {
+            R.id.item_menu_profile -> navigateTo(Destination.ProfileFragment)
             R.id.item_menu_settings -> navigateTo(Destination.SettingsFragment)
             R.id.item_menu_visitor -> navigateTo(Destination.VisitorsFragment)
             R.id.item_menu_events -> navigateTo(Destination.AttendingEventsFragment)
@@ -796,6 +797,7 @@ class MainActivity : AppCompatActivity(), AppNavigator {
                 navController.navigate(R.id.action_global_productDetailsFragment, bundle, navOptionsSlide)
             }
             Destination.RequestFoodFragment -> navController.navigate(R.id.action_global_requestFoodFragment, null, navOptionsSlide)
+            Destination.ProfileFragment -> navController.navigate(R.id.action_global_profileFragment, null, navOptionsSlide)
             else -> {}
         }
     }
