@@ -15,7 +15,7 @@ import com.google.firebase.firestore.DocumentReference
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.storage.FirebaseStorage
 import com.livein.tenant.core.utils.ImageCompressor
-import com.livein.tenant.core.utils.VideoCompressor
+// import com.livein.tenant.core.utils.VideoCompressor // Removed - no compression
 import com.livein.tenant.home.data.PostNotificationHelper
 import com.livein.tenant.home.data.UploadStateManager
 import com.livein.tenant.home.data.model.Author
@@ -23,7 +23,7 @@ import com.livein.tenant.home.data.model.LocalMedia
 import com.livein.tenant.home.data.model.MediaItem
 import com.livein.tenant.home.data.model.MediaType
 import com.livein.tenant.home.data.model.SocialPost
-import com.livein.tenant.core.utils.VideoThumbnailGenerator
+// import com.livein.tenant.core.utils.VideoThumbnailGenerator // Removed - no thumbnails
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.CoroutineScope
@@ -322,63 +322,26 @@ class CreatePostViewModel(
                     )
                     _compressionProgress.postValue(itemCompressionStart.toInt())
 
-                    android.util.Log.d("CreatePostViewModel", "Starting video compression ${index + 1}/$totalMedia")
-                    
-                    val compressedVideoUri = try {
-                        // Pass progress callback to video compressor
-                        VideoCompressor.compress(
-                            context, 
-                            media.uri,
-                            onProgress = { progressPercent ->
-                                // Update progress during compression (0-100% of compression phase)
-                                val compressionProgress = itemCompressionStart + ((itemCompressionEnd - itemCompressionStart) * (progressPercent / 100f))
-                                UploadStateManager.updateCompressionProgress(
-                                    progress = compressionProgress.toInt().coerceAtMost(itemCompressionEnd.toInt()),
-                                    operation = "Compressing video ${index + 1}/$totalMedia ($progressPercent%)"
-                                )
-                                android.util.Log.d("CreatePostViewModel", "Video compression progress: $progressPercent% -> overall: ${compressionProgress.toInt()}%")
-                            }
-                        )
-                    } catch (e: Exception) {
-                        android.util.Log.e("CreatePostViewModel", "Video compression failed for ${index + 1}/$totalMedia", e)
-                        throw Exception("Failed to compress video ${index + 1}: ${e.message}", e)
-                    }
-                    
-                    android.util.Log.d("CreatePostViewModel", "Video compression completed for ${index + 1}/$totalMedia")
-                    
-                    // Update progress after compression completes
-                    UploadStateManager.updateCompressionProgress(
-                        progress = itemCompressionEnd.toInt(),
-                        operation = "Compressed video ${index + 1}/$totalMedia"
-                    )
-                    
-                    // Generate thumbnail
-                    val thumbnailFile = try {
-                        VideoThumbnailGenerator.generate(context, compressedVideoUri)
-                    } catch (e: Exception) {
-                        throw Exception("Failed to generate thumbnail for video ${index + 1}: ${e.message}", e)
-                    }
+                    android.util.Log.d("CreatePostViewModel", "Starting video upload ${index + 1}/$totalMedia")
+
+                    // Skip compression - use original video URI
+                    val videoUri = media.uri
 
                 val videoRef = storage.reference
                     .child("posts/$societyId/$postId/video_$index.mp4")
 
-                val thumbRef = storage.reference
-                    .child("posts/$societyId/$postId/thumb_$index.jpg")
-
-                    // Upload video (60% of upload phase)
+                    // Upload video (100% of upload phase)
                     val videoUploadStart = itemUploadStart
-                    val videoUploadEnd = itemUploadStart + ((itemUploadEnd - itemUploadStart) * 0.6f)
-                    
-                    val videoUploadTask = videoRef.putFile(compressedVideoUri)
+
+                    val videoUploadTask = videoRef.putFile(videoUri)
                     
                     // Add progress listener for video upload
                     videoUploadTask.addOnProgressListener { taskSnapshot ->
                         val totalBytes = taskSnapshot.totalByteCount
                         if (totalBytes > 0) {
                             val uploadPercent = (100.0 * taskSnapshot.bytesTransferred / totalBytes).toInt()
-                            val uploadProgress = videoUploadStart + ((videoUploadEnd - videoUploadStart) * (uploadPercent / 100f))
                             UploadStateManager.updateUploadProgress(
-                                progress = uploadProgress.toInt().coerceAtMost(100),
+                                progress = uploadPercent,
                                 operation = "Uploading video ${index + 1}/$totalMedia ($uploadPercent%)"
                             )
                         }
@@ -413,59 +376,12 @@ class CreatePostViewModel(
                         }
                     }
 
-                    // Upload thumbnail (40% of upload phase)
-                    val thumbUploadStart = videoUploadEnd
-                    val thumbUploadEnd = itemUploadEnd
-                    
-                    val thumbUploadTask = thumbRef.putFile(thumbnailFile.toUri())
-                    
-                    // Add progress listener for thumbnail upload
-                    thumbUploadTask.addOnProgressListener { taskSnapshot ->
-                        val totalBytes = taskSnapshot.totalByteCount
-                        if (totalBytes > 0) {
-                            val uploadPercent = (100.0 * taskSnapshot.bytesTransferred / totalBytes).toInt()
-                            val uploadProgress = thumbUploadStart + ((thumbUploadEnd - thumbUploadStart) * (uploadPercent / 100f))
-                            UploadStateManager.updateUploadProgress(
-                                progress = uploadProgress.toInt().coerceAtMost(100),
-                                operation = "Uploading thumbnail ${index + 1}/$totalMedia ($uploadPercent%)"
-                            )
-                        }
-                    }
-                    
-                    // Wait for thumbnail upload with timeout handling and retry
-                    retryWithBackoff(maxRetries = 3) {
-                        try {
-                            withTimeoutOrNull(2 * 60 * 1000L) { // 2 minutes for thumbnail upload
-                                thumbUploadTask.await()
-                            } ?: throw TimeoutException("Thumbnail upload timeout")
-                        } catch (e: TimeoutException) {
-                            android.util.Log.e("CreatePostViewModel", "Thumbnail upload timeout: ${index + 1}/$totalMedia", e)
-                            throw Exception("Thumbnail upload timed out. Please check your connection and try again.")
-                        } catch (e: Exception) {
-                            android.util.Log.e("CreatePostViewModel", "Thumbnail upload failed: ${index + 1}/$totalMedia", e)
-                            throw Exception("Failed to upload thumbnail ${index + 1}: ${e.message}", e)
-                        }
-                    }
-                    
-                    val thumbUrl = retryWithBackoff(maxRetries = 3) {
-                        try {
-                            withTimeoutOrNull(30 * 1000L) { // 30 seconds for URL retrieval
-                                thumbRef.downloadUrl.await()
-                            } ?: throw TimeoutException("Thumbnail URL timeout")
-                        } catch (e: TimeoutException) {
-                            android.util.Log.e("CreatePostViewModel", "Thumbnail URL timeout: ${index + 1}/$totalMedia", e)
-                            throw Exception("Failed to get thumbnail URL ${index + 1}: Timeout")
-                        } catch (e: Exception) {
-                            android.util.Log.e("CreatePostViewModel", "Thumbnail URL failed: ${index + 1}/$totalMedia", e)
-                            throw Exception("Failed to get thumbnail URL ${index + 1}: ${e.message}", e)
-                        }
-                    }
-
+                    // No thumbnail for simplified upload
                     uploaded.add(
                         MediaItem(
                             url = videoUrl.toString(),
                             type = "video",
-                            thumbnailUrl = thumbUrl.toString()
+                            thumbnailUrl = ""
                         )
                     )
 

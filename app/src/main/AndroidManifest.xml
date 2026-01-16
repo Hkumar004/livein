@@ -6,6 +6,16 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
+    <!-- Foreground Service Permissions -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+
+    <!-- Camera permission for video recording -->
+    <uses-permission android:name="android.permission.CAMERA" />
+
+    <!-- Wake lock for background processing -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+
     <application
         android:name=".App"
         android:allowBackup="true"
@@ -25,6 +35,22 @@
                 <action android:name="com.google.firebase.MESSAGING_EVENT" />
             </intent-filter>
         </service>
+
+        <!-- Video Upload Foreground Service -->
+        <service
+            android:name="com.livein.tenant.service.VideoUploadForegroundService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
+
+        <!-- Upload Notification Receiver -->
+        <receiver
+            android:name="com.livein.tenant.service.UploadNotificationReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.livein.tenant.OPEN_FEED" />
+                <action android:name="com.livein.tenant.CANCEL_UPLOAD" />
+            </intent-filter>
+        </receiver>
 
         <!-- FCM Default Channel -->
         <meta-data

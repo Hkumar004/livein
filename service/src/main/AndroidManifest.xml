@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="com.livein.tenant.service">
+
+    <application>
+        <!-- Video Upload Foreground Service -->
+        <service
+            android:name=".VideoUploadForegroundService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
+
+        <!-- Upload Notification Receiver -->
+        <receiver
+            android:name=".UploadNotificationReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.livein.tenant.OPEN_FEED" />
+                <action android:name="com.livein.tenant.CANCEL_UPLOAD" />
+            </intent-filter>
+        </receiver>
+    </application>
+
+</manifest>
