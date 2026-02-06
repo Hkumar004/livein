@@ -30,6 +30,7 @@ import com.livein.tenant.core.utils.SharedPrefManager
 import com.livein.tenant.firebase.auth.FirebaseAuthManager
 import com.livein.tenant.onboarding.databinding.FragmentRegisterBinding
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.tasks.await
 
 class RegisterFragment : Fragment() {
 
@@ -42,7 +43,6 @@ class RegisterFragment : Fragment() {
     // Instead, use Credential Manager.
     private lateinit var credentialManager: CredentialManager
     private lateinit var firebaseAuth: FirebaseAuth
-    private lateinit var sharedPref: SharedPreferences
     private var isProfileCreated: Boolean = false
 
     override fun onAttach(context: Context) {
@@ -71,21 +71,31 @@ class RegisterFragment : Fragment() {
         super.onViewCreated(view, savedInstanceState)
 
         firebaseAuth = FirebaseAuth.getInstance()
-        sharedPref = requireActivity().getSharedPreferences("pref", Context.MODE_PRIVATE)
-        isProfileCreated = sharedPref.getBoolean("isProfileCreated", false)
+        isProfileCreated = SharedPrefManager.isProfileCreated()
         // Initialize Credential Manager
         credentialManager = CredentialManager.create(requireContext())
+
+        // Setup role dropdown
+        val roles = arrayOf("Tenant", "Homemaker", "Delivery Partner")
+        val adapter = android.widget.ArrayAdapter(requireContext(), android.R.layout.simple_dropdown_item_1line, roles)
+        binding.dropdownRegisterRole.setAdapter(adapter)
+        binding.dropdownRegisterRole.setText(roles[0], false) // Default to Tenant
 
         // Handle registration logic
         binding.buttonRegister.setOnClickListener {
             val email = binding.textMailLogin.text.toString().trim()
             val password = binding.textPassLogin.text.toString().trim()
+            val selectedRole = when (binding.dropdownRegisterRole.text.toString()) {
+                "Homemaker" -> "homemaker"
+                "Delivery Partner" -> "delivery_partner"
+                else -> "tenant"
+            }
 
             if (email.isEmpty() || password.isEmpty()) {
                 Snackbar.make(binding.root, "Please fill in all fields", Snackbar.LENGTH_SHORT)
                     .show()
             } else {
-                registerUser(email, password)
+                registerUser(email, password, selectedRole)
             }
         }
 
@@ -185,21 +195,18 @@ class RegisterFragment : Fragment() {
         }
     }
 
-    private fun registerUser(email: String, password: String) {
+    private fun registerUser(email: String, password: String, selectedRole: String) {
         lifecycleScope.launch {
             try {
                 val user = FirebaseAuthManager.registerWithEmail(email, password)
                 if (user != null) {
-                    Snackbar.make(binding.root, "Registration Successful", Snackbar.LENGTH_SHORT)
-                        .show()
+                    showSnackbar("Registration Successful")
                     navigator?.navigateTo(Destination.AccountSetupFragment)
                 } else {
-                    Snackbar.make(binding.root, "Registration Failed", Snackbar.LENGTH_SHORT)
-                        .show()
+                    showSnackbar("Registration Failed")
                 }
             } catch (e: Exception) {
-                Snackbar.make(binding.root, e.message ?: "An error occurred", Snackbar.LENGTH_SHORT)
-                    .show()
+                showSnackbar(e.message ?: "An error occurred")
             }
         }
     }
@@ -219,20 +226,26 @@ class RegisterFragment : Fragment() {
         }
         binding.root.addView(progressBar)
 
+        val selectedRole = when (binding.dropdownRegisterRole.text.toString()) {
+            "Homemaker" -> "homemaker"
+            "Delivery Partner" -> "delivery_partner"
+            else -> "tenant"
+        }
+        
         val databaseRef = FirebaseDatabase.getInstance().getReference("users").child(uid)
         databaseRef.get().addOnSuccessListener { dataSnapshot ->
             if (dataSnapshot.exists() && dataSnapshot.child("name").value != null) {
-                SharedPrefManager.putString("societyId", dataSnapshot.child("societyId").value.toString())
-                SharedPrefManager.putString("userName", dataSnapshot.child("name").value.toString())
-                SharedPrefManager.putString("societyName", dataSnapshot.child("societyName").value.toString())
+                SharedPrefManager.putString(SharedPrefManager.KEY_USER_ID, uid)
+                SharedPrefManager.putString(SharedPrefManager.KEY_SOCIETY_ID, dataSnapshot.child("societyId").value.toString())
+                SharedPrefManager.putString(SharedPrefManager.KEY_USER_NAME, dataSnapshot.child("name").value.toString())
+                SharedPrefManager.putString(SharedPrefManager.KEY_SOCIETY_NAME, dataSnapshot.child("societyName").value.toString())
 
-                SharedPrefManager.putString("flatDetails",
+                SharedPrefManager.putString(SharedPrefManager.KEY_FLAT_DETAILS,
                     dataSnapshot.child("block").value.toString() +
                             " - ${dataSnapshot.child("apartment_no").value.toString()}"
                 )
-                SharedPrefManager.putString("contactNo", dataSnapshot.child("contact_no").value.toString())
-                val editor = sharedPref.edit()
-                editor.putBoolean("isProfileCreated", true)
+                SharedPrefManager.putString(SharedPrefManager.KEY_CONTACT_NO, dataSnapshot.child("contact_no").value.toString())
+                SharedPrefManager.putBoolean(SharedPrefManager.KEY_IS_PROFILE_CREATED, true)
                 
                 val status = (dataSnapshot.child("status").value as? String) ?: ""
                 val roleRaw = (dataSnapshot.child("role").value as? String) ?: ""
@@ -240,20 +253,26 @@ class RegisterFragment : Fragment() {
                 
                 // Tenant and Owner roles can login without approval, others need "Approved" status
                 val canLogin = status.equals("Approved", ignoreCase = true) || 
-                              (role == "tenant" || role == "owner")
+                               (role == "tenant" || role == "owner") ||
+                               (role == "homemaker" || role == "delivery_partner")
                 
                 if (canLogin) {
-                    editor.putBoolean("isUserVerified", true)
-                    editor.apply()
-                    Log.d(TAG, "checkUserProfile: Verified (role: $role), navigating to Society Shops")
+                    SharedPrefManager.putBoolean(SharedPrefManager.KEY_IS_USER_VERIFIED, true)
+                    Log.d(TAG, "checkUserProfile: Verified (role: $role), navigating to appropriate dashboard")
                     binding.root.removeView(progressBar)
-                    navigator?.navigateTo(Destination.LocalShops) // Navigate to Society Shops by default
+                    
+                    when (role) {
+                        "homemaker" -> navigator?.navigateTo(Destination.HomemakerHomeFragment)
+                        "delivery_partner" -> navigator?.navigateTo(Destination.DeliveryPartnerHomeFragment)
+                        else -> navigator?.navigateTo(Destination.LocalShops) // Default
+                    }
                 } else {
                     Log.d(TAG, "checkUserProfile: Not verified, navigating to AccountApprovalFragment")
                     binding.root.removeView(progressBar)
                     navigator?.navigateTo(Destination.AccountApprovalFragment)
                 }
             } else {
+                // Profile doesn't exist.
                 Log.d(TAG, "checkUserProfile: Name does not exist, navigating to AccountSetupFragment")
                 binding.root.removeView(progressBar)
                 navigator?.navigateTo(Destination.AccountSetupFragment)
@@ -261,11 +280,7 @@ class RegisterFragment : Fragment() {
         }.addOnFailureListener { exception ->
             Log.e(TAG, "checkUserProfile: Failed to retrieve data", exception)
             binding.root.removeView(progressBar)
-            Snackbar.make(
-                binding.root,
-                "Error: Unable to verify profile information.",
-                Snackbar.LENGTH_SHORT
-            ).show()
+            showSnackbar("Error: Unable to verify profile information.")
         }
     }
 

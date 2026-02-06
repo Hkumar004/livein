@@ -5,10 +5,20 @@ import android.content.SharedPreferences
 
 object SharedPrefManager {
     private const val PREF_NAME = "app_preferences"
+    
+    // Keys
+    const val KEY_USER_ID = "userId"
+    const val KEY_SOCIETY_ID = "societyId"
+    const val KEY_ROLE = "role"
+    const val KEY_USER_NAME = "userName"
+    const val KEY_SOCIETY_NAME = "societyName"
+    const val KEY_FLAT_DETAILS = "flatDetails"
+    const val KEY_CONTACT_NO = "contactNo"
+    const val KEY_IS_PROFILE_CREATED = "isProfileCreated"
+    const val KEY_IS_USER_VERIFIED = "isUserVerified"
 
     private lateinit var sharedPreferences: SharedPreferences
 
-    // Initialize SharedPreferences in the application class
     fun initialize(context: Context) {
         sharedPreferences = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
     }
@@ -36,6 +46,9 @@ object SharedPrefManager {
     fun getInt(key: String, defaultValue: Int = 0): Int {
         return sharedPreferences.getInt(key, defaultValue)
     }
+
+    fun isProfileCreated(): Boolean = getBoolean(KEY_IS_PROFILE_CREATED)
+    fun isUserVerified(): Boolean = getBoolean(KEY_IS_USER_VERIFIED)
 
     fun remove(key: String) {
         sharedPreferences.edit().remove(key).apply()

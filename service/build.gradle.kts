@@ -44,8 +44,8 @@ dependencies {
 
     // Firebase
     api(platform(libs.firebase.bom))
-    api(libs.firebase.firestore.ktx)
+    api(libs.firebase.firestore)
 
     // Coroutines
-    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
 }

@@ -3,5 +3,6 @@
     <dimen name="fab1_translation">74dp</dimen>
     <dimen name="fab2_translation">148dp</dimen>
     <dimen name="fab3_translation">222dp</dimen>
-    <dimen name="fab5_translation">296dp</dimen>
+    <dimen name="fab4_translation">296dp</dimen>
+    <dimen name="fab5_translation">370dp</dimen>
 </resources>

@@ -6,6 +6,8 @@ import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import com.razorpay.PaymentResultWithDataListener
+import com.razorpay.PaymentData
 import android.content.Context
 import android.os.Build
 import android.content.Intent
@@ -61,7 +63,9 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import androidx.core.view.isVisible
 
-class MainActivity : AppCompatActivity(), AppNavigator {
+import com.livein.tenant.home.payment.RazorpayCallbackHost
+
+class MainActivity : AppCompatActivity(), AppNavigator, PaymentResultWithDataListener, RazorpayCallbackHost {
 
     private lateinit var binding: ActivityMainBinding
     private lateinit var appUpdateManager: AppUpdateManager
@@ -75,6 +79,18 @@ class MainActivity : AppCompatActivity(), AppNavigator {
     private var currentRole: String? = null // Track current role to detect changes
     private var isDataLoading = false // Flag to prevent multiple simultaneous data loading calls
     private val notificationScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    
+    // Listener for Razorpay callbacks
+    private var paymentResultListener: PaymentResultWithDataListener? = null
+
+    override fun setPaymentResultListener(listener: PaymentResultWithDataListener?) {
+        this.paymentResultListener = listener
+    }
+
+    override fun removePaymentResultListener() {
+        this.paymentResultListener = null
+    }
+
     private val navController: NavController by lazy {
         (supportFragmentManager.findFragmentById(R.id.nav_host_fragment) as NavHostFragment).navController
     }
@@ -208,11 +224,13 @@ class MainActivity : AppCompatActivity(), AppNavigator {
                 R.id.requestFoodFragment,
                 R.id.shopOrdersFragment,
                 R.id.shopOrderDetailsFragment,
-                R.id.socialFeedFragment
+                R.id.socialFeedFragment,
+                R.id.messMenuFragment
             )
 
             val showToolAndNavBar = if (isCandeur40) baseDestinations else baseDestinations + R.id.homeFragment
             val shouldShow = destination.id in showToolAndNavBar
+            
             val visibility = UIChromeController.DestinationVisibility(
                 showAppBarAndBottomNav = shouldShow,
                 showCardExpand = false,
@@ -617,6 +635,7 @@ class MainActivity : AppCompatActivity(), AppNavigator {
         when (menuItem.itemId) {
             R.id.item_menu_profile -> navigateTo(Destination.ProfileFragment)
             R.id.item_menu_settings -> navigateTo(Destination.SettingsFragment)
+            R.id.customerOrdersFragment -> navigateTo(Destination.CustomerOrders)
             R.id.item_menu_visitor -> navigateTo(Destination.VisitorsFragment)
             R.id.item_menu_events -> navigateTo(Destination.AttendingEventsFragment)
             R.id.item_menu_facilities -> navigateTo(Destination.BookedFacilitiesFragment)
@@ -676,7 +695,10 @@ class MainActivity : AppCompatActivity(), AppNavigator {
 
         when (destination) {
             Destination.LoginFragment -> navController.navigate(R.id.action_global_loginFragment, null, navOptionsClearBackStack)
-            Destination.RegisterFragment -> navController.navigate(R.id.action_global_registerFragment, null, navOptions)
+            is Destination.RegisterFragment -> {
+                val bundle = bundleOf("role" to destination.role)
+                navController.navigate(R.id.action_global_registerFragment, bundle, navOptions)
+            }
             Destination.AccountSetupFragment -> navController.navigate(R.id.action_global_accountSetupFragment, null, navOptionsClearBackStack)
             Destination.AccountUpdateFragment -> navController.navigate(R.id.action_global_accountUpdateFragment, null, navOptionsClearBackStack)
             Destination.AccountApprovalFragment -> navController.navigate(R.id.action_global_accountApprovalFragment, null, navOptionsClearBackStack)
@@ -798,6 +820,10 @@ class MainActivity : AppCompatActivity(), AppNavigator {
             }
             Destination.RequestFoodFragment -> navController.navigate(R.id.action_global_requestFoodFragment, null, navOptionsSlide)
             Destination.ProfileFragment -> navController.navigate(R.id.action_global_profileFragment, null, navOptionsSlide)
+            Destination.HomemakerHomeFragment -> navController.navigate(R.id.action_global_homemakerHomeFragment, null, navOptionsClearBackStack)
+            Destination.DeliveryPartnerHomeFragment -> navController.navigate(R.id.action_global_deliveryPartnerHomeFragment, null, navOptionsClearBackStack)
+            Destination.MessMenuFragment -> navController.navigate(R.id.action_global_messMenuFragment, null, navOptionsSlide)
+            Destination.SubscriptionFragment -> navController.navigate(R.id.action_global_subscriptionFragment, null, navOptionsSlide)
             else -> {}
         }
     }
@@ -932,6 +958,9 @@ class MainActivity : AppCompatActivity(), AppNavigator {
                         Log.w("MainActivity", "⚠️ Cannot register FCM token: societyId or userId is empty")
                     }
                     
+                    // Update current role
+                    currentRole = role
+                    
                     // NOTE: Chef-specific dashboard is currently disabled in the user app.
                     // Even if a user has role == "chef", we keep them in the regular tenant flow.
                     // Update bottom navigation AFTER data is loaded and UI is updated
@@ -940,28 +969,24 @@ class MainActivity : AppCompatActivity(), AppNavigator {
                     // IMPORTANT: Set up menu items BEFORE showing UI to ensure visibility is correct
                     setupBottomNavigationForSociety(role)
                     
-                    // Show app bar and bottom navigation, hide loading
-                    // Note: setupOrdersMenuItemVisibility is called inside setupBottomNavigationForSociety
-                    // Menu items should already be set up with correct visibility
-                    showMainUI()
+                    // Note: showMainUI() is now called only for regular users in the navigation logic below
+                    // to prevent UI flash for homemakers/delivery partners
                     
                     // CRITICAL: Enforce menu item visibility AFTER UI is shown using post()
                     // This ensures the visibility is applied when the bottom navigation is actually visible
                     // This is essential for first-time login to work correctly
                     binding.bottomNavigationView.post {
-                        val ordersMenuItem = binding.bottomNavigationView.menu.findItem(R.id.customerOrdersFragment)
-                        if (ordersMenuItem != null && role != null) {
+                        val subMenuItem = binding.bottomNavigationView.menu.findItem(R.id.messMenuFragment)
+                        if (subMenuItem != null) {
                             val roleLower = role.trim().lowercase()
-                            val shouldShowOrders = when (roleLower) {
+                            val shouldShowSub = when (roleLower) {
                                 "tenant", "admin", "owner" -> true
                                 "shop_owner" -> false
                                 else -> false
                             }
                             // Always enforce the correct visibility based on role - this is the source of truth
-                            ordersMenuItem.isVisible = shouldShowOrders
-                            Log.d("MainActivity", "Orders menu item visibility enforced in post() after UI shown: $shouldShowOrders (role: $roleLower)")
-                        } else if (ordersMenuItem != null && role == null) {
-                            Log.w("MainActivity", "Role is null when enforcing menu item visibility - this should not happen after login")
+                            subMenuItem.isVisible = shouldShowSub
+                            Log.d("MainActivity", "Mess Subscription menu item visibility enforced in post() after UI shown: $shouldShowSub (role: $roleLower)")
                         }
                     }
                     
@@ -995,12 +1020,27 @@ class MainActivity : AppCompatActivity(), AppNavigator {
                     }
                     
                     // No pending navigation, proceed with normal flow
-                    // Navigate directly to LocalShopsFragment without calling navigateTo() again
-                    // This prevents infinite loops - we already have the data loaded
                     if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED) && !isFinishing && !isDestroyed) {
-                        navController.navigate(R.id.action_global_localShopsFragment, null, navOptions)
+                        when (role) {
+                            "homemaker" -> {
+                                isDataLoading = false
+                                navigateTo(Destination.HomemakerHomeFragment)
+                            }
+                            "delivery_partner" -> {
+                                isDataLoading = false
+                                navigateTo(Destination.DeliveryPartnerHomeFragment)
+                            }
+                            else -> {
+                                // For regular users, setup UI and navigate
+                                // Important: showMainUI() hides loading and shows app bar/bottom nav
+                                showMainUI()
+                                navController.navigate(R.id.action_global_localShopsFragment, null, navOptions)
+                                isDataLoading = false
+                            }
+                        }
                     } else {
-                        Log.w("MainActivity", "Skipping navigation to LocalShopsFragment; activity not in a valid state")
+                        isDataLoading = false
+                        Log.w("MainActivity", "Skipping navigation; activity not in a valid state")
                     }
                 } else {
                     // User is not approved - ensure SharedPreferences reflects this and navigate to approval screen
@@ -1194,15 +1234,15 @@ class MainActivity : AppCompatActivity(), AppNavigator {
             Log.d("MainActivity", "Request Food menu item hidden (chef features disabled)")
         }
         
-        // For regular users, setup "My Orders" menu item visibility
-        // Shop owners don't have this menu item (they have "My Shop Orders" instead)
+        // For regular users, setup "Mess Subscription" menu item visibility
+        // Shop owners don't have this menu item
         if (!isShopOwner) {
-            // Setup "My Orders" menu item visibility based on user role
+            // Setup "Mess Subscription" menu item visibility based on user role
             // If role is provided, set it immediately (synchronous), otherwise fetch async
             if (role != null) {
-                setupOrdersMenuItemVisibility(role)
+                setupSubscriptionMenuItemVisibility(role)
             } else {
-                setupOrdersMenuItemVisibility()
+                setupSubscriptionMenuItemVisibility()
                 // Don't mark as set up yet if we don't have a role - wait for async fetch
             }
         } else {
@@ -1219,8 +1259,8 @@ class MainActivity : AppCompatActivity(), AppNavigator {
     private fun hideMenuItemsUntilDataLoaded() {
         // Hide menu items immediately to prevent brief appearance
         // Try to hide both menu items (they may not exist yet depending on which menu is loaded)
-        val ordersMenuItem = binding.bottomNavigationView.menu.findItem(R.id.customerOrdersFragment)
-        ordersMenuItem?.isVisible = false
+        val subscriptionMenuItem = binding.bottomNavigationView.menu.findItem(R.id.messMenuFragment)
+        subscriptionMenuItem?.isVisible = false
         
         val shopOrdersMenuItem = binding.bottomNavigationView.menu.findItem(R.id.shopOrdersMenuItem)
         shopOrdersMenuItem?.isVisible = false
@@ -1245,10 +1285,10 @@ class MainActivity : AppCompatActivity(), AppNavigator {
         }
     }
     
-    private fun setupOrdersMenuItemVisibility(role: String? = null) {
-        val ordersMenuItem = binding.bottomNavigationView.menu.findItem(R.id.customerOrdersFragment)
-        if (ordersMenuItem == null) {
-            Log.w("MainActivity", "Orders menu item not found in bottom navigation")
+    private fun setupSubscriptionMenuItemVisibility(role: String? = null) {
+        val subscriptionMenuItem = binding.bottomNavigationView.menu.findItem(R.id.messMenuFragment)
+        if (subscriptionMenuItem == null) {
+            Log.w("MainActivity", "Subscription menu item not found in bottom navigation")
             menuItemsSetup = true // Mark as set up even if menu item not found
             return
         }
@@ -1256,26 +1296,26 @@ class MainActivity : AppCompatActivity(), AppNavigator {
         // If role is provided, set visibility immediately (synchronous)
         if (role != null) {
             val roleLower = role.trim().lowercase()
-            val shouldShowOrders = when (roleLower) {
+            val shouldShowSubscription = when (roleLower) {
                 "tenant", "admin", "owner" -> true
                 "shop_owner" -> false
                 else -> false
             }
             
             // CRITICAL: Set visibility based on role - this is the single source of truth
-            ordersMenuItem.isVisible = shouldShowOrders
+            subscriptionMenuItem.isVisible = shouldShowSubscription
             menuItemsSetup = true
             
-            Log.d("MainActivity", "Orders menu item visibility (sync): $shouldShowOrders (role: $roleLower)")
+            Log.d("MainActivity", "Subscription menu item visibility (sync): $shouldShowSubscription (role: $roleLower)")
             
             // Use post() to ensure visibility is applied after the view is laid out
             // This is critical when bottom nav might not be visible yet
             binding.bottomNavigationView.post {
                 // Re-apply visibility to ensure it's set correctly after view is visible
-                val menuItem = binding.bottomNavigationView.menu.findItem(R.id.customerOrdersFragment)
+                val menuItem = binding.bottomNavigationView.menu.findItem(R.id.messMenuFragment)
                 if (menuItem != null) {
-                    menuItem.isVisible = shouldShowOrders
-                    Log.d("MainActivity", "Orders menu item visibility re-applied in post(): $shouldShowOrders (role: $roleLower)")
+                    menuItem.isVisible = shouldShowSubscription
+                    Log.d("MainActivity", "Subscription menu item visibility re-applied in post(): $shouldShowSubscription (role: $roleLower)")
                 }
             }
             
@@ -1283,11 +1323,11 @@ class MainActivity : AppCompatActivity(), AppNavigator {
         }
         
         // Hide immediately before async call
-        ordersMenuItem.isVisible = false
+        subscriptionMenuItem.isVisible = false
         
         val currentUser = FirebaseAuth.getInstance().currentUser
         if (currentUser == null) {
-            ordersMenuItem.isVisible = false
+            subscriptionMenuItem.isVisible = false
             menuItemsSetup = true // Mark as set up
             return
         }
@@ -1306,25 +1346,25 @@ class MainActivity : AppCompatActivity(), AppNavigator {
                     return@addOnSuccessListener
                 }
                 
-                // Show "My Orders" for tenant, admin, and owner roles
+                // Show "Mess Subscription" for tenant, admin, and owner roles
                 // Hide it for shop_owner role
-                val shouldShowOrders = when (role) {
+                val shouldShowSubscription = when (role) {
                     "tenant", "admin", "owner" -> true
                     "shop_owner" -> false
                     else -> false
                 }
                 
-                ordersMenuItem.isVisible = shouldShowOrders
+                subscriptionMenuItem.isVisible = shouldShowSubscription
                 menuItemsSetup = true // Mark as set up after async call completes
                 currentRole = role // Update current role
-                Log.d("MainActivity", "Orders menu item visibility (async): $shouldShowOrders (role: $role)")
+                Log.d("MainActivity", "Subscription menu item visibility (async): $shouldShowSubscription (role: $role)")
             } else {
-                ordersMenuItem.isVisible = false
+                subscriptionMenuItem.isVisible = false
                 menuItemsSetup = true // Mark as set up
             }
         }.addOnFailureListener {
-            Log.e("MainActivity", "Failed to check user role for orders menu visibility")
-            ordersMenuItem.isVisible = false
+            Log.e("MainActivity", "Failed to check user role for subscription menu visibility")
+            subscriptionMenuItem.isVisible = false
             menuItemsSetup = true // Mark as set up even on failure
         }
     }
@@ -1575,5 +1615,12 @@ class MainActivity : AppCompatActivity(), AppNavigator {
             }
         }
         return result
+    }
+    override fun onPaymentSuccess(razorpayPaymentId: String?, paymentData: PaymentData?) {
+        paymentResultListener?.onPaymentSuccess(razorpayPaymentId, paymentData)
+    }
+
+    override fun onPaymentError(code: Int, response: String?, paymentData: PaymentData?) {
+        paymentResultListener?.onPaymentError(code, response, paymentData)
     }
 }
