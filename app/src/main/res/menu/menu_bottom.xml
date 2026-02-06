@@ -23,9 +23,9 @@
         android:icon="@drawable/ic_selector_polls" />
     
     <item
-        android:title="My Orders"
-        android:id="@+id/customerOrdersFragment"
-        android:icon="@drawable/ic_selector_orders" />
+        android:title="Mess"
+        android:id="@+id/messMenuFragment"
+        android:icon="@drawable/ic_selector_food" />
     
     <item
         android:title="Request Food"

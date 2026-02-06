@@ -1,27 +1,10 @@
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
-    alias(libs.plugins.google.gms.google.services) apply false
+    alias(libs.plugins.google.gms.google.services)
 }
 
-// Conditionally apply Google Services plugin only if google-services.json exists
-// Check both standard locations: module root and src/main/
-val googleServicesFileRoot = file("google-services.json")
-val googleServicesFileMain = file("src/main/google-services.json")
-val googleServicesFile = if (googleServicesFileRoot.exists()) {
-    googleServicesFileRoot
-} else if (googleServicesFileMain.exists()) {
-    googleServicesFileMain
-} else {
-    null
-}
 
-if (googleServicesFile != null) {
-    apply(plugin = "com.google.gms.google-services")
-    println("✅ Google Services plugin applied - found google-services.json at: ${googleServicesFile.absolutePath}")
-} else {
-    println("⚠️ Google Services plugin NOT applied - google-services.json not found in app/ or app/src/main/")
-}
 
 android {
     namespace = "com.livein.tenant"
@@ -69,6 +52,8 @@ android {
     kotlinOptions {
         jvmTarget = JavaVersion.VERSION_17.toString()
     }
+
+
 }
 
 dependencies {
@@ -83,17 +68,16 @@ dependencies {
     implementation(project(":core"))
     implementation(project(":shared"))
     implementation(project(":shops"))
+    implementation(project(":homemaker"))
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.appcompat)
     implementation(libs.material)
     implementation(libs.androidx.activity)
     implementation(libs.androidx.constraintlayout)
-    implementation(libs.firebase.firestore)
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
-
     implementation(libs.androidx.core.splashscreen)
 
     implementation(libs.androidx.navigation.fragment.ktx)
@@ -106,11 +90,11 @@ dependencies {
 
     // MultiDex support for handling large apps
     implementation("androidx.multidex:multidex:2.0.1")
-    implementation(platform("com.google.firebase:firebase-bom:33.8.0"))
-    implementation("com.google.firebase:firebase-auth-ktx")
-    implementation("com.google.firebase:firebase-firestore-ktx")
     implementation("androidx.media3:media3-exoplayer:1.9.0")
     implementation("androidx.media3:media3-ui:1.9.0")
     implementation("androidx.media3:media3-transformer:1.9.0")
     implementation("androidx.media3:media3-common:1.9.0")
+    
+    // Razorpay (Required because MainActivity implements PaymentResultWithDataListener)
+    implementation("com.razorpay:checkout:1.6.40")
 }

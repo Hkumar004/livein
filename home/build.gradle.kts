@@ -59,6 +59,12 @@ dependencies {
     implementation("androidx.viewpager2:viewpager2:1.1.0")
     annotationProcessor(libs.compiler)
 
+    // Razorpay Payment Gateway
+    implementation("com.razorpay:checkout:1.6.40")
+
+    // Firebase Cloud Functions
+    implementation("com.google.firebase:firebase-functions-ktx")
+
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)

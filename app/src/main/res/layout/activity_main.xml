@@ -242,6 +242,7 @@
             app:layout_constraintStart_toStartOf="parent"
             app:menu="@menu/menu_bottom" />
 
+
         <!-- Loading indicator in fragment area - shown while loading society name and user data -->
         <FrameLayout
             android:id="@+id/loadingContainer"

@@ -37,13 +37,14 @@ object UIChromeController {
             // When hiding chrome, ensure loading is not unintentionally shown/hidden here
             binding.loadingContainer.visibility = binding.loadingContainer.visibility
         }
+
     }
 
     fun showMainUI(binding: ActivityMainBinding) {
         binding.loadingContainer.visibility = View.GONE
         binding.cardView.visibility = View.VISIBLE
         binding.bottomNavigationView.visibility = View.VISIBLE
-        // Menu visibility is controlled elsewhere; do not change here
+        // Note: fabMessSubscription visibility will be handled by onDestinationChangedListener
     }
 }
 

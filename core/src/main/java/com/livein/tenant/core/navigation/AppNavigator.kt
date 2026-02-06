@@ -5,7 +5,7 @@ import android.view.View
 
 sealed class Destination {
     object LoginFragment : Destination()
-    object RegisterFragment : Destination()
+    data class RegisterFragment(val role: String? = null) : Destination()
     object AccountSetupFragment : Destination()
     object AccountUpdateFragment : Destination()
     object AccountApprovalFragment : Destination()
@@ -50,6 +50,14 @@ sealed class Destination {
     object CreatePostFragment : Destination()
     data class PostDetailFragment(val postId: String) : Destination()
     object ProfileFragment : Destination()
+
+    // New roles
+    object HomemakerRegisterFragment : Destination()
+    object DeliveryPartnerRegisterFragment : Destination()
+    object HomemakerHomeFragment : Destination()
+    object DeliveryPartnerHomeFragment : Destination()
+    object SubscriptionFragment : Destination()
+    object MessMenuFragment : Destination()
 }
 
 interface AppNavigator {

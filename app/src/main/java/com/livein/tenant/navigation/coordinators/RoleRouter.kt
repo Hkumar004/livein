@@ -22,7 +22,9 @@ object RoleRouter {
         val canLogin = status.equals("Approved", ignoreCase = true) ||
             roleLower == "tenant" ||
             roleLower == "owner" ||
-            roleLower == "chef"
+            roleLower == "chef" ||
+            roleLower == "homemaker" ||
+            roleLower == "delivery_partner"
 
         return RoleResolution(
             roleLower = roleLower,

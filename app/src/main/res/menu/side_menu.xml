@@ -15,6 +15,12 @@
         android:icon="@drawable/ic_settings">
     </item>
 
+    <item
+        android:id="@+id/customerOrdersFragment"
+        android:title="My Orders"
+        android:icon="@drawable/ic_selector_orders">
+    </item>
+
 
 
     <item

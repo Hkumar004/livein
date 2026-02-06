@@ -40,7 +40,6 @@ class LoginFragment : Fragment() {
 
     private lateinit var credentialManager: CredentialManager
     private lateinit var firebaseAuth: FirebaseAuth
-    private lateinit var sharedPref: SharedPreferences
     private var isProfileCreated: Boolean = false
     private var isUserVerified: Boolean = false
 
@@ -74,9 +73,8 @@ class LoginFragment : Fragment() {
 
         try {
             firebaseAuth = FirebaseAuth.getInstance()
-            sharedPref = requireActivity().getSharedPreferences("pref", Context.MODE_PRIVATE)
-            isProfileCreated = sharedPref.getBoolean("isProfileCreated", false)
-            isUserVerified = sharedPref.getBoolean("isUserVerified", false)
+            isProfileCreated = SharedPrefManager.isProfileCreated()
+            isUserVerified = SharedPrefManager.isUserVerified()
             credentialManager = CredentialManager.create(requireContext())
 
             // Check if user is already signed in
@@ -95,8 +93,24 @@ class LoginFragment : Fragment() {
 
     private fun handleExistingUser() {
         if (isProfileCreated) {
+            val societyId = SharedPrefManager.getString(SharedPrefManager.KEY_SOCIETY_ID)
+            
+            // If societyId is missing, re-fetch profile data instead of navigating
+            if (societyId.isEmpty()) {
+                val currentUser = firebaseAuth.currentUser
+                if (currentUser != null) {
+                    checkUserProfile(currentUser.uid)
+                    return
+                }
+            }
+
             if (isUserVerified) {
-                navigator?.navigateTo(Destination.LocalShops) // Navigate to Society Shops by default
+                val role = SharedPrefManager.getString(SharedPrefManager.KEY_ROLE).lowercase()
+                when (role) {
+                    "homemaker" -> navigator?.navigateTo(Destination.HomemakerHomeFragment)
+                    "delivery_partner" -> navigator?.navigateTo(Destination.DeliveryPartnerHomeFragment)
+                    else -> navigator?.navigateTo(Destination.LocalShops)
+                }
             } else {
                 navigator?.navigateTo(Destination.AccountApprovalFragment)
             }
@@ -131,7 +145,7 @@ class LoginFragment : Fragment() {
         }
 
         binding.textRegisterpageRedirect.setOnClickListener {
-            navigator?.navigateTo(Destination.RegisterFragment)
+            navigator?.navigateTo(Destination.RegisterFragment())
         }
     }
 
@@ -240,34 +254,31 @@ class LoginFragment : Fragment() {
         databaseRef.get().addOnSuccessListener { dataSnapshot ->
             if (dataSnapshot.exists() && dataSnapshot.child("name").value != null) {
                 // Save user ID for FCM token management
-                SharedPrefManager.putString("userId", uid)
-                SharedPrefManager.putString("societyId", dataSnapshot.child("societyId").value.toString())
-                SharedPrefManager.putString("userName", dataSnapshot.child("name").value.toString())
-                SharedPrefManager.putString("societyName", dataSnapshot.child("societyName").value.toString())
+                SharedPrefManager.putString(SharedPrefManager.KEY_USER_ID, uid)
+                SharedPrefManager.putString(SharedPrefManager.KEY_SOCIETY_ID, dataSnapshot.child("societyId").value.toString())
+                SharedPrefManager.putString(SharedPrefManager.KEY_USER_NAME, dataSnapshot.child("name").value.toString())
+                SharedPrefManager.putString(SharedPrefManager.KEY_SOCIETY_NAME, dataSnapshot.child("societyName").value.toString())
 
                 SharedPrefManager.putString(
-                    "flatDetails",
+                    SharedPrefManager.KEY_FLAT_DETAILS,
                     dataSnapshot.child("block").value.toString() + " - ${dataSnapshot.child("apartment_no").value.toString()}"
                 )
-                SharedPrefManager.putString("contactNo", dataSnapshot.child("contact_no").value.toString())
-                val editor = sharedPref.edit()
-                editor.putBoolean("isProfileCreated", true)
-                editor.apply()
+                SharedPrefManager.putString(SharedPrefManager.KEY_CONTACT_NO, dataSnapshot.child("contact_no").value.toString())
+                SharedPrefManager.putBoolean(SharedPrefManager.KEY_IS_PROFILE_CREATED, true)
 
                 val status = (dataSnapshot.child("status").value as? String) ?: ""
                 val roleRaw = (dataSnapshot.child("role").value as? String) ?: ""
                 val role = roleRaw.trim().lowercase()
-                
-                // Tenant and Owner roles can login without approval, others need "Approved" status
+                SharedPrefManager.putString(SharedPrefManager.KEY_ROLE, role)
+
+                // Tenant, Owner, Homemaker, and Delivery Partner roles can login without manual approval
                 val canLogin = status.equals("Approved", ignoreCase = true) || 
-                              (role == "tenant" || role == "owner")
+                               (role == "tenant" || role == "owner" || role == "homemaker" || role == "delivery_partner")
                 
                 if (canLogin) {
-                    editor.putBoolean("isUserVerified", true)
-                    editor.apply()
-                    
-                    // CRITICAL: Register for FCM notifications after successful login
-                    val savedSocietyId = SharedPrefManager.getString("societyId")
+                    SharedPrefManager.putBoolean(SharedPrefManager.KEY_IS_USER_VERIFIED, true)
+
+                    val savedSocietyId = SharedPrefManager.getString(SharedPrefManager.KEY_SOCIETY_ID)
                     if (savedSocietyId.isNotEmpty() && uid.isNotEmpty()) {
                         lifecycleScope.launch {
                             try {
@@ -290,7 +301,11 @@ class LoginFragment : Fragment() {
                     }
                     
                     (binding.root as ViewGroup).removeView(progressBar)
-                    navigator?.navigateTo(Destination.LocalShops) // Navigate to Society Shops by default
+                    when (role) {
+                        "homemaker" -> navigator?.navigateTo(Destination.HomemakerHomeFragment)
+                        "delivery_partner" -> navigator?.navigateTo(Destination.DeliveryPartnerHomeFragment)
+                        else -> navigator?.navigateTo(Destination.LocalShops)
+                    }
                 } else {
                     (binding.root as ViewGroup).removeView(progressBar)
                     navigator?.navigateTo(Destination.AccountApprovalFragment)

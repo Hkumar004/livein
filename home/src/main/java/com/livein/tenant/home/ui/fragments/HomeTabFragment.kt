@@ -78,6 +78,7 @@ class HomeTabFragment : Fragment() {
     private lateinit var fab1: FloatingActionButton
     private lateinit var fab2: FloatingActionButton
     private lateinit var fab3: FloatingActionButton
+    private lateinit var fab4: FloatingActionButton
     private lateinit var fab5: FloatingActionButton
 
     private var isAnnouncementsLoaded: Boolean = false
@@ -147,6 +148,10 @@ class HomeTabFragment : Fragment() {
         }
         binding.floatingActionButton3.setOnClickListener {
             navigator?.navigateTo(Destination.VisitorsFragment)
+        }
+        binding.floatingActionButton4.setOnClickListener {
+            // Navigate to the new Mess Menu fragment
+            navigator?.navigateTo(Destination.MessMenuFragment)
         }
         // Remove click listener for shop owners - they can access shops through shops section
         binding.floatingActionButton5.setOnClickListener {
@@ -362,11 +367,13 @@ class HomeTabFragment : Fragment() {
         fab1 = view.findViewById(R.id.floatingActionButton1)
         fab2 = view.findViewById(R.id.floatingActionButton2)
         fab3 = view.findViewById(R.id.floatingActionButton3)
+        fab4 = view.findViewById(R.id.floatingActionButton4)
         fab5 = view.findViewById(R.id.floatingActionButton5)
 
         fab1.visibility = View.INVISIBLE
         fab2.visibility = View.INVISIBLE
         fab3.visibility = View.INVISIBLE
+        fab4.visibility = View.INVISIBLE
         fab5.visibility = View.INVISIBLE
 
         mainFab.setOnClickListener {
@@ -382,6 +389,7 @@ class HomeTabFragment : Fragment() {
         fab1.visibility = View.VISIBLE
         fab2.visibility = View.VISIBLE
         fab3.visibility = View.VISIBLE
+        fab4.visibility = View.VISIBLE
         // Hide fab5 (My Shops) for shop owners - they can access shops through shops section
         fab5.visibility = View.INVISIBLE
         if (isPendingShopOwner) {
@@ -391,6 +399,7 @@ class HomeTabFragment : Fragment() {
         binding.cardApproveVisitor.visibility = View.VISIBLE
         binding.cardNewPost.visibility = View.VISIBLE
         binding.cardCallSecurity.visibility = View.VISIBLE
+        binding.cardMessSubscription.visibility = View.VISIBLE
 
         fab1.animate().translationY(-resources.getDimension(R.dimen.fab1_translation))
             .setDuration(200).start()
@@ -398,9 +407,14 @@ class HomeTabFragment : Fragment() {
             .setDuration(200).start()
         fab3.animate().translationY(-resources.getDimension(R.dimen.fab3_translation))
             .setDuration(200).start()
+        fab4.animate().translationY(-resources.getDimension(R.dimen.fab4_translation))
+            .setDuration(200).start()
         // fab5 animation removed - button is hidden for all users
         binding.cardApproveVisitor.animate()
             .translationY(-resources.getDimension(R.dimen.fab3_translation)).setDuration(200)
+            .start()
+        binding.cardMessSubscription.animate()
+            .translationY(-resources.getDimension(R.dimen.fab4_translation)).setDuration(200)
             .start()
         binding.cardNewPost.animate()
             .translationY(-resources.getDimension(R.dimen.fab2_translation)).setDuration(200)
@@ -435,9 +449,13 @@ class HomeTabFragment : Fragment() {
             .withEndAction { fab2.visibility = View.INVISIBLE }.start()
         fab3.animate().translationY(0f).setDuration(200)
             .withEndAction { fab3.visibility = View.INVISIBLE }.start()
+        fab4.animate().translationY(0f).setDuration(200)
+            .withEndAction { fab4.visibility = View.INVISIBLE }.start()
         // fab5 animation removed - button is hidden for all users
         binding.cardApproveVisitor.animate().translationY(0f).setDuration(200)
             .withEndAction { binding.cardApproveVisitor.visibility = View.INVISIBLE }.start()
+        binding.cardMessSubscription.animate().translationY(0f).setDuration(200)
+            .withEndAction { binding.cardMessSubscription.visibility = View.INVISIBLE }.start()
         binding.cardNewPost.animate().translationY(0f).setDuration(200)
             .withEndAction { binding.cardNewPost.visibility = View.INVISIBLE }.start()
         binding.cardCallSecurity.animate().translationY(0f).setDuration(200)

@@ -15,7 +15,13 @@
     <fragment
         android:id="@+id/registerFragment"
         android:name="com.livein.tenant.onboarding.ui.fragments.RegisterFragment"
-        android:label="Register" />
+        android:label="Register">
+        <argument
+            android:name="role"
+            app:argType="string"
+            app:nullable="true"
+            android:defaultValue="@null" />
+    </fragment>
 
     <fragment
         android:id="@+id/accountSetupFragment"
@@ -280,6 +286,27 @@
                 app:argType="string" />
         </fragment>
 
+        <fragment
+            android:id="@+id/messMenuFragment"
+            android:name="com.livein.tenant.home.ui.fragments.MessMenuFragment"
+            android:label="Mess Menu" />
+
+        <fragment
+            android:id="@+id/subscriptionFragment"
+            android:name="com.livein.tenant.home.ui.fragments.SubscriptionFragment"
+            android:label="Mess" />
+
+
+    <activity
+        android:id="@+id/homemakerHomeFragment"
+        android:name="com.livein.tenant.homemaker.HomemakerActivity"
+        android:label="Homemaker Home" />
+
+    <fragment
+        android:id="@+id/deliveryPartnerHomeFragment"
+        android:name="com.livein.tenant.home.ui.fragments.DeliveryPartnerHomeFragment"
+        android:label="Delivery Partner Home" />
+
     <!-- Global Actions for Every Destination -->
     <action
         android:id="@+id/action_global_loginFragment"
@@ -423,5 +450,21 @@
     <action
         android:id="@+id/action_global_profileFragment"
         app:destination="@id/profileFragment" />
+
+    <action
+        android:id="@+id/action_global_homemakerHomeFragment"
+        app:destination="@id/homemakerHomeFragment" />
+
+    <action
+        android:id="@+id/action_global_deliveryPartnerHomeFragment"
+        app:destination="@id/deliveryPartnerHomeFragment" />
+
+    <action
+        android:id="@+id/action_global_messMenuFragment"
+        app:destination="@id/messMenuFragment" />
+
+    <action
+        android:id="@+id/action_global_subscriptionFragment"
+        app:destination="@id/subscriptionFragment" />
 
 </navigation>
