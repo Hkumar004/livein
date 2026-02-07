@@ -14,7 +14,7 @@ import kotlinx.coroutines.launch
 
 sealed class SubscriptionUiState {
     object Loading : SubscriptionUiState()
-    data class Success(val subscription: UserSubscription?) : SubscriptionUiState()
+    data class Success(val subscriptions: List<UserSubscription>) : SubscriptionUiState()
     data class Error(val message: String) : SubscriptionUiState()
 }
 
@@ -51,42 +51,36 @@ class SubscriptionViewModel : ViewModel() {
     val menuState: StateFlow<MenuUiState> =
         _menuState.asStateFlow()
 
-    private val _childCount = MutableStateFlow(1)
-    val childCount: StateFlow<Int> = _childCount.asStateFlow()
 
-    fun incrementChildCount() {
-        _childCount.value += 1
-    }
-
-    fun decrementChildCount() {
-        if (_childCount.value > 1) {
-            _childCount.value -= 1
-        }
-    }
 
     /* ---------------- SUBSCRIPTION ---------------- */
 
     fun loadSubscription(userId: String) {
         viewModelScope.launch {
+            Log.d(TAG, "loadSubscription: Starting for userId=$userId")
             _subscriptionState.value = SubscriptionUiState.Loading
 
             val societyId = SharedPrefManager.getString("societyId", "")
             if (societyId.isEmpty()) {
+                Log.e(TAG, "loadSubscription: Society ID not found")
                 _subscriptionState.value =
                     SubscriptionUiState.Error("Society ID not found")
                 return@launch
             }
+            Log.d(TAG, "loadSubscription: societyId=$societyId")
 
             repository.getActiveSubscription(userId, societyId)
                 .fold(
                     onSuccess = {
+                        Log.d(TAG, "loadSubscription: Success - Found ${it.size} active subscriptions")
                         _subscriptionState.value =
                             SubscriptionUiState.Success(it)
                     },
                     onFailure = {
+                        Log.e(TAG, "loadSubscription: Failed", it)
                         _subscriptionState.value =
                             SubscriptionUiState.Error(
-                                it.message ?: "Failed to load subscription"
+                                it.message ?: "Failed to load subscriptions"
                             )
                     }
                 )
@@ -123,10 +117,10 @@ class SubscriptionViewModel : ViewModel() {
         plan: SubscriptionPlan,
         onOrderCreated: (String) -> Unit
     ) {
+        Log.d(TAG, "createOrder: Starting for plan=${plan.type.name}, amount=${plan.priceInPaise}")
         _paymentState.value = PaymentUiState.Processing
 
-        val currentChildCount = _childCount.value
-        val totalAmount = plan.priceInPaise * currentChildCount
+        val totalAmount = plan.priceInPaise
 
         val data = hashMapOf(
             "amount" to totalAmount, // ALWAYS paise
@@ -142,15 +136,17 @@ class SubscriptionViewModel : ViewModel() {
                     (result.getData() as? Map<*, *>)?.get("id") as? String
 
                 if (orderId != null) {
+                    Log.d(TAG, "createOrder: Success - orderId=$orderId")
                     _paymentState.value = PaymentUiState.Idle
                     onOrderCreated(orderId)
                 } else {
+                    Log.e(TAG, "createOrder: Failed - orderId is null")
                     _paymentState.value =
                         PaymentUiState.Error("Failed to create order")
                 }
             }
             .addOnFailureListener { e ->
-                Log.e("SubscriptionViewModel", "Order creation error", e)
+                Log.e(TAG, "createOrder: Exception occurred", e)
                 _paymentState.value =
                     PaymentUiState.Error(e.message ?: "Order creation failed")
             }
@@ -163,23 +159,28 @@ class SubscriptionViewModel : ViewModel() {
     fun verifyPayment(
         payment: PaymentResult.Success,
         userId: String,
-        plan: SubscriptionPlan
+        plan: SubscriptionPlan,
+        childInfo: ChildInfo,
+        parentInfo: ParentInfo
     ) {
+        Log.d(TAG, "verifyPayment: Starting - paymentId=${payment.paymentId}, orderId=${payment.orderId}")
+        Log.d(TAG, "verifyPayment: Child=${childInfo.name}, Parent=${parentInfo.parentName}")
         _paymentState.value = PaymentUiState.Processing
 
         val societyId = SharedPrefManager.getString("societyId", "")
         if (societyId.isEmpty()) {
+            Log.e(TAG, "verifyPayment: Society ID not found")
             _paymentState.value =
                 PaymentUiState.Error("Society ID not found")
             return
         }
+        Log.d(TAG, "verifyPayment: societyId=$societyId")
 
         val startDate = repository.nowIso()
         val endDate =
             repository.calculateEndDate(startDate, plan.durationDays)
 
-        val currentChildCount = _childCount.value
-        val totalAmount = plan.priceInPaise * currentChildCount
+        val totalAmount = plan.priceInPaise
 
         val subscriptionData = hashMapOf(
             "userId" to userId,
@@ -188,8 +189,18 @@ class SubscriptionViewModel : ViewModel() {
             "startDate" to startDate,
             "endDate" to endDate,
             "amount" to totalAmount, // paise
-            "numberOfChildren" to currentChildCount,
-            "currency" to "INR"
+            "currency" to "INR",
+            "childInfo" to hashMapOf(
+                "name" to childInfo.name,
+                "age" to childInfo.age,
+                "schoolTiming" to childInfo.schoolTiming,
+                "address" to childInfo.address
+            ),
+            "parentInfo" to hashMapOf(
+                "parentName" to parentInfo.parentName,
+                "phoneNumber" to parentInfo.phoneNumber
+            )
+
         )
 
         val payload = hashMapOf(
@@ -203,14 +214,19 @@ class SubscriptionViewModel : ViewModel() {
             .getHttpsCallable("verifyRazorpayPaymentV2")
             .call(payload)
             .addOnSuccessListener {
+                Log.d(TAG, "verifyPayment: Success - Subscription activated")
                 _paymentState.value =
                     PaymentUiState.Success("Subscription activated successfully")
                 loadSubscription(userId)
             }
             .addOnFailureListener { e ->
-                Log.e("SubscriptionViewModel", "Payment verification error", e)
+                Log.e(TAG, "verifyPayment: Exception occurred", e)
                 _paymentState.value =
                     PaymentUiState.Error(e.message ?: "Payment verification failed")
             }
+    }
+
+    companion object {
+        private const val TAG = "SubscriptionViewModel"
     }
 }

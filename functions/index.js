@@ -110,14 +110,19 @@ exports.verifyRazorpayPaymentV2 = onCall(async (request) => {
     throw new HttpsError("data-loss", "Payment verification failed");
   }
 
-  const { userId, societyId } = subscriptionData;
+  const { userId, societyId, childInfo, parentInfo } = subscriptionData;
 
   if (userId !== auth.uid) {
     throw new HttpsError("permission-denied", "User ID mismatch");
   }
 
+  if (!childInfo || !childInfo.name || !parentInfo || !parentInfo.phoneNumber) {
+    throw new HttpsError("invalid-argument", "Missing child or parent info");
+  }
+
   await admin.database()
     .ref(`mess_subscriptions/${societyId}/${userId}`)
+    .push()
     .set({
       ...subscriptionData,
       razorpay_payment_id,

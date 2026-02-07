@@ -35,7 +35,21 @@ data class SubscriptionPlan(
     }
 }
 
+
+data class ChildInfo(
+    val name: String = "",
+    val age: String = "",
+    val schoolTiming: String = "",
+    val address: String = ""
+)
+
+data class ParentInfo(
+    val parentName: String = "",
+    val phoneNumber: String = ""
+)
+
 data class UserSubscription(
+    val id: String = "",
     val userId: String = "",
     val societyId: String = "",
     val plan: String = "",
@@ -44,9 +58,11 @@ data class UserSubscription(
     val razorpay_payment_id: String = "",
     val razorpay_order_id: String = "",
     val amount: Int = 0, // paise
-    val numberOfChildren: Int = 1,
     val currency: String = "INR",
-    val status: String = "active"
+    val status: String = "active",
+    val childInfo: ChildInfo = ChildInfo(),
+    val parentInfo: ParentInfo = ParentInfo(),
+    val updatedAt: Long = 0  // Firebase server timestamp
 ) {
     fun isCurrentlyActive(): Boolean = try {
         status == "active" &&

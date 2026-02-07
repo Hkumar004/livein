@@ -1,5 +1,6 @@
 package com.livein.tenant.home.data.repository
 
+import android.util.Log
 import com.google.firebase.database.DatabaseReference
 import com.google.firebase.database.FirebaseDatabase
 import com.livein.tenant.home.data.model.MenuRoot
@@ -14,6 +15,7 @@ class SubscriptionRepository {
     private val subscriptionsRef = database.getReference("mess_subscriptions")
 
     suspend fun getActiveMenu(): Result<MenuRoot> = try {
+        Log.d(TAG, "getActiveMenu: Fetching active menu from Firebase")
         val snapshot = menusRef.get().await()
 
         snapshot.children
@@ -21,17 +23,25 @@ class SubscriptionRepository {
                 menuId = it.key ?: ""
             }}
             .firstOrNull { it.menuInfo.isActive }
-            ?.let { Result.success(it) }
-            ?: Result.failure(Exception("No active menu found"))
+            ?.let { 
+                Log.d(TAG, "getActiveMenu: Found active menu - ${it.menuId}")
+                Result.success(it) 
+            }
+            ?: run {
+                Log.w(TAG, "getActiveMenu: No active menu found")
+                Result.failure(Exception("No active menu found"))
+            }
 
     } catch (e: Exception) {
+        Log.e(TAG, "getActiveMenu: Exception occurred", e)
         Result.failure(e)
     }
 
     suspend fun getActiveSubscription(
         userId: String,
         societyId: String
-    ): Result<UserSubscription?> = try {
+    ): Result<List<UserSubscription>> = try {
+        Log.d(TAG, "getActiveSubscription: Fetching for userId=$userId, societyId=$societyId")
 
         val snapshot = subscriptionsRef
             .child(societyId)
@@ -39,10 +49,21 @@ class SubscriptionRepository {
             .get()
             .await()
 
-        val subscription = snapshot.getValue(UserSubscription::class.java)
-        Result.success(subscription?.takeIf { it.isCurrentlyActive() })
+        val subscriptions = snapshot.children.mapNotNull { child ->
+            try {
+                child.getValue(UserSubscription::class.java)?.copy(id = child.key ?: "")
+            } catch (e: Exception) {
+                Log.w(TAG, "getActiveSubscription: Skipping malformed child ${child.key}", e)
+                null
+            }
+        }
+        .filter { it.isCurrentlyActive() }
+
+        Log.d(TAG, "getActiveSubscription: Found ${snapshot.childrenCount} total, ${subscriptions.size} active")
+        Result.success(subscriptions)
 
     } catch (e: Exception) {
+        Log.e(TAG, "getActiveSubscription: Exception occurred", e)
         Result.failure(e)
     }
 
@@ -52,4 +73,8 @@ class SubscriptionRepository {
         java.time.Instant.parse(startIso)
             .plusSeconds(days * 24L * 60 * 60)
             .toString()
+
+    companion object {
+        private const val TAG = "SubscriptionRepository"
+    }
 }
