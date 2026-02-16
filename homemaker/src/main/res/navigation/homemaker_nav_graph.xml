@@ -3,19 +3,53 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/homemaker_nav_graph"
-    app:startDestination="@id/homeFragment">
+    app:startDestination="@id/todaysTasksFragment">
 
     <fragment
-        android:id="@+id/homeFragment"
-        android:name="com.livein.tenant.homemaker.ui.HomeMakerFragment"
-        android:label="Home"
-        tools:layout="@layout/fragment_homemaker">
+        android:id="@+id/todaysTasksFragment"
+        android:name="com.livein.tenant.homemaker.ui.TodaysTasksFragment"
+        android:label="@string/tab_todays_tasks"
+        tools:layout="@layout/fragment_todays_tasks">
+        <action
+            android:id="@+id/action_todaysTasksFragment_to_taskDetailFragment"
+            app:destination="@id/taskDetailFragment" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/menuFragment"
+        android:name="com.livein.tenant.homemaker.ui.MenuFragment"
+        android:label="@string/tab_menu"
+        tools:layout="@layout/fragment_menu" />
+
+    <fragment
+        android:id="@+id/taskDetailFragment"
+        android:name="com.livein.tenant.homemaker.ui.TaskDetailFragment"
+        android:label="@string/task_detail_title"
+        tools:layout="@layout/fragment_task_detail">
+        <argument
+            android:name="assignmentId"
+            app:argType="string" />
+        <argument
+            android:name="childName"
+            app:argType="string" />
+        <argument
+            android:name="societyId"
+            app:argType="string" />
+        <argument
+            android:name="subscriptionId"
+            app:argType="string" />
+        <argument
+            android:name="date"
+            app:argType="string" />
+        <argument
+            android:name="status"
+            app:argType="string" />
     </fragment>
 
     <fragment
         android:id="@+id/homemakerProfileFragment"
         android:name="com.livein.tenant.homemaker.ui.HomemakerProfileFragment"
-        android:label="Profile"
+        android:label="@string/profile_title"
         tools:layout="@layout/fragment_homemaker_profile" />
 
 </navigation>
