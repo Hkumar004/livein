@@ -83,11 +83,15 @@ exports.createRazorpayOrderV2 = onCall(async (request) => {
 
 /***********************
  * verifyRazorpayPayment
+ * Android and iOS both send subscriptionData with childInfo { name, age, schoolTiming, address } and parentInfo { parentName, phoneNumber }.
  ***********************/
 exports.verifyRazorpayPaymentV2 = onCall(async (request) => {
   const { auth, data } = request;
 
+  console.log("[verifyRazorpayPaymentV2] called, auth.uid:", auth?.uid);
+
   if (!auth) {
+    console.error("[verifyRazorpayPaymentV2] FAIL: unauthenticated");
     throw new HttpsError("unauthenticated", "User must be logged in");
   }
 
@@ -98,40 +102,64 @@ exports.verifyRazorpayPaymentV2 = onCall(async (request) => {
     subscriptionData,
   } = data;
 
-  const crypto = require("crypto");
-  const hmac = crypto.createHmac(
-    "sha256",
-    RAZORPAY_KEY_SECRET
-  );
-
-  hmac.update(`${razorpay_order_id}|${razorpay_payment_id}`);
-
-  if (hmac.digest("hex") !== razorpay_signature) {
-    throw new HttpsError("data-loss", "Payment verification failed");
+  if (!subscriptionData || typeof subscriptionData !== "object") {
+    console.error("[verifyRazorpayPaymentV2] FAIL: subscriptionData missing");
+    throw new HttpsError("invalid-argument", "subscriptionData is required");
   }
 
   const { userId, societyId, childInfo, parentInfo } = subscriptionData;
 
+  if (!userId || !societyId) {
+    console.error("[verifyRazorpayPaymentV2] FAIL: userId or societyId missing");
+    throw new HttpsError("invalid-argument", "userId and societyId required");
+  }
+
+  if (!razorpay_order_id || !razorpay_payment_id || !razorpay_signature) {
+    console.error("[verifyRazorpayPaymentV2] FAIL: missing payment ids/signature");
+    throw new HttpsError("invalid-argument", "Payment ids and signature required");
+  }
+
+  const crypto = require("crypto");
+  const hmac = crypto.createHmac("sha256", RAZORPAY_KEY_SECRET);
+  hmac.update(`${razorpay_order_id}|${razorpay_payment_id}`);
+  if (hmac.digest("hex") !== razorpay_signature) {
+    console.error("[verifyRazorpayPaymentV2] FAIL: signature mismatch");
+    throw new HttpsError("data-loss", "Payment verification failed");
+  }
+
   if (userId !== auth.uid) {
+    console.error("[verifyRazorpayPaymentV2] FAIL: userId mismatch", { payloadUserId: userId, authUid: auth.uid });
     throw new HttpsError("permission-denied", "User ID mismatch");
   }
 
   if (!childInfo || !childInfo.name || !parentInfo || !parentInfo.phoneNumber) {
+    console.error("[verifyRazorpayPaymentV2] FAIL: Missing child or parent info", {
+      hasChildInfo: !!childInfo,
+      childName: childInfo?.name,
+      hasParentInfo: !!parentInfo,
+      hasPhone: !!(parentInfo && parentInfo.phoneNumber),
+    });
     throw new HttpsError("invalid-argument", "Missing child or parent info");
   }
 
-  await admin.database()
-    .ref(`mess_subscriptions/${societyId}/${userId}`)
-    .push()
-    .set({
-      ...subscriptionData,
-      razorpay_payment_id,
-      razorpay_order_id,
-      status: "active",
-      updatedAt: admin.database.ServerValue.TIMESTAMP,
-    });
+  const dbPath = `mess_subscriptions/${societyId}/${userId}`;
+  const payload = {
+    ...subscriptionData,
+    razorpay_payment_id,
+    razorpay_order_id,
+    status: "active",
+    updatedAt: admin.database.ServerValue.TIMESTAMP,
+  };
 
-  return { success: true };
+  try {
+    const ref = admin.database().ref(dbPath).push();
+    await ref.set(payload);
+    console.log("[verifyRazorpayPaymentV2] SUCCESS: wrote to", dbPath + "/" + ref.key);
+    return { success: true };
+  } catch (dbErr) {
+    console.error("[verifyRazorpayPaymentV2] FAIL: database write", dbPath, dbErr.message);
+    throw new HttpsError("internal", "Failed to store subscription: " + dbErr.message);
+  }
 });
 
 /***********************
