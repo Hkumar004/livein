@@ -4,8 +4,8 @@ import android.content.Context
 import android.content.SharedPreferences
 
 object SharedPrefManager {
-    private const val PREF_NAME = "app_preferences"
-    
+    private const val PREF_NAME = "pref"
+
     // Keys
     const val KEY_USER_ID = "userId"
     const val KEY_SOCIETY_ID = "societyId"

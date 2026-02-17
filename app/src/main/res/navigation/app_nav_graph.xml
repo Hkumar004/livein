@@ -302,9 +302,9 @@
         android:name="com.livein.tenant.homemaker.HomemakerActivity"
         android:label="Homemaker Home" />
 
-    <fragment
+    <activity
         android:id="@+id/deliveryPartnerHomeFragment"
-        android:name="com.livein.tenant.home.ui.fragments.DeliveryPartnerHomeFragment"
+        android:name="com.livein.tenant.delivery_partner.DeliveryPartnerActivity"
         android:label="Delivery Partner Home" />
 
     <!-- Global Actions for Every Destination -->

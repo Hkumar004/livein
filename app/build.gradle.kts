@@ -69,6 +69,7 @@ dependencies {
     implementation(project(":shared"))
     implementation(project(":shops"))
     implementation(project(":homemaker"))
+    implementation(project(":delivery_partner"))
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.appcompat)
