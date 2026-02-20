@@ -9,6 +9,7 @@
  */
 
 const { defineSecret } = require("firebase-functions/params");
+const { getRazorpayConfig } = require("./environment");
 
 const razorpayKeyId = defineSecret("RAZORPAY_KEY_ID");
 const razorpayKeySecret = defineSecret("RAZORPAY_KEY_SECRET");
@@ -17,14 +18,23 @@ const razorpayKeySecret = defineSecret("RAZORPAY_KEY_SECRET");
 const razorpayParamSecrets = [razorpayKeyId, razorpayKeySecret];
 
 /**
+ * Get Razorpay config from params (secrets) or fallback to env (secret_environment_variables).
  * Call from inside a callable that has secrets: razorpayParamSecrets.
  * @returns {{ keyId: string, keySecret: string }}
  */
 function getRazorpayConfigFromParams() {
-  return {
-    keyId: razorpayKeyId.value(),
-    keySecret: razorpayKeySecret.value(),
-  };
+  try {
+    const fromParams = {
+      keyId: razorpayKeyId.value(),
+      keySecret: razorpayKeySecret.value(),
+    };
+    if (fromParams.keySecret && fromParams.keySecret.length > 0) {
+      return fromParams;
+    }
+  } catch {
+    // params .value() may not be set when secrets are injected as env vars
+  }
+  return getRazorpayConfig();
 }
 
 module.exports = {

@@ -20,11 +20,16 @@ function getRazorpayConfig(override) {
     };
   }
 
-  // 2nd gen: config() throws; try CLOUD_RUNTIME_CONFIG if set (some runtimes still inject it).
-  if (process.env.K_CONFIGURATION && process.env.CLOUD_RUNTIME_CONFIG) {
+  // 2nd gen: prefer env vars (secret_environment_variables are injected as RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET).
+  if (process.env.K_CONFIGURATION) {
+    const fromEnv = {
+      keyId: process.env.RAZORPAY_KEY_ID || "",
+      keySecret: process.env.RAZORPAY_KEY_SECRET || "",
+    };
+    if (fromEnv.keySecret) return fromEnv;
     try {
-      const parsed = JSON.parse(process.env.CLOUD_RUNTIME_CONFIG);
-      const r = parsed.razorpay || {};
+      const parsed = process.env.CLOUD_RUNTIME_CONFIG && JSON.parse(process.env.CLOUD_RUNTIME_CONFIG);
+      const r = parsed?.razorpay || {};
       if (r.key_secret) {
         return {
           keyId: (r.key_id && String(r.key_id)) || "",
@@ -34,6 +39,7 @@ function getRazorpayConfig(override) {
     } catch {
       // ignore
     }
+    return fromEnv;
   }
 
   try {
