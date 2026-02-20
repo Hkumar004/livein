@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- App name -->
+    <string name="app_name">Homemaker</string>
+    
+    <!-- Tab titles -->
+    <string name="tab_todays_tasks">Today\'s Tasks</string>
+    <string name="tab_menu">Menu</string>
+    
+    <!-- Today's Tasks -->
+    <string name="todays_tasks_title">Today\'s Tasks</string>
+    <string name="select_date">Select Date</string>
+    <string name="stats_total">Total</string>
+    <string name="stats_pending">Pending</string>
+    <string name="stats_completed">Completed</string>
+    
+    <!-- Assignment list -->
+    <string name="no_tasks_for_date">No tasks for this date</string>
+    <string name="tasks_empty_message">Your daily cooking tasks will appear here.</string>
+    <string name="loading_tasks">Loading tasks…</string>
+    
+    <!-- What to cook today -->
+    <string name="what_to_cook_today">What to cook today</string>
+    <string name="no_work_today">No work today</string>
+    <string name="enjoy_day_off">Enjoy your day off. See you tomorrow!</string>
+    <string name="loading_menu">Loading menu…</string>
+    <string name="no_menu_for_today">No menu set for today.</string>
+    
+    <!-- Task Detail -->
+    <string name="task_detail_title">Task Details</string>
+    <string name="child_name">Child Name</string>
+    <string name="society_id">Society ID</string>
+    <string name="subscription_id">Subscription ID</string>
+    <string name="date">Date</string>
+    <string name="current_status">Current Status</string>
+    
+    <!-- Status update buttons -->
+    <string name="btn_food_in_progress">Food in progress</string>
+    <string name="btn_food_making_completed">Food making completed</string>
+    <string name="btn_food_delivery_completed">Food delivery completed to delivery partner</string>
+    
+    <!-- Status labels -->
+    <string name="status_pending">Pending</string>
+    <string name="status_in_progress">In progress</string>
+    <string name="status_making_completed">Making completed</string>
+    <string name="status_handed_to_delivery">Handed to delivery</string>
+    <string name="status_prepared">Prepared</string>
+    
+    <!-- Menu -->
+    <string name="menu_title">Menu</string>
+    <string name="lunch_price">Lunch Price: ₹%d</string>
+    <string name="no_menu">No menu</string>
+    <string name="no_menu_message">When your society\'s mess menu is published, it will appear here.</string>
+    
+    <!-- Days of week -->
+    <string name="monday">Monday</string>
+    <string name="tuesday">Tuesday</string>
+    <string name="wednesday">Wednesday</string>
+    <string name="thursday">Thursday</string>
+    <string name="friday">Friday</string>
+    <string name="saturday">Saturday</string>
+    
+    <!-- Error messages -->
+    <string name="error_loading_tasks">Failed to load tasks: %s</string>
+    <string name="error_updating_status">Failed to update status: %s</string>
+    <string name="error_loading_menu">Failed to load menu: %s</string>
+    <string name="error_no_user_data">User data not found. Please log in again.</string>
+    
+    <!-- Success messages -->
+    <string name="status_updated_successfully">Status updated successfully</string>
+    
+    <!-- Profile -->
+    <string name="profile_title">Profile</string>
+    <string name="logout">Logout</string>
+    <string name="welcome_homemaker">Welcome, %s</string>
+    <string name="role_homemaker">Homemaker</string>
+</resources>

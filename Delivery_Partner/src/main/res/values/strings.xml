@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Delivery Partner</string>
+    
+    <!-- Navigation -->
+    <string name="tab_todays_deliveries">Today\'s Deliveries</string>
+    <string name="tab_menu">Menu</string>
+    <string name="menu_profile">Profile</string>
+    <string name="menu_logout">Logout</string>
+    
+    <!-- Today's Deliveries -->
+    <string name="todays_deliveries_title">Today\'s Deliveries</string>
+    <string name="select_date">Select Date</string>
+    <string name="stats_total">Total</string>
+    <string name="stats_pending">Pending</string>
+    <string name="stats_delivered">Delivered</string>
+    <string name="stats_cancelled">Cancelled</string>
+    
+    <string name="no_deliveries_for_date">No deliveries for this date</string>
+    <string name="deliveries_empty_message">Your daily delivery assignments will appear here.</string>
+    <string name="loading_deliveries">Loading deliveries…</string>
+    
+    <!-- Delivery Detail -->
+    <string name="delivery_detail_title">Delivery Details</string>
+    <string name="child_name">Child Name</string>
+    <string name="society_id">Society ID</string>
+    <string name="subscription_id">Subscription ID</string>
+    <string name="date">Date</string>
+    <string name="current_status">Current Status</string>
+    
+    <!-- Status update buttons -->
+    <string name="btn_taken_from_homemaker">Food taken from the homemaker</string>
+    <string name="btn_delivered_to_child">Food delivered to the child</string>
+    <string name="btn_cancel_delivery">Food delivery cancelled</string>
+    
+    <!-- Status labels -->
+    <string name="status_pending">Pending</string>
+    <string name="status_taken_from_hm">Taken from HM</string>
+    <string name="status_delivered">Delivered</string>
+    <string name="status_cancelled">Cancelled</string>
+    
+    <!-- Cancellation -->
+    <string name="cancel_delivery_title">Cancel Delivery</string>
+    <string name="cancel_reason_hint">Reason for cancelling delivery</string>
+    <string name="btn_submit_cancellation">Submit</string>
+    <string name="cancellation_reason_label">Cancellation Reason:</string>
+    
+    <!-- Menu -->
+    <string name="menu_title">Menu</string>
+    <string name="lunch_price">Lunch Price: ₹%d</string>
+    <string name="no_menu">No menu</string>
+    <string name="no_menu_message">When your society\'s mess menu is published, it will appear here.</string>
+    <string name="error_loading_menu">Failed to load menu</string>
+    
+    <!-- Days of week -->
+    <string name="monday">Monday</string>
+    <string name="tuesday">Tuesday</string>
+    <string name="wednesday">Wednesday</string>
+    <string name="thursday">Thursday</string>
+    <string name="friday">Friday</string>
+    <string name="saturday">Saturday</string>
+    
+    <!-- Profile -->
+    <string name="profile_title">Profile</string>
+    <string name="logout">Logout</string>
+    <string name="welcome_delivery_partner">Welcome, %s</string>
+    <string name="role_delivery_partner">Delivery Partner</string>
+    
+    <!-- Success/Error -->
+    <string name="status_updated_successfully">Status updated successfully</string>
+    <string name="error_loading_deliveries">Failed to load deliveries: %s</string>
+    <string name="error_updating_status">Failed to update status</string>
+    <string name="error_no_user_data">User data not found. Please log in again.</string>
+</resources>

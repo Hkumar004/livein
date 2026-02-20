@@ -58,8 +58,7 @@ class AccountSetupFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
-        sharedPref = this.requireActivity().getSharedPreferences("pref", Context.MODE_PRIVATE)
-        isProfileCreated = sharedPref.getBoolean("isProfileCreated", false)
+        isProfileCreated = SharedPrefManager.isProfileCreated()
         val options = resources.getStringArray(R.array.you_are_options)
         val youAreAdapter =
                 ArrayAdapter(requireContext(), android.R.layout.simple_dropdown_item_1line, options)

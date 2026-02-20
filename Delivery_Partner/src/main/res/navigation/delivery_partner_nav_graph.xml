@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<navigation xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/delivery_partner_nav_graph"
+    app:startDestination="@id/todaysDeliveriesFragment">
+
+    <fragment
+        android:id="@+id/todaysDeliveriesFragment"
+        android:name="com.livein.tenant.delivery_partner.ui.TodaysDeliveriesFragment"
+        android:label="@string/tab_todays_deliveries"
+        tools:layout="@layout/fragment_todays_deliveries">
+        <action
+            android:id="@+id/action_todaysDeliveriesFragment_to_deliveryDetailFragment"
+            app:destination="@id/deliveryDetailFragment" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/menuFragment"
+        android:name="com.livein.tenant.delivery_partner.ui.DeliveryMenuFragment"
+        android:label="@string/tab_menu"
+        tools:layout="@layout/fragment_delivery_menu" />
+
+    <fragment
+        android:id="@+id/deliveryDetailFragment"
+        android:name="com.livein.tenant.delivery_partner.ui.DeliveryDetailFragment"
+        android:label="@string/delivery_detail_title"
+        tools:layout="@layout/fragment_delivery_detail">
+        <argument
+            android:name="assignmentId"
+            app:argType="string" />
+        <argument
+            android:name="childName"
+            app:argType="string" />
+        <argument
+            android:name="societyId"
+            app:argType="string" />
+        <argument
+            android:name="subscriptionId"
+            app:argType="string" />
+        <argument
+            android:name="date"
+            app:argType="string" />
+        <argument
+            android:name="status"
+            app:argType="string" />
+        <argument
+            android:name="cancellationReason"
+            app:argType="string"
+            app:nullable="true"
+            android:defaultValue="@null" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/deliveryPartnerProfileFragment"
+        android:name="com.livein.tenant.delivery_partner.ui.DeliveryProfileFragment"
+        android:label="@string/profile_title"
+        tools:layout="@layout/fragment_delivery_profile" />
+
+</navigation>

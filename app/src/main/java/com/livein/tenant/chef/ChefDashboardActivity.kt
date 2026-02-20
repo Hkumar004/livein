@@ -2,7 +2,6 @@ package com.livein.tenant.chef
 
 import android.animation.AnimatorListenerAdapter
 import android.animation.ValueAnimator
-import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.util.Log
@@ -19,8 +18,8 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.database.FirebaseDatabase
 import com.google.firebase.database.ValueEventListener
 import com.livein.tenant.R
-import com.livein.tenant.core.navigation.Destination
 import com.livein.tenant.core.navigation.AppNavigator
+import com.livein.tenant.core.navigation.Destination
 import com.livein.tenant.core.utils.SharedPrefManager
 import com.livein.tenant.databinding.ActivityChefDashboardBinding
 import com.livein.tenant.firebase.chef.ChefRequest
@@ -69,20 +68,20 @@ class ChefDashboardActivity : AppCompatActivity(), AppNavigator {
 
     private fun setupUI() {
         // Setup expandable card animation
-        binding.cardExpandMoredetails.viewTreeObserver.addOnPreDrawListener(object : ViewTreeObserver.OnPreDrawListener {
-            override fun onPreDraw(): Boolean {
-                binding.cardExpandMoredetails.viewTreeObserver.removeOnPreDrawListener(this)
-                targetHeight = binding.cardExpandMoredetails.height
-                binding.cardExpandMoredetails.layoutParams.height = 0
-                binding.cardExpandMoredetails.visibility = View.INVISIBLE
-                return true
-            }
-        })
+        binding.cardExpandMoredetails.viewTreeObserver.addOnPreDrawListener(
+                object : ViewTreeObserver.OnPreDrawListener {
+                    override fun onPreDraw(): Boolean {
+                        binding.cardExpandMoredetails.viewTreeObserver.removeOnPreDrawListener(this)
+                        targetHeight = binding.cardExpandMoredetails.height
+                        binding.cardExpandMoredetails.layoutParams.height = 0
+                        binding.cardExpandMoredetails.visibility = View.INVISIBLE
+                        return true
+                    }
+                }
+        )
 
         // Click on name to expand/collapse details
-        binding.textViewName.setOnClickListener {
-            toggleCard()
-        }
+        binding.textViewName.setOnClickListener { toggleCard() }
     }
 
     private fun setupDrawer() {
@@ -151,35 +150,41 @@ class ChefDashboardActivity : AppCompatActivity(), AppNavigator {
         val societyName = SharedPrefManager.getString("societyName")
         val contactNo = SharedPrefManager.getString("contactNo")
         val flatDetails = SharedPrefManager.getString("flatDetails")
-        
+
         // For chefs, flatDetails might be empty, so show kitchen name if available
         val user = auth.currentUser
         if (user != null) {
-            FirebaseDatabase.getInstance().getReference("users").child(user.uid)
-                .child("kitchenName")
-                .get()
-                .addOnSuccessListener { snapshot ->
-                    val kitchenName = snapshot.value as? String ?: ""
-                    binding.textViewName.text = userName.ifEmpty { "Chef" }
-                    val displayText = if (kitchenName.isNotEmpty()) {
-                        "$societyName | $kitchenName"
-                    } else if (flatDetails.isNotEmpty()) {
-                        "$societyName | $flatDetails"
-                    } else {
-                        societyName
+            FirebaseDatabase.getInstance()
+                    .getReference("users")
+                    .child(user.uid)
+                    .child("kitchenName")
+                    .get()
+                    .addOnSuccessListener { snapshot ->
+                        val kitchenName = snapshot.value as? String ?: ""
+                        binding.textViewName.text = userName.ifEmpty { "Chef" }
+                        val displayText =
+                                if (kitchenName.isNotEmpty()) {
+                                    "$societyName | $kitchenName"
+                                } else if (flatDetails.isNotEmpty()) {
+                                    "$societyName | $flatDetails"
+                                } else {
+                                    societyName
+                                }
+                        binding.textView18.text = displayText
+                        binding.textView19.text = contactNo
                     }
-                    binding.textView18.text = displayText
-                    binding.textView19.text = contactNo
-                }
-                .addOnFailureListener {
-                    // Fallback if kitchen name fetch fails
-                    binding.textViewName.text = userName.ifEmpty { "Chef" }
-                    binding.textView18.text = if (flatDetails.isNotEmpty()) "$societyName | $flatDetails" else societyName
-                    binding.textView19.text = contactNo
-                }
+                    .addOnFailureListener {
+                        // Fallback if kitchen name fetch fails
+                        binding.textViewName.text = userName.ifEmpty { "Chef" }
+                        binding.textView18.text =
+                                if (flatDetails.isNotEmpty()) "$societyName | $flatDetails"
+                                else societyName
+                        binding.textView19.text = contactNo
+                    }
         } else {
             binding.textViewName.text = userName.ifEmpty { "Chef" }
-            binding.textView18.text = if (flatDetails.isNotEmpty()) "$societyName | $flatDetails" else societyName
+            binding.textView18.text =
+                    if (flatDetails.isNotEmpty()) "$societyName | $flatDetails" else societyName
             binding.textView19.text = contactNo
         }
     }
@@ -195,37 +200,45 @@ class ChefDashboardActivity : AppCompatActivity(), AppNavigator {
 
         Log.d("ChefDashboard", "Starting listeners for societyId: $societyId, chefId: ${user.uid}")
 
-        pendingListener = repo.listenPendingForSociety(
-            societyId = societyId,
-            onList = { list ->
-                Log.d("ChefDashboard", "New orders received: ${list.size}")
-                newOrdersAdapter.submitList(list)
-                // Update empty state visibility
-                if (currentTab == "new_orders") {
-                    binding.tvEmptyNewOrders.visibility = if (list.isEmpty()) View.VISIBLE else View.GONE
-                }
-            },
-            onError = { 
-                Log.e("ChefDashboard", "Error loading pending orders: ${it.message}", it)
-                Toast.makeText(this, "Error: ${it.message}", Toast.LENGTH_LONG).show()
-            }
-        )
+        pendingListener =
+                repo.listenPendingForSociety(
+                        societyId = societyId,
+                        onList = { list ->
+                            Log.d("ChefDashboard", "New orders received: ${list.size}")
+                            newOrdersAdapter.submitList(list)
+                            // Update empty state visibility
+                            if (currentTab == "new_orders") {
+                                binding.tvEmptyNewOrders.visibility =
+                                        if (list.isEmpty()) View.VISIBLE else View.GONE
+                            }
+                        },
+                        onError = {
+                            Log.e(
+                                    "ChefDashboard",
+                                    "Error loading pending orders: ${it.message}",
+                                    it
+                            )
+                            Toast.makeText(this, "Error: ${it.message}", Toast.LENGTH_LONG).show()
+                        }
+                )
 
-        activeListener = repo.listenActiveForChef(
-            chefId = user.uid,
-            onList = { list ->
-                Log.d("ChefDashboard", "Active orders received: ${list.size}")
-                activeOrdersAdapter.submitList(list)
-                // Update empty state visibility
-                if (currentTab == "my_orders") {
-                    binding.tvEmptyMyOrders.visibility = if (list.isEmpty()) View.VISIBLE else View.GONE
-                }
-            },
-            onError = { 
-                Log.e("ChefDashboard", "Error loading active orders: ${it.message}", it)
-                Toast.makeText(this, "Error: ${it.message}", Toast.LENGTH_LONG).show()
-            }
-        )
+        activeListener =
+                repo.listenActiveForChef(
+                        chefId = user.uid,
+                        onList = { list ->
+                            Log.d("ChefDashboard", "Active orders received: ${list.size}")
+                            activeOrdersAdapter.submitList(list)
+                            // Update empty state visibility
+                            if (currentTab == "my_orders") {
+                                binding.tvEmptyMyOrders.visibility =
+                                        if (list.isEmpty()) View.VISIBLE else View.GONE
+                            }
+                        },
+                        onError = {
+                            Log.e("ChefDashboard", "Error loading active orders: ${it.message}", it)
+                            Toast.makeText(this, "Error: ${it.message}", Toast.LENGTH_LONG).show()
+                        }
+                )
     }
 
     private fun acceptRequest(request: ChefRequest) {
@@ -236,17 +249,32 @@ class ChefDashboardActivity : AppCompatActivity(), AppNavigator {
         uiScope.launch {
             try {
                 repo.acceptRequestWithTransaction(
-                    requestId = request.requestId,
-                    chefId = user.uid,
-                    chefName = chefName,
-                    chefPhone = chefPhone
+                        requestId = request.requestId,
+                        chefId = user.uid,
+                        chefName = chefName,
+                        chefPhone = chefPhone
                 )
-                Toast.makeText(this@ChefDashboardActivity, "Order accepted successfully!", Toast.LENGTH_SHORT).show()
+                Toast.makeText(
+                                this@ChefDashboardActivity,
+                                "Order accepted successfully!",
+                                Toast.LENGTH_SHORT
+                        )
+                        .show()
             } catch (e: IllegalStateException) {
-                Toast.makeText(this@ChefDashboardActivity, "Order already taken", Toast.LENGTH_SHORT).show()
+                Toast.makeText(
+                                this@ChefDashboardActivity,
+                                "Order already taken",
+                                Toast.LENGTH_SHORT
+                        )
+                        .show()
             } catch (e: Exception) {
                 Log.e("ChefDashboard", "Error accepting request: ${e.message}", e)
-                Toast.makeText(this@ChefDashboardActivity, "Failed: ${e.message}", Toast.LENGTH_LONG).show()
+                Toast.makeText(
+                                this@ChefDashboardActivity,
+                                "Failed: ${e.message}",
+                                Toast.LENGTH_LONG
+                        )
+                        .show()
             }
         }
     }
@@ -255,10 +283,20 @@ class ChefDashboardActivity : AppCompatActivity(), AppNavigator {
         uiScope.launch {
             try {
                 repo.markCompleted(request.requestId)
-                Toast.makeText(this@ChefDashboardActivity, "Order marked as completed!", Toast.LENGTH_SHORT).show()
+                Toast.makeText(
+                                this@ChefDashboardActivity,
+                                "Order marked as completed!",
+                                Toast.LENGTH_SHORT
+                        )
+                        .show()
             } catch (e: Exception) {
                 Log.e("ChefDashboard", "Error marking completed: ${e.message}", e)
-                Toast.makeText(this@ChefDashboardActivity, "Failed: ${e.message}", Toast.LENGTH_LONG).show()
+                Toast.makeText(
+                                this@ChefDashboardActivity,
+                                "Failed: ${e.message}",
+                                Toast.LENGTH_LONG
+                        )
+                        .show()
             }
         }
     }
@@ -274,33 +312,37 @@ class ChefDashboardActivity : AppCompatActivity(), AppNavigator {
 
     private fun expandCard(card: CardView) {
         card.visibility = View.VISIBLE
-        val animator = ValueAnimator.ofInt(0, targetHeight).apply {
-            duration = 300
-            interpolator = AccelerateDecelerateInterpolator()
-            addUpdateListener { valueAnimator ->
-                card.layoutParams.height = valueAnimator.animatedValue as Int
-                card.requestLayout()
-            }
-        }
+        val animator =
+                ValueAnimator.ofInt(0, targetHeight).apply {
+                    duration = 300
+                    interpolator = AccelerateDecelerateInterpolator()
+                    addUpdateListener { valueAnimator ->
+                        card.layoutParams.height = valueAnimator.animatedValue as Int
+                        card.requestLayout()
+                    }
+                }
         animator.start()
     }
 
     private fun collapseCard(card: CardView) {
         val initialHeight = card.height
-        val animator = ValueAnimator.ofInt(initialHeight, 0).apply {
-            duration = 300
-            interpolator = AccelerateDecelerateInterpolator()
-            addUpdateListener { valueAnimator ->
-                card.layoutParams.height = valueAnimator.animatedValue as Int
-                card.requestLayout()
-            }
-            addListener(object : AnimatorListenerAdapter() {
-                override fun onAnimationEnd(animation: android.animation.Animator) {
-                    card.visibility = View.INVISIBLE
-                    card.alpha = 1f
+        val animator =
+                ValueAnimator.ofInt(initialHeight, 0).apply {
+                    duration = 300
+                    interpolator = AccelerateDecelerateInterpolator()
+                    addUpdateListener { valueAnimator ->
+                        card.layoutParams.height = valueAnimator.animatedValue as Int
+                        card.requestLayout()
+                    }
+                    addListener(
+                            object : AnimatorListenerAdapter() {
+                                override fun onAnimationEnd(animation: android.animation.Animator) {
+                                    card.visibility = View.INVISIBLE
+                                    card.alpha = 1f
+                                }
+                            }
+                    )
                 }
-            })
-        }
         animator.start()
     }
 
@@ -334,12 +376,12 @@ class ChefDashboardActivity : AppCompatActivity(), AppNavigator {
     private fun logout() {
         FirebaseAuth.getInstance().signOut()
         // Clear SharedPreferences
-        val sharedPref = getSharedPreferences("pref", Context.MODE_PRIVATE)
-        sharedPref.edit().clear().apply()
+        SharedPrefManager.clear()
         // Navigate to login
-        val intent = Intent(this, com.livein.tenant.ui.main.MainActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
-        }
+        val intent =
+                Intent(this, com.livein.tenant.ui.main.MainActivity::class.java).apply {
+                    flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+                }
         startActivity(intent)
         finish()
     }

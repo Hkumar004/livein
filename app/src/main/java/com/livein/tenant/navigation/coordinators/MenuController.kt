@@ -1,6 +1,5 @@
 package com.livein.tenant.navigation.coordinators
 
-import android.content.Context
 import android.view.MenuItem
 import android.widget.Toast
 import androidx.navigation.NavController
@@ -22,63 +21,69 @@ import com.livein.tenant.ui.main.MainActivity
 object MenuController {
 
     fun handleSelection(
-        activity: MainActivity,
-        item: MenuItem,
-        binding: ActivityMainBinding,
-        navController: NavController,
-        navOptions: NavOptions,
-        navOptionsClearBackStack: NavOptions
+            activity: MainActivity,
+            item: MenuItem,
+            binding: ActivityMainBinding,
+            navController: NavController,
+            navOptions: NavOptions,
+            navOptionsClearBackStack: NavOptions
     ): Boolean {
         // Handle "My Shop Orders" for shop owners - this is a custom menu item not in nav graph
         if (item.itemId == R.id.shopOrdersMenuItem) {
             val currentUser = FirebaseAuth.getInstance().currentUser
             if (currentUser != null) {
-                FirebaseDatabase.getInstance().getReference("shops")
-                    .orderByChild("ownerUserId")
-                    .equalTo(currentUser.uid)
-                    .limitToFirst(1)
-                    .get()
-                    .addOnSuccessListener { snapshot ->
-                        val shopSnapshot = snapshot.children.firstOrNull()
-                        if (shopSnapshot != null) {
-                            val shopId = shopSnapshot.key ?: ""
-                            if (shopId.isNotEmpty()) {
-                                val bundle = android.os.Bundle().apply {
-                                    putString("shopId", shopId)
-                                }
-                                try {
-                                    navController.navigate(
-                                        R.id.action_global_shopOrdersFragment,
-                                        bundle,
-                                        navOptions
-                                    )
-                                } catch (e: Exception) {
-                                    e.printStackTrace()
-                                    Toast.makeText(
-                                        activity,
-                                        "Navigation error: ${e.message}",
-                                        Toast.LENGTH_SHORT
-                                    ).show()
+                FirebaseDatabase.getInstance()
+                        .getReference("shops")
+                        .orderByChild("ownerUserId")
+                        .equalTo(currentUser.uid)
+                        .limitToFirst(1)
+                        .get()
+                        .addOnSuccessListener { snapshot ->
+                            val shopSnapshot = snapshot.children.firstOrNull()
+                            if (shopSnapshot != null) {
+                                val shopId = shopSnapshot.key ?: ""
+                                if (shopId.isNotEmpty()) {
+                                    val bundle =
+                                            android.os.Bundle().apply {
+                                                putString("shopId", shopId)
+                                            }
+                                    try {
+                                        navController.navigate(
+                                                R.id.action_global_shopOrdersFragment,
+                                                bundle,
+                                                navOptions
+                                        )
+                                    } catch (e: Exception) {
+                                        e.printStackTrace()
+                                        Toast.makeText(
+                                                        activity,
+                                                        "Navigation error: ${e.message}",
+                                                        Toast.LENGTH_SHORT
+                                                )
+                                                .show()
+                                    }
+                                } else {
+                                    Toast.makeText(activity, "Shop not found", Toast.LENGTH_SHORT)
+                                            .show()
                                 }
                             } else {
-                                Toast.makeText(activity, "Shop not found", Toast.LENGTH_SHORT).show()
+                                Toast.makeText(
+                                                activity,
+                                                "No shop found. Please create a shop first.",
+                                                Toast.LENGTH_SHORT
+                                        )
+                                        .show()
                             }
-                        } else {
-                            Toast.makeText(
-                                activity,
-                                "No shop found. Please create a shop first.",
-                                Toast.LENGTH_SHORT
-                            ).show()
                         }
-                    }
-                    .addOnFailureListener { e ->
-                        e.printStackTrace()
-                        Toast.makeText(
-                            activity,
-                            "Error loading shop: ${e.message}",
-                            Toast.LENGTH_SHORT
-                        ).show()
-                    }
+                        .addOnFailureListener { e ->
+                            e.printStackTrace()
+                            Toast.makeText(
+                                            activity,
+                                            "Error loading shop: ${e.message}",
+                                            Toast.LENGTH_SHORT
+                                    )
+                                    .show()
+                        }
             } else {
                 Toast.makeText(activity, "Please log in first", Toast.LENGTH_SHORT).show()
             }
@@ -86,20 +91,19 @@ object MenuController {
         }
 
         if (item.itemId == R.id.socialFeedFragment) {
-                navController.navigate(R.id.action_global_socialFeedFragment, null, navOptions)
+            navController.navigate(R.id.action_global_socialFeedFragment, null, navOptions)
         }
 
         // Check if user is trying to navigate to LocalShops (Society Shops)
         if (item.itemId == R.id.localShopsFragment) {
             val currentUser = FirebaseAuth.getInstance().currentUser
-            val sharedPref = activity.getSharedPreferences("pref", Context.MODE_PRIVATE)
-            val isUserVerified = sharedPref.getBoolean("isUserVerified", false)
+            val isUserVerified = SharedPrefManager.isUserVerified()
 
             return if (currentUser == null || !isUserVerified) {
                 navController.navigate(
-                    R.id.action_global_accountApprovalFragment,
-                    null,
-                    navOptionsClearBackStack
+                        R.id.action_global_accountApprovalFragment,
+                        null,
+                        navOptionsClearBackStack
                 )
                 false
             } else {
@@ -130,5 +134,3 @@ object MenuController {
         }
     }
 }
-
-

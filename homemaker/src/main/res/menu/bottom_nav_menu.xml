@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <menu xmlns:android="http://schemas.android.com/apk/res/android">
     <item
-        android:id="@+id/homeFragment"
-        android:icon="@drawable/ic_launcher_foreground"
-        android:title="Home" />
+        android:id="@+id/todaysTasksFragment"
+        android:icon="@drawable/ic_tasks"
+        android:title="@string/tab_todays_tasks" />
     <item
-        android:id="@+id/homemakerProfileFragment"
-        android:icon="@drawable/ic_launcher_foreground"
-        android:title="Profile" />
+        android:id="@+id/menuFragment"
+        android:icon="@drawable/ic_menu_card"
+        android:title="@string/tab_menu" />
 </menu>
