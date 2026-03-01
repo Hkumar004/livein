@@ -17,14 +17,12 @@ import com.livein.tenant.home.data.ProfilePhotoHelper
 import com.livein.tenant.home.data.StorageHelper
 import com.livein.tenant.home.data.model.SocialPost
 import com.livein.tenant.home.data.repository.impl.SocialRepository
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-class ProfileViewModel(
-    application: Application,
+class ProfileViewModel(application: Application) : AndroidViewModel(application) {
     private val repository: SocialRepository = SocialRepository()
-) : AndroidViewModel(application) {
     private val auth = FirebaseAuth.getInstance()
     private val database = FirebaseDatabase.getInstance()
     private var currentUserId: String? = null
@@ -84,7 +82,7 @@ class ProfileViewModel(
     fun loadUserProfile() {
         val uid = auth.currentUser?.uid ?: return
         currentUserId = uid
-        
+
         // Load from SharedPreferences first (quick)
         _userName.value = SharedPrefManager.getString("userName") ?: ""
         _societyName.value = SharedPrefManager.getString("societyName") ?: ""
@@ -92,46 +90,55 @@ class ProfileViewModel(
 
         // Load full profile from Firebase Realtime Database
         val userRef = database.getReference("users").child(uid)
-        userRef.addListenerForSingleValueEvent(object : ValueEventListener {
-            override fun onDataChange(snapshot: DataSnapshot) {
-                if (snapshot.exists()) {
-                    snapshot.child("name").getValue(String::class.java)?.let {
-                        _userName.postValue(it)
+        userRef.addListenerForSingleValueEvent(
+                object : ValueEventListener {
+                    override fun onDataChange(snapshot: DataSnapshot) {
+                        if (snapshot.exists()) {
+                            snapshot.child("name").getValue(String::class.java)?.let {
+                                _userName.postValue(it)
+                            }
+                            snapshot.child("profilePhoto").getValue(String::class.java)?.let {
+                                _profilePhoto.postValue(it)
+                            }
+                            snapshot.child("bio").getValue(String::class.java)?.let {
+                                _bio.postValue(it)
+                            }
+                            snapshot.child("societyName").getValue(String::class.java)?.let {
+                                _societyName.postValue(it)
+                            }
+                            val block = snapshot.child("block").getValue(String::class.java) ?: ""
+                            val apartmentNo =
+                                    snapshot.child("apartment_no").getValue(String::class.java)
+                                            ?: ""
+                            if (block.isNotEmpty() && apartmentNo.isNotEmpty()) {
+                                _flatDetails.postValue("$block - $apartmentNo")
+                            }
+                        }
                     }
-                    snapshot.child("profilePhoto").getValue(String::class.java)?.let {
-                        _profilePhoto.postValue(it)
-                    }
-                    snapshot.child("bio").getValue(String::class.java)?.let {
-                        _bio.postValue(it)
-                    }
-                    snapshot.child("societyName").getValue(String::class.java)?.let {
-                        _societyName.postValue(it)
-                    }
-                    val block = snapshot.child("block").getValue(String::class.java) ?: ""
-                    val apartmentNo = snapshot.child("apartment_no").getValue(String::class.java) ?: ""
-                    if (block.isNotEmpty() && apartmentNo.isNotEmpty()) {
-                        _flatDetails.postValue("$block - $apartmentNo")
+
+                    override fun onCancelled(error: DatabaseError) {
+                        android.util.Log.e(
+                                "ProfileViewModel",
+                                "Failed to load user profile: ${error.message}"
+                        )
                     }
                 }
-            }
-
-            override fun onCancelled(error: DatabaseError) {
-                android.util.Log.e("ProfileViewModel", "Failed to load user profile: ${error.message}")
-            }
-        })
+        )
     }
 
     fun loadUserPosts() {
-        val userId: String = currentUserId ?: run {
-            val uid = auth.currentUser?.uid
-            if (uid == null) {
-                _error.value = "User not logged in"
-                return
-            }
-            currentUserId = uid
-            loadUserProfile()
-            uid
-        }
+        val userId: String =
+                currentUserId
+                        ?: run {
+                            val uid = auth.currentUser?.uid
+                            if (uid == null) {
+                                _error.value = "User not logged in"
+                                return
+                            }
+                            currentUserId = uid
+                            loadUserProfile()
+                            uid
+                        }
 
         if (isLoading) return
 
@@ -141,23 +148,23 @@ class ProfileViewModel(
         _loading.value = true
 
         repository.fetchUserPosts(
-            authorId = userId,
-            lastVisibleDoc = null,
-            onSuccess = { posts, lastDoc ->
-                isLoading = false
-                _loading.value = false
+                authorId = userId,
+                lastVisibleDoc = null,
+                onSuccess = { posts, lastDoc ->
+                    isLoading = false
+                    _loading.value = false
 
-                lastVisibleDoc = lastDoc
-                isLastPage = lastDoc == null
+                    lastVisibleDoc = lastDoc
+                    isLastPage = lastDoc == null
 
-                _posts.value = posts
-                _empty.value = posts.isEmpty()
-            },
-            onError = { exception ->
-                isLoading = false
-                _loading.value = false
-                _error.value = "Failed to load posts: ${exception.message}"
-            }
+                    _posts.value = posts
+                    _empty.value = posts.isEmpty()
+                },
+                onError = { exception ->
+                    isLoading = false
+                    _loading.value = false
+                    _error.value = "Failed to load posts: ${exception.message}"
+                }
         )
     }
 
@@ -168,22 +175,22 @@ class ProfileViewModel(
         isLoading = true
 
         repository.fetchUserPosts(
-            authorId = userId,
-            lastVisibleDoc = lastVisibleDoc,
-            onSuccess = { newPosts, newLastDoc ->
-                isLoading = false
+                authorId = userId,
+                lastVisibleDoc = lastVisibleDoc,
+                onSuccess = { newPosts, newLastDoc ->
+                    isLoading = false
 
-                if (newPosts.isNotEmpty()) {
-                    _posts.value = _posts.value.orEmpty() + newPosts
+                    if (newPosts.isNotEmpty()) {
+                        _posts.value = _posts.value.orEmpty() + newPosts
+                    }
+
+                    lastVisibleDoc = newLastDoc
+                    isLastPage = newLastDoc == null
+                },
+                onError = { exception ->
+                    isLoading = false
+                    _error.value = "Failed to load more posts: ${exception.message}"
                 }
-
-                lastVisibleDoc = newLastDoc
-                isLastPage = newLastDoc == null
-            },
-            onError = { exception ->
-                isLoading = false
-                _error.value = "Failed to load more posts: ${exception.message}"
-            }
         )
     }
 
@@ -205,29 +212,30 @@ class ProfileViewModel(
         _editing.value = editingSet
 
         // Optimistic update
-        val updatedPosts = currentPosts.map { p ->
-            if (p.postId == postId) {
-                p.copy(caption = newCaption)
-            } else {
-                p
-            }
-        }
+        val updatedPosts =
+                currentPosts.map { p ->
+                    if (p.postId == postId) {
+                        p.copy(caption = newCaption)
+                    } else {
+                        p
+                    }
+                }
         _posts.value = updatedPosts
 
         repository.updatePostCaption(
-            postId = postId,
-            newCaption = newCaption,
-            onSuccess = {
-                editingSet.remove(postId)
-                _editing.value = editingSet
-            },
-            onError = { exception ->
-                // Revert optimistic update
-                _posts.value = currentPosts
-                editingSet.remove(postId)
-                _editing.value = editingSet
-                _error.value = "Failed to update post: ${exception.message}"
-            }
+                postId = postId,
+                newCaption = newCaption,
+                onSuccess = {
+                    editingSet.remove(postId)
+                    _editing.value = editingSet
+                },
+                onError = { exception ->
+                    // Revert optimistic update
+                    _posts.value = currentPosts
+                    editingSet.remove(postId)
+                    _editing.value = editingSet
+                    _error.value = "Failed to update post: ${exception.message}"
+                }
         )
     }
 
@@ -253,21 +261,21 @@ class ProfileViewModel(
 
                 // Then delete Firestore data
                 repository.deletePost(
-                    postId = postId,
-                    onSuccess = {
-                        deletingSet.remove(postId)
-                        _deleting.value = deletingSet
-                        if (updatedPosts.isEmpty()) {
-                            _empty.value = true
+                        postId = postId,
+                        onSuccess = {
+                            deletingSet.remove(postId)
+                            _deleting.value = deletingSet
+                            if (updatedPosts.isEmpty()) {
+                                _empty.value = true
+                            }
+                        },
+                        onError = { exception ->
+                            // Revert optimistic update
+                            _posts.value = currentPosts
+                            deletingSet.remove(postId)
+                            _deleting.value = deletingSet
+                            _error.value = "Failed to delete post: ${exception.message}"
                         }
-                    },
-                    onError = { exception ->
-                        // Revert optimistic update
-                        _posts.value = currentPosts
-                        deletingSet.remove(postId)
-                        _deleting.value = deletingSet
-                        _error.value = "Failed to delete post: ${exception.message}"
-                    }
                 )
             } catch (e: Exception) {
                 // Revert optimistic update
@@ -284,30 +292,33 @@ class ProfileViewModel(
     }
 
     fun updateProfilePhoto(photoUri: Uri) {
-        val userId = currentUserId ?: run {
-            val uid = auth.currentUser?.uid
-            if (uid == null) {
-                _error.value = "User not logged in"
-                return
-            }
-            currentUserId = uid
-            uid
-        }
+        val userId =
+                currentUserId
+                        ?: run {
+                            val uid = auth.currentUser?.uid
+                            if (uid == null) {
+                                _error.value = "User not logged in"
+                                return
+                            }
+                            currentUserId = uid
+                            uid
+                        }
 
         _uploadingPhoto.value = true
         _photoUploadProgress.value = 0
 
         viewModelScope.launch {
             try {
-                val photoUrl = withContext(Dispatchers.IO) {
-                    ProfilePhotoHelper.uploadProfilePhoto(
-                        context = getApplication<android.app.Application>(),
-                        photoUri = photoUri,
-                        onProgress = { progress ->
-                            _photoUploadProgress.postValue(progress)
+                val photoUrl =
+                        withContext(Dispatchers.IO) {
+                            ProfilePhotoHelper.uploadProfilePhoto(
+                                    context = getApplication<android.app.Application>(),
+                                    photoUri = photoUri,
+                                    onProgress = { progress ->
+                                        _photoUploadProgress.postValue(progress)
+                                    }
+                            )
                         }
-                    )
-                }
                 _profilePhoto.postValue(photoUrl)
                 _uploadingPhoto.postValue(false)
                 _photoUploadProgress.postValue(0)
@@ -324,9 +335,7 @@ class ProfileViewModel(
 
         viewModelScope.launch {
             try {
-                withContext(Dispatchers.IO) {
-                    ProfilePhotoHelper.removeProfilePhoto()
-                }
+                withContext(Dispatchers.IO) { ProfilePhotoHelper.removeProfilePhoto() }
                 _profilePhoto.postValue("")
             } catch (e: Exception) {
                 _error.postValue("Failed to remove photo: ${e.message}")
@@ -349,17 +358,17 @@ class ProfileViewModel(
         _userName.value = newName
 
         repository.updateUserName(
-            userId = userId,
-            newName = newName,
-            onSuccess = {
-                // Update SharedPreferences
-                SharedPrefManager.putString("userName", newName)
-            },
-            onError = { exception ->
-                // Revert optimistic update
-                loadUserProfile()
-                _error.value = "Failed to update name: ${exception.message}"
-            }
+                userId = userId,
+                newName = newName,
+                onSuccess = {
+                    // Update SharedPreferences
+                    SharedPrefManager.putString("userName", newName)
+                },
+                onError = { exception ->
+                    // Revert optimistic update
+                    loadUserProfile()
+                    _error.value = "Failed to update name: ${exception.message}"
+                }
         )
     }
 
@@ -374,17 +383,16 @@ class ProfileViewModel(
         _bio.value = newBio
 
         repository.updateBio(
-            userId = userId,
-            newBio = newBio,
-            onSuccess = {
-                // Success - already updated
-            },
-            onError = { exception ->
-                // Revert optimistic update
-                loadUserProfile()
-                _error.value = "Failed to update bio: ${exception.message}"
-            }
+                userId = userId,
+                newBio = newBio,
+                onSuccess = {
+                    // Success - already updated
+                },
+                onError = { exception ->
+                    // Revert optimistic update
+                    loadUserProfile()
+                    _error.value = "Failed to update bio: ${exception.message}"
+                }
         )
     }
 }
-

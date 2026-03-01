@@ -2,6 +2,7 @@ package com.livein.tenant
 
 import android.util.Log
 import androidx.multidex.MultiDexApplication
+import com.google.firebase.FirebaseApp
 import com.livein.tenant.firebase.messaging.FCMTokenManager
 import com.livein.tenant.core.utils.SharedPrefManager
 import com.livein.tenant.firebase.utils.FirebaseModule
@@ -16,7 +17,7 @@ class App : MultiDexApplication() {
 
     override fun onCreate() {
         super.onCreate()
-        // Preload critical classes to ensure they're available
+        FirebaseApp.initializeApp(this)
         preloadCriticalClasses()
         FirebaseModule.initializeFirebase(this)
         SharedPrefManager.initialize(this)

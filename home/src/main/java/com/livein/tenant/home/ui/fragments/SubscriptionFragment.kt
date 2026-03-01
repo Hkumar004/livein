@@ -11,17 +11,15 @@ import androidx.fragment.app.viewModels
 import androidx.lifecycle.lifecycleScope
 import com.google.firebase.auth.FirebaseAuth
 import com.livein.tenant.core.utils.SharedPrefManager
-import com.livein.tenant.home.R
 import com.livein.tenant.home.data.model.PaymentResult
-import com.livein.tenant.home.databinding.FragmentSubscriptionBinding
 import com.livein.tenant.home.data.model.SubscriptionPlan
 import com.livein.tenant.home.data.model.SubscriptionType
 import com.livein.tenant.home.data.model.UserSubscription
+import com.livein.tenant.home.databinding.FragmentSubscriptionBinding
 import com.livein.tenant.home.payment.RazorpayManager
 import com.livein.tenant.home.ui.viewmodels.PaymentUiState
 import com.livein.tenant.home.ui.viewmodels.SubscriptionUiState
 import com.livein.tenant.home.ui.viewmodels.SubscriptionViewModel
-import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.time.Instant
 import java.util.*
@@ -29,7 +27,8 @@ import java.util.*
 class SubscriptionFragment : Fragment() {
 
     private var _binding: FragmentSubscriptionBinding? = null
-    private val binding get() = _binding!!
+    private val binding
+        get() = _binding!!
 
     private val viewModel: SubscriptionViewModel by viewModels()
     private lateinit var razorpayManager: RazorpayManager
@@ -38,9 +37,9 @@ class SubscriptionFragment : Fragment() {
     private var selectedPlan: SubscriptionPlan? = null
 
     override fun onCreateView(
-        inflater: LayoutInflater,
-        container: ViewGroup?,
-        savedInstanceState: Bundle?
+            inflater: LayoutInflater,
+            container: ViewGroup?,
+            savedInstanceState: Bundle?
     ): View {
         _binding = FragmentSubscriptionBinding.inflate(inflater, container, false)
         return binding.root
@@ -57,41 +56,56 @@ class SubscriptionFragment : Fragment() {
         auth.currentUser?.uid?.let {
             Log.d(TAG, "onViewCreated: Loading subscription for userId=$it")
             viewModel.loadSubscription(it)
-        } ?: Log.w(TAG, "onViewCreated: No authenticated user found")
+        }
+                ?: Log.w(TAG, "onViewCreated: No authenticated user found")
     }
 
-
+    override fun onResume() {
+        super.onResume()
+        if (::razorpayManager.isInitialized) {
+            razorpayManager.attachListener()
+        }
+    }
 
     private var tempChildInfo: com.livein.tenant.home.data.model.ChildInfo? = null
     private var tempParentInfo: com.livein.tenant.home.data.model.ParentInfo? = null
 
     private fun setupRazorpay() {
         Log.d(TAG, "setupRazorpay: Initializing RazorpayManager")
-        razorpayManager = RazorpayManager(requireActivity()) { result ->
-            val user = auth.currentUser ?: run {
-                Log.e(TAG, "Razorpay callback: No authenticated user")
-                return@RazorpayManager
-            }
-            val plan = selectedPlan ?: run {
-                Log.e(TAG, "Razorpay callback: No plan selected")
-                return@RazorpayManager
-            }
-            val childInfo = tempChildInfo ?: run {
-                Log.e(TAG, "Razorpay callback: No child info")
-                return@RazorpayManager
-            }
-            val parentInfo = tempParentInfo ?: run {
-                Log.e(TAG, "Razorpay callback: No parent info")
-                return@RazorpayManager
-            }
+        razorpayManager =
+                RazorpayManager(requireActivity()) { result ->
+                    val user =
+                            auth.currentUser
+                                    ?: run {
+                                        Log.e(TAG, "Razorpay callback: No authenticated user")
+                                        return@RazorpayManager
+                                    }
+                    val plan =
+                            selectedPlan
+                                    ?: run {
+                                        Log.e(TAG, "Razorpay callback: No plan selected")
+                                        return@RazorpayManager
+                                    }
+                    val childInfo =
+                            tempChildInfo
+                                    ?: run {
+                                        Log.e(TAG, "Razorpay callback: No child info")
+                                        return@RazorpayManager
+                                    }
+                    val parentInfo =
+                            tempParentInfo
+                                    ?: run {
+                                        Log.e(TAG, "Razorpay callback: No parent info")
+                                        return@RazorpayManager
+                                    }
 
-            if (result is PaymentResult.Success) {
-                Log.d(TAG, "Razorpay callback: Payment successful - ${result.paymentId}")
-                viewModel.verifyPayment(result, user.uid, plan, childInfo, parentInfo)
-            } else {
-                Log.e(TAG, "Razorpay callback: Payment failed - $result")
-            }
-        }
+                    if (result is PaymentResult.Success) {
+                        Log.d(TAG, "Razorpay callback: Payment successful - ${result.paymentId}")
+                        viewModel.verifyPayment(result, user.uid, plan, childInfo, parentInfo)
+                    } else {
+                        Log.e(TAG, "Razorpay callback: Payment failed - $result")
+                    }
+                }
     }
 
     private fun setupClickListeners() {
@@ -121,13 +135,20 @@ class SubscriptionFragment : Fragment() {
 
     private fun showChildDetailsDialog(plan: SubscriptionPlan) {
         Log.d(TAG, "showChildDetailsDialog: Showing dialog for plan=${plan.type.name}")
-        val bottomSheet = com.livein.tenant.home.ui.dialogs.ChildDetailsBottomSheet { childInfo, parentInfo ->
-            Log.d(TAG, "showChildDetailsDialog: Received child=${childInfo.name}, parent=${parentInfo.parentName}")
-            tempChildInfo = childInfo
-            tempParentInfo = parentInfo
-            startPayment(plan)
-        }
-        bottomSheet.show(parentFragmentManager, com.livein.tenant.home.ui.dialogs.ChildDetailsBottomSheet.TAG)
+        val bottomSheet =
+                com.livein.tenant.home.ui.dialogs.ChildDetailsBottomSheet { childInfo, parentInfo ->
+                    Log.d(
+                            TAG,
+                            "showChildDetailsDialog: Received child=${childInfo.name}, parent=${parentInfo.parentName}"
+                    )
+                    tempChildInfo = childInfo
+                    tempParentInfo = parentInfo
+                    startPayment(plan)
+                }
+        bottomSheet.show(
+                parentFragmentManager,
+                com.livein.tenant.home.ui.dialogs.ChildDetailsBottomSheet.TAG
+        )
     }
 
     private fun startPayment(plan: SubscriptionPlan) {
@@ -145,16 +166,17 @@ class SubscriptionFragment : Fragment() {
         viewModel.createOrder(user.uid, plan) { orderId ->
             Log.d(TAG, "startPayment: Order created - orderId=$orderId")
             val email = user.email ?: "user@livein.com"
-            val phone = SharedPrefManager
-                .getString(SharedPrefManager.KEY_CONTACT_NO)
-                .ifEmpty { user.phoneNumber ?: "9999999999" }
+            val phone =
+                    SharedPrefManager.getString(SharedPrefManager.KEY_CONTACT_NO).ifEmpty {
+                        user.phoneNumber ?: "9999999999"
+                    }
 
             Log.d(TAG, "startPayment: Initiating Razorpay with email=$email, phone=$phone")
             razorpayManager.initiatePayment(
-                plan = plan,
-                orderId = orderId,
-                email = email,
-                phone = phone,
+                    plan = plan,
+                    orderId = orderId,
+                    email = email,
+                    phone = phone,
             )
         }
     }
@@ -167,12 +189,13 @@ class SubscriptionFragment : Fragment() {
                     is SubscriptionUiState.Loading -> {
                         Log.d(TAG, "observeViewModel: Subscription state = Loading")
                     }
-
                     is SubscriptionUiState.Success -> {
-                        Log.d(TAG, "observeViewModel: Subscription state = Success (${state.subscriptions.size} subscriptions)")
+                        Log.d(
+                                TAG,
+                                "observeViewModel: Subscription state = Success (${state.subscriptions.size} subscriptions)"
+                        )
                         updateSubscriptionUI(state.subscriptions)
                     }
-
                     is SubscriptionUiState.Error -> {
                         Log.e(TAG, "observeViewModel: Subscription state = Error: ${state.message}")
                         Toast.makeText(context, state.message, Toast.LENGTH_SHORT).show()
@@ -181,25 +204,20 @@ class SubscriptionFragment : Fragment() {
             }
         }
 
-
-
         viewLifecycleOwner.lifecycleScope.launchWhenStarted {
             viewModel.paymentState.collect { state ->
                 when (state) {
                     is PaymentUiState.Idle -> {
                         Log.d(TAG, "observeViewModel: Payment state = Idle")
                     }
-
                     is PaymentUiState.Processing -> {
                         Log.d(TAG, "observeViewModel: Payment state = Processing")
                         Toast.makeText(context, "Processing payment…", Toast.LENGTH_SHORT).show()
                     }
-
                     is PaymentUiState.Success -> {
                         Log.d(TAG, "observeViewModel: Payment state = Success: ${state.message}")
                         Toast.makeText(context, state.message, Toast.LENGTH_LONG).show()
                     }
-
                     is PaymentUiState.Error -> {
                         Log.e(TAG, "observeViewModel: Payment state = Error: ${state.message}")
                         Toast.makeText(context, state.message, Toast.LENGTH_LONG).show()
@@ -218,32 +236,30 @@ class SubscriptionFragment : Fragment() {
             // For now, just show the latest one or a summary
             val latest = subscriptions.maxByOrNull { it.endDate } ?: return
 
-            val planName = when (latest.plan) {
-                "daily" -> "1 Day"
-                "weekly" -> "1 Week"
-                "monthly" -> "1 Month"
-                "custom" -> "Custom"
-                "test" -> "Test Plan (₹1)"
-                else -> latest.plan
-            }
+            val planName =
+                    when (latest.plan) {
+                        "daily" -> "1 Day"
+                        "weekly" -> "1 Week"
+                        "monthly" -> "1 Month"
+                        "custom" -> "Custom"
+                        "test" -> "Test Plan (₹1)"
+                        else -> latest.plan
+                    }
 
             binding.tvCurrentPlan.text = "Latest: $planName for ${latest.childInfo.name}"
-            
+
             try {
                 val endInstant = Instant.parse(latest.endDate)
                 val dateFormat = SimpleDateFormat("dd MMM yyyy", Locale.getDefault())
                 binding.tvExpiryDate.text =
-                    "Expires on: ${dateFormat.format(Date.from(endInstant))}"
+                        "Expires on: ${dateFormat.format(Date.from(endInstant))}"
             } catch (e: Exception) {
                 binding.tvExpiryDate.text = "Expires on: ${latest.endDate}"
             }
-
         } else {
             binding.cardCurrentSubscription.visibility = View.GONE
         }
     }
-
-
 
     override fun onDestroyView() {
         super.onDestroyView()

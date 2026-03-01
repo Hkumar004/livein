@@ -221,7 +221,7 @@ class MainActivity :
                             R.id.localShopsFragment,
                             R.id.cityShopsFragment,
                             R.id.customerOrdersFragment,
-                            R.id.requestFoodFragment,
+                            R.id.billsFragment,
                             R.id.shopOrdersFragment,
                             R.id.shopOrderDetailsFragment,
                             R.id.socialFeedFragment,
@@ -1613,15 +1613,6 @@ class MainActivity :
             }
         } else {
             Log.w("MainActivity", "Home menu item not found in bottom navigation")
-        }
-
-        // Setup "Request Food" menu item visibility - only for tenants
-        val requestFoodMenuItem =
-                binding.bottomNavigationView.menu.findItem(R.id.requestFoodFragment)
-        if (requestFoodMenuItem != null) {
-            // Hide Request Food for now as chef-related features are disabled in the user app
-            requestFoodMenuItem.isVisible = false
-            Log.d("MainActivity", "Request Food menu item hidden (chef features disabled)")
         }
 
         // For regular users, setup "Mess Subscription" menu item visibility

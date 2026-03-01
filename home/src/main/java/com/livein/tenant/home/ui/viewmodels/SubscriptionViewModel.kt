@@ -3,6 +3,7 @@ package com.livein.tenant.home.ui.viewmodels
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import android.util.Log
+import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.functions.FirebaseFunctions
 import com.livein.tenant.home.data.model.*
 import com.livein.tenant.home.data.repository.SubscriptionRepository
@@ -118,37 +119,57 @@ class SubscriptionViewModel : ViewModel() {
         onOrderCreated: (String) -> Unit
     ) {
         Log.d(TAG, "createOrder: Starting for plan=${plan.type.name}, amount=${plan.priceInPaise}")
+
+        val user = FirebaseAuth.getInstance().currentUser
+
+        if (user == null) {
+            Log.e(TAG, "createOrder: User not logged in")
+            _paymentState.value = PaymentUiState.Error("User not authenticated")
+            return
+        }
+
         _paymentState.value = PaymentUiState.Processing
 
-        val totalAmount = plan.priceInPaise
-
         val data = hashMapOf(
-            "amount" to totalAmount, // ALWAYS paise
+            "amount" to plan.priceInPaise, // ALWAYS paise
             "currency" to "INR",
             "receipt" to "sub_${System.currentTimeMillis()}"
         )
 
-        functions
-            .getHttpsCallable("createRazorpayOrderV2")
-            .call(data)
-            .addOnSuccessListener { result ->
-                val orderId =
-                    (result.getData() as? Map<*, *>)?.get("id") as? String
+        user.getIdToken(true)
+            .addOnSuccessListener {
+                Log.d(TAG, "createOrder: Token fetched, calling function")
 
-                if (orderId != null) {
-                    Log.d(TAG, "createOrder: Success - orderId=$orderId")
-                    _paymentState.value = PaymentUiState.Idle
-                    onOrderCreated(orderId)
-                } else {
-                    Log.e(TAG, "createOrder: Failed - orderId is null")
-                    _paymentState.value =
-                        PaymentUiState.Error("Failed to create order")
-                }
+                functions
+                    .getHttpsCallable("createRazorpayOrderV2")
+                    .call(data)
+                    .addOnSuccessListener { result ->
+
+                        val resultData = result.getData() as? Map<*, *>
+                        val orderId = resultData?.get("id") as? String
+
+                        Log.d(TAG, "createOrder: full result = $resultData")
+
+                        if (orderId != null) {
+                            Log.d(TAG, "createOrder: Success - orderId=$orderId")
+                            _paymentState.value = PaymentUiState.Idle
+                            onOrderCreated(orderId)
+                        } else {
+                            Log.e(TAG, "createOrder: orderId is null")
+                            _paymentState.value =
+                                PaymentUiState.Error("Failed to create order")
+                        }
+                    }
+                    .addOnFailureListener { e ->
+                        Log.e(TAG, "createOrder: Function call failed", e)
+                        _paymentState.value =
+                            PaymentUiState.Error(e.message ?: "Order creation failed")
+                    }
             }
             .addOnFailureListener { e ->
-                Log.e(TAG, "createOrder: Exception occurred", e)
+                Log.e(TAG, "createOrder: Token fetch failed", e)
                 _paymentState.value =
-                    PaymentUiState.Error(e.message ?: "Order creation failed")
+                    PaymentUiState.Error("Authentication failed. Please try again.")
             }
     }
 
@@ -165,6 +186,15 @@ class SubscriptionViewModel : ViewModel() {
     ) {
         Log.d(TAG, "verifyPayment: Starting - paymentId=${payment.paymentId}, orderId=${payment.orderId}")
         Log.d(TAG, "verifyPayment: Child=${childInfo.name}, Parent=${parentInfo.parentName}")
+
+        val user = FirebaseAuth.getInstance().currentUser
+
+        if (user == null) {
+            Log.e(TAG, "verifyPayment: User not logged in")
+            _paymentState.value = PaymentUiState.Error("User not authenticated")
+            return
+        }
+
         _paymentState.value = PaymentUiState.Processing
 
         val societyId = SharedPrefManager.getString("societyId", "")
@@ -174,11 +204,12 @@ class SubscriptionViewModel : ViewModel() {
                 PaymentUiState.Error("Society ID not found")
             return
         }
+
         Log.d(TAG, "verifyPayment: societyId=$societyId")
+        Log.d(TAG, "verifyPayment: Auth UID=${user.uid}")
 
         val startDate = repository.nowIso()
-        val endDate =
-            repository.calculateEndDate(startDate, plan.durationDays)
+        val endDate = repository.calculateEndDate(startDate, plan.durationDays)
 
         val totalAmount = plan.priceInPaise
 
@@ -188,7 +219,7 @@ class SubscriptionViewModel : ViewModel() {
             "plan" to plan.type.name.lowercase(),
             "startDate" to startDate,
             "endDate" to endDate,
-            "amount" to totalAmount, // paise
+            "amount" to totalAmount,
             "currency" to "INR",
             "childInfo" to hashMapOf(
                 "name" to childInfo.name,
@@ -200,7 +231,6 @@ class SubscriptionViewModel : ViewModel() {
                 "parentName" to parentInfo.parentName,
                 "phoneNumber" to parentInfo.phoneNumber
             )
-
         )
 
         val payload = hashMapOf(
@@ -210,19 +240,29 @@ class SubscriptionViewModel : ViewModel() {
             "subscriptionData" to subscriptionData
         )
 
-        functions
-            .getHttpsCallable("verifyRazorpayPaymentV2")
-            .call(payload)
+        user.getIdToken(true)
             .addOnSuccessListener {
-                Log.d(TAG, "verifyPayment: Success - Subscription activated")
-                _paymentState.value =
-                    PaymentUiState.Success("Subscription activated successfully")
-                loadSubscription(userId)
+                Log.d(TAG, "verifyPayment: Token fetched, calling function")
+
+                functions
+                    .getHttpsCallable("verifyRazorpayPaymentV2")
+                    .call(payload)
+                    .addOnSuccessListener {
+                        Log.d(TAG, "verifyPayment: Success - Subscription activated")
+                        _paymentState.value =
+                            PaymentUiState.Success("Subscription activated successfully")
+                        loadSubscription(userId)
+                    }
+                    .addOnFailureListener { e ->
+                        Log.e(TAG, "verifyPayment: Function call failed", e)
+                        _paymentState.value =
+                            PaymentUiState.Error(e.message ?: "Payment verification failed")
+                    }
             }
             .addOnFailureListener { e ->
-                Log.e(TAG, "verifyPayment: Exception occurred", e)
+                Log.e(TAG, "verifyPayment: Token fetch failed", e)
                 _paymentState.value =
-                    PaymentUiState.Error(e.message ?: "Payment verification failed")
+                    PaymentUiState.Error("Authentication failed. Please try again.")
             }
     }
 

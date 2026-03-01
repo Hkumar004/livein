@@ -27,7 +27,7 @@ function getRazorpay() {
 /***********************
  * createRazorpayOrder
  ***********************/
-exports.createRazorpayOrderV2 = onCall(async (request) => {
+exports.createRazorpayOrderV2 = onCall({ invoker: "public" }, async (request) => {
   try {
     const { auth, data } = request;
 
@@ -85,7 +85,7 @@ exports.createRazorpayOrderV2 = onCall(async (request) => {
  * verifyRazorpayPayment
  * Android and iOS both send subscriptionData with childInfo { name, age, schoolTiming, address } and parentInfo { parentName, phoneNumber }.
  ***********************/
-exports.verifyRazorpayPaymentV2 = onCall(async (request) => {
+exports.verifyRazorpayPaymentV2 = onCall({ invoker: "public" }, async (request) => {
   const { auth, data } = request;
 
   console.log("[verifyRazorpayPaymentV2] called, auth.uid:", auth?.uid);
