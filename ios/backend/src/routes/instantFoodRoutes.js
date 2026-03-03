@@ -10,6 +10,7 @@ const { onCall } = require("firebase-functions/v2/https");
 const { requireAuth } = require("../middleware/requireAuth");
 const { requireRole } = require("../middleware/requireRole");
 const { handleVerifyInstantFoodPayment } = require("../modules/instantFood/verifyInstantFoodPayment");
+const { handleCreateInstantFoodRazorpayOrder } = require("../modules/instantFood/createInstantFoodRazorpayOrder");
 const { handleAcceptInstantOrder } = require("../modules/instantFood/acceptInstantOrder");
 const { handleStartCooking } = require("../modules/instantFood/startCooking");
 const { handleMarkReady } = require("../modules/instantFood/markReady");
@@ -20,6 +21,18 @@ const { razorpayParamSecrets, getRazorpayConfigFromParams } = require("../config
 
 const opts = { region: "us-central1" };
 const paymentOpts = { region: "us-central1", secrets: razorpayParamSecrets };
+
+// ----- Payment: Instant Food specific Razorpay order creator -----
+
+exports.createInstantFoodRazorpayOrder = onCall(
+  paymentOpts,
+  requireAuth((request) => {
+    const cfg = getRazorpayConfigFromParams();
+    return handleCreateInstantFoodRazorpayOrder(request, cfg);
+  })
+);
+
+// ----- Payment verification + order creation -----
 
 exports.verifyInstantFoodPayment = onCall(
   paymentOpts,

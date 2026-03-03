@@ -53,13 +53,21 @@ async function createInstantOrder(orderPayload, paymentId, orderId = null) {
       cancelledAt: null,
     },
     razorpay_payment_id: paymentId,
+    razorpay_order_id: orderPayload.razorpay_order_id || null,
     updatedAt: admin.database.ServerValue.TIMESTAMP,
+  };
+
+  // Enriched index entry so the client history screen can display without fetching master records.
+  const userIndexEntry = {
+    createdAt: now,
+    totalAmount: orderPayload.totalAmount ?? 0,
+    orderStatus: ORDER_STATUS.BROADCASTING,
   };
 
   const updates = {};
   updates[`${DB_PATHS.INSTANT_FOOD_ORDERS}/${id}`] = order;
   updates[`${DB_PATHS.INSTANT_FOOD_BROADCAST_QUEUE}/${orderPayload.societyId}/${id}`] = true;
-  updates[`${DB_PATHS.INSTANT_ORDERS_BY_USER}/${orderPayload.userId}/${id}`] = true;
+  updates[`${DB_PATHS.INSTANT_ORDERS_BY_USER}/${orderPayload.userId}/${id}`] = userIndexEntry;
   updates[`${DB_PATHS.INSTANT_ORDERS_BY_SOCIETY}/${orderPayload.societyId}/${id}`] = true;
 
   await db.ref().update(updates);

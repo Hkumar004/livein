@@ -49,10 +49,12 @@ function throwHttpsError(err, options = {}) {
  * @param {object} meta - Optional extra fields for logs.
  */
 function logError(context, err, meta = {}) {
+  // Prefer Razorpay error description when present so we can see real reason in logs.
+  const razorpayMessage = err?.error && typeof err.error === "object" ? err.error.description : undefined;
   const payload = {
     context,
-    message: err?.message,
-    code: err?.code,
+    message: razorpayMessage || err?.message,
+    code: err?.code || err?.error?.code,
     ...meta,
   };
   console.error(JSON.stringify({ level: "error", ...payload }));

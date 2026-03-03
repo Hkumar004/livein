@@ -22,6 +22,7 @@ exports.cleanupOldNotificationsV2 = notificationRoutes.cleanupOldNotificationsV2
 
 // ---- Additional (Instant Food + instant notification queue) ----
 exports.refundPayment = paymentRoutes.refundPayment;
+exports.createInstantFoodRazorpayOrder = instantFoodRoutes.createInstantFoodRazorpayOrder;
 exports.verifyInstantFoodPayment = instantFoodRoutes.verifyInstantFoodPayment;
 exports.acceptInstantOrder = instantFoodRoutes.acceptInstantOrder;
 exports.startCooking = instantFoodRoutes.startCooking;
