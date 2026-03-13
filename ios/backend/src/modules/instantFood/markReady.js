@@ -32,6 +32,13 @@ async function markReady(orderId, homemakerUid) {
     "timestamps/readyAt": now,
     updatedAt: admin.database.ServerValue.TIMESTAMP,
   });
+  logInfo("markReady", "state_transition", {
+    orderId,
+    uid: homemakerUid,
+    societyId: order.societyId,
+    previousStatus: ORDER_STATUS.COOKING,
+    newStatus: ORDER_STATUS.READY_FOR_DELIVERY,
+  });
   return { success: true };
 }
 
@@ -43,7 +50,6 @@ async function handleMarkReady(request) {
     if (!uid) throw new Error("User must be logged in");
     if (!orderId) throw new Error("orderId is required");
     const result = await markReady(orderId, uid);
-    logInfo("markReady", "success", { uid, orderId });
     return result;
   } catch (err) {
     logError("markReady", err, { uid: request?.auth?.uid, orderId });

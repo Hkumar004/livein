@@ -33,6 +33,13 @@ async function startCooking(orderId, homemakerUid) {
     "timestamps/cookingStartedAt": now,
     updatedAt: admin.database.ServerValue.TIMESTAMP,
   });
+  logInfo("startCooking", "state_transition", {
+    orderId,
+    uid: homemakerUid,
+    societyId: order.societyId,
+    previousStatus: ORDER_STATUS.ACCEPTED,
+    newStatus: ORDER_STATUS.COOKING,
+  });
   return { success: true };
 }
 
@@ -44,7 +51,6 @@ async function handleStartCooking(request) {
     if (!uid) throw new Error("User must be logged in");
     if (!orderId) throw new Error("orderId is required");
     const result = await startCooking(orderId, uid);
-    logInfo("startCooking", "success", { uid, orderId });
     return result;
   } catch (err) {
     logError("startCooking", err, { uid: request?.auth?.uid, orderId });

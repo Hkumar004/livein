@@ -38,7 +38,13 @@ async function assignDelivery(orderId, deliveryPartnerUid) {
   updates[`${DB_PATHS.INSTANT_FOOD_DELIVERY_ORDERS}/${deliveryPartnerUid}/${orderId}`] = true;
 
   await db.ref().update(updates);
-  logInfo("assignDelivery", "success", { orderId, deliveryPartnerUid });
+  logInfo("assignDelivery", "state_transition", {
+    orderId,
+    uid: deliveryPartnerUid,
+    societyId: order.societyId,
+    previousStatus: ORDER_STATUS.READY_FOR_DELIVERY,
+    newStatus: ORDER_STATUS.ASSIGNED_TO_DELIVERY,
+  });
   return { success: true };
 }
 

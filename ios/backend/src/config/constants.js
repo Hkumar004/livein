@@ -17,6 +17,8 @@ const DB_PATHS = {
   INSTANT_ORDERS_BY_USER: "instant_orders_by_user",
   INSTANT_ORDERS_BY_SOCIETY: "instant_orders_by_society",
   INSTANT_NOTIFICATION_QUEUE: "instant_notification_queue",
+  INSTANT_FOOD_DELIVERY_STATUS: "instant_food_delivery_status",
+  INSTANT_FOOD_HOMEMAKER_STATUS: "instant_food_homemaker_status",
 };
 
 const ORDER_STATUS = {

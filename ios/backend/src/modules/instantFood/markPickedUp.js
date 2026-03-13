@@ -32,6 +32,13 @@ async function markPickedUp(orderId, deliveryUid) {
     "timestamps/pickedUpAt": now,
     updatedAt: admin.database.ServerValue.TIMESTAMP,
   });
+  logInfo("markPickedUp", "state_transition", {
+    orderId,
+    uid: deliveryUid,
+    societyId: order.societyId,
+    previousStatus: ORDER_STATUS.ASSIGNED_TO_DELIVERY,
+    newStatus: ORDER_STATUS.PICKED_UP,
+  });
   return { success: true };
 }
 
@@ -43,7 +50,6 @@ async function handleMarkPickedUp(request) {
     if (!uid) throw new Error("User must be logged in");
     if (!orderId) throw new Error("orderId is required");
     const result = await markPickedUp(orderId, uid);
-    logInfo("markPickedUp", "success", { uid, orderId });
     return result;
   } catch (err) {
     logError("markPickedUp", err, { uid: request?.auth?.uid, orderId });

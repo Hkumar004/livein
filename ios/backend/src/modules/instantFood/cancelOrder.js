@@ -39,6 +39,13 @@ async function cancelOrder(orderId, userId, cancellationReason = null) {
   updates[`${DB_PATHS.INSTANT_FOOD_BROADCAST_QUEUE}/${order.societyId}/${orderId}`] = null;
 
   await db.ref().update(updates);
+  logInfo("cancelOrder", "state_transition", {
+    orderId,
+    uid: userId,
+    societyId: order.societyId,
+    previousStatus: ORDER_STATUS.BROADCASTING,
+    newStatus: ORDER_STATUS.CANCELLED,
+  });
   return { success: true };
 }
 

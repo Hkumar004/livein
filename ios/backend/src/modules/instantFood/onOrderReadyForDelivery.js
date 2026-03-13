@@ -8,12 +8,10 @@
 
 const { onValueUpdated } = require("firebase-functions/v2/database");
 const { db } = require("../../config/firebase");
-const { ORDER_STATUS } = require("../../config/constants");
+const { DB_PATHS, ORDER_STATUS } = require("../../config/constants");
 const { assignDelivery } = require("./assignDelivery");
 const { queueBroadcastNotification } = require("../notifications/sendBroadcastNotification");
 const { logInfo } = require("../../core/errorHandler");
-
-const INSTANT_FOOD_DELIVERY_STATUS = "instant_food_delivery_status";
 
 /**
  * Pick one online delivery partner UID for the given societyId.
@@ -22,7 +20,7 @@ const INSTANT_FOOD_DELIVERY_STATUS = "instant_food_delivery_status";
  * @returns {Promise<string|null>}
  */
 async function pickDeliveryPartnerForSociety(societyId) {
-  const statusRef = db.ref(INSTANT_FOOD_DELIVERY_STATUS);
+  const statusRef = db.ref(DB_PATHS.INSTANT_FOOD_DELIVERY_STATUS);
   const snapshot = await statusRef.once("value");
   if (!snapshot.exists()) return null;
   const val = snapshot.val();
@@ -37,7 +35,11 @@ async function pickDeliveryPartnerForSociety(societyId) {
 
 /**
  * Trigger handler: on update of instant_food_orders/{orderId}.
- * If new orderStatus is ready_for_delivery and not yet assigned, assign a delivery partner.
+ * Responsibilities:
+ * 1) Keep instant_food_broadcast_queue in sync with orderStatus
+ *    - Remove entries when order leaves `broadcasting`
+ *    - Expire long-running broadcasts (> 3 minutes) by cancelling the order
+ * 2) When orderStatus becomes ready_for_delivery and not yet assigned, assign a delivery partner.
  */
 async function handleOrderUpdated(event) {
   const change = event.data;
@@ -46,21 +48,60 @@ async function handleOrderUpdated(event) {
   if (!after || !after.exists()) return;
   const orderId = event.params.orderId;
   const newOrder = after.val();
+  const societyId = newOrder.societyId;
 
+  // --- Broadcast queue cleanup + expiry ---
+  if (societyId) {
+    const broadcastPath = `${DB_PATHS.INSTANT_FOOD_BROADCAST_QUEUE}/${societyId}/${orderId}`;
+    const queueRef = db.ref(broadcastPath);
+
+    // If order is no longer broadcasting, ensure it is removed from the broadcast queue.
+    if (newOrder.orderStatus !== ORDER_STATUS.BROADCASTING) {
+      await queueRef.remove();
+    } else {
+      // Order is broadcasting — cancel it if it has been broadcasting for more than 3 minutes.
+      const createdAt = newOrder.timestamps && newOrder.timestamps.createdAt;
+      if (typeof createdAt === "number") {
+        const ageMs = Date.now() - createdAt;
+        const TTL_MS = 3 * 60 * 1000;
+        if (ageMs > TTL_MS) {
+          const now = Date.now();
+          const updates = {};
+          updates[`${DB_PATHS.INSTANT_FOOD_ORDERS}/${orderId}/orderStatus`] = ORDER_STATUS.CANCELLED;
+          updates[`${DB_PATHS.INSTANT_FOOD_ORDERS}/${orderId}/timestamps/cancelledAt`] = now;
+          updates[`${DB_PATHS.INSTANT_FOOD_ORDERS}/${orderId}/updatedAt`] = now;
+          updates[broadcastPath] = null;
+          await db.ref().update(updates);
+          logInfo("onOrderReadyForDelivery", "state_transition", {
+            orderId,
+            societyId,
+            previousStatus: ORDER_STATUS.BROADCASTING,
+            newStatus: ORDER_STATUS.CANCELLED,
+            reason: "broadcast_expired_ttl",
+            createdAt,
+            cancelledAt: now,
+          });
+          // After cancellation, no further processing (including delivery assignment) is needed.
+          return;
+        }
+      }
+    }
+  }
+
+  // --- Delivery assignment when ready_for_delivery ---
   if (newOrder.orderStatus !== ORDER_STATUS.READY_FOR_DELIVERY) return;
   if (newOrder.deliveryPartnerId) return; // already assigned
-  const societyId = newOrder.societyId;
   if (!societyId) return;
 
   logInfo("onOrderReadyForDelivery", "triggered", { orderId, societyId });
   const deliveryUid = await pickDeliveryPartnerForSociety(societyId);
   if (!deliveryUid) {
-    logInfo("onOrderReadyForDelivery", "no delivery partner online", { orderId, societyId });
+    logInfo("onOrderReadyForDelivery", "no_delivery_partner_online", { orderId, societyId });
     return;
   }
 
   await assignDelivery(orderId, deliveryUid);
-  logInfo("onOrderReadyForDelivery", "notification queued", { orderId, deliveryUid });
+  logInfo("onOrderReadyForDelivery", "delivery_assigned", { orderId, deliveryUid, societyId });
   await queueBroadcastNotification({
     type: "instant_delivery_assigned",
     orderId,
@@ -75,7 +116,7 @@ async function handleOrderUpdated(event) {
 }
 
 const onOrderReadyForDelivery = onValueUpdated(
-  { region: "us-central1", ref: "instant_food_orders/{orderId}" },
+  { region: "us-central1", ref: `${DB_PATHS.INSTANT_FOOD_ORDERS}/{orderId}` },
   handleOrderUpdated
 );
 
