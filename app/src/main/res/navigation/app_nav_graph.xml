@@ -60,8 +60,13 @@
 
     <fragment
         android:id="@+id/billsFragment"
-        android:name="com.livein.tenant.services.ui.fragments.ServicesTabFragment"
+        android:name="com.livein.tenant.home.ui.fragments.ExpensesFragment"
         android:label="Bills" />
+
+    <fragment
+        android:id="@+id/festivalBillsFragment"
+        android:name="com.livein.tenant.home.ui.fragments.FestivalBillsFragment"
+        android:label="Festival Bills" />
 
     <fragment
         android:id="@+id/bookingsFragment"
@@ -338,6 +343,9 @@
     <action
         android:id="@+id/action_global_billsFragment"
         app:destination="@id/billsFragment" />
+    <action
+        android:id="@+id/action_global_festivalBillsFragment"
+        app:destination="@id/festivalBillsFragment" />
     <action
         android:id="@+id/action_global_bookingsFragment"
         app:destination="@id/bookingsFragment" />

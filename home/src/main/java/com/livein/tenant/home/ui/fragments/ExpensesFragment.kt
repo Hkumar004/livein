@@ -25,6 +25,8 @@ import com.livein.tenant.home.data.model.ExpenseItem
 import com.livein.tenant.home.databinding.FragmentExpensesBinding
 import com.livein.tenant.home.databinding.ItemRvExpenseTrackerBinding
 import com.livein.tenant.home.ui.viewmodels.ExpensesViewModel
+import com.livein.tenant.home.ui.viewmodels.CollectionsViewModel
+import com.livein.tenant.home.data.model.CollectionItem
 import com.livein.tenant.shared.adapters.GenericAdapter
 import com.livein.tenant.shared.components.PieChartView
 import com.livein.tenant.shared.components.PieSlice
@@ -50,6 +52,8 @@ class ExpensesFragment : Fragment() {
     private lateinit var flatDetails: String
 
     private val viewModel: ExpensesViewModel by viewModels()
+    private val collectionsViewModel: CollectionsViewModel by viewModels()
+    private var allCollectionItems: List<CollectionItem> = emptyList()
 
     override fun onCreateView(
         inflater: LayoutInflater, container: ViewGroup?,
@@ -68,12 +72,32 @@ class ExpensesFragment : Fragment() {
         setupDropdown() // Set up month selection dropdown
         setupExpensesRecyclerView()
         setupViewMoreBtn()
+        setupFab()
         observeExpensesData()
+        observeCollectionsData()
         viewModel.fetchExpenses(societyId)
+        collectionsViewModel.fetchCollections(societyId)
     }
 
-    // Set up the dropdown to show all 12 months and default to the current month.
+    // Set up the dropdowns to show all 12 months and years starting from 2026.
     private fun setupDropdown() {
+        val currentYearStr = Calendar.getInstance().get(Calendar.YEAR).toString()
+        val currentYear = java.lang.Math.max(2026, Calendar.getInstance().get(Calendar.YEAR))
+        val maxYear = java.lang.Math.max(currentYear, 2035)
+        val years = (2026..maxYear).map { it.toString() }
+        val yearAutoCompleteTextView = binding.dropdownExpensesYear
+        val yearAdapter = ArrayAdapter(requireContext(), android.R.layout.simple_dropdown_item_1line, years)
+        yearAutoCompleteTextView.setAdapter(yearAdapter)
+        yearAutoCompleteTextView.setText(currentYearStr, false)
+        
+        yearAutoCompleteTextView.setOnItemClickListener { _, _, _, _ ->
+            val currentMonth = binding.dropdownExpensesMonth.text.toString()
+            if (currentMonth.isNotEmpty()) {
+                filterByMonth(currentMonth)
+                updateSummaries()
+            }
+        }
+
         val months = listOf(
             "January", "February", "March", "April", "May", "June",
             "July", "August", "September", "October", "November", "December"
@@ -90,6 +114,7 @@ class ExpensesFragment : Fragment() {
         autoCompleteTextView.setOnItemClickListener { _, _, position, _ ->
             val selectedMonth = months[position]
             filterByMonth(selectedMonth)
+            updateSummaries()
         }
     }
 
@@ -119,19 +144,21 @@ class ExpensesFragment : Fragment() {
         }
     }
 
-    // Returns only those ExpenseItem objects whose date (in "dd-MM-yyyy" format) falls in the given month.
+    // Returns only those ExpenseItem objects whose date (in "dd-MM-yyyy" format) falls in the given month and year.
     private fun getFilteredExpenses(selectedMonth: String): List<ExpenseItem> {
+        val selectedYearStr = binding.dropdownExpensesYear.text.toString()
         val dateFormat = SimpleDateFormat("dd-MM-yyyy", Locale.getDefault())
         val monthFormat = SimpleDateFormat("MMMM", Locale.getDefault())
         val calendar = Calendar.getInstance()
-        val currentYear = calendar.get(Calendar.YEAR)
         return allExpenseItems.filter { expense ->
             try {
                 val date = dateFormat.parse(expense.date)
-                calendar.time = date
-                val itemYear = calendar.get(Calendar.YEAR)
-                val monthName = monthFormat.format(date)
-                monthName.equals(selectedMonth, ignoreCase = true) && itemYear == currentYear
+                if (date != null) {
+                    calendar.time = date
+                    val itemYear = calendar.get(Calendar.YEAR).toString()
+                    val monthName = monthFormat.format(date)
+                    monthName.equals(selectedMonth, ignoreCase = true) && itemYear == selectedYearStr
+                } else false
             } catch (e: Exception) {
                 Log.e("ExpensesFragment", "Error parsing date: ${expense.date}", e)
                 false
@@ -190,6 +217,7 @@ class ExpensesFragment : Fragment() {
                             }
                             updatePieChartForExpenses()
                             updateEmptyPlaceholderVisibility()
+                            updateSummaries()
                         }
                         is Resource.Error -> {
                             Toast.makeText(
@@ -204,6 +232,100 @@ class ExpensesFragment : Fragment() {
         }
     }
 
+    private fun observeCollectionsData() {
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                collectionsViewModel.collectionsData.collect { resource ->
+                    when (resource) {
+                        is Resource.Success -> {
+                            allCollectionItems = resource.data.collectionItems
+                            updateSummaries()
+                        }
+                        is Resource.Error -> {
+                            Log.e("ExpensesFragment", "Failed to fetch collections: ${resource.message}")
+                        }
+                        else -> {}
+                    }
+                }
+            }
+        }
+    }
+
+    private fun updateSummaries() {
+        if (!::binding.isInitialized) return
+        val selectedMonth = binding.dropdownExpensesMonth.text.toString()
+        val selectedYearStr = binding.dropdownExpensesYear.text.toString()
+        if (selectedMonth.isEmpty() || selectedYearStr.isEmpty()) return
+
+        var monthlyExpenses = 0.0
+        var monthlyCollections = 0.0
+        var yearlyExpenses = 0.0
+        var yearlyCollections = 0.0
+
+        val dateFormat = SimpleDateFormat("dd-MM-yyyy", Locale.getDefault())
+        val monthFormat = SimpleDateFormat("MMMM", Locale.getDefault())
+        val calendar = Calendar.getInstance()
+
+        // Expenses
+        allExpenseItems.forEach { expense ->
+            try {
+                val date = dateFormat.parse(expense.date)
+                if (date != null) {
+                    calendar.time = date
+                    val itemYear = calendar.get(Calendar.YEAR).toString()
+                    val monthName = monthFormat.format(date)
+                    val amt = expense.amount.replace("₹", "").replace(",", "").trim().toDoubleOrNull() ?: 0.0
+                    
+                    if (itemYear == selectedYearStr) {
+                        yearlyExpenses += amt
+                        if (monthName.equals(selectedMonth, ignoreCase = true)) {
+                            monthlyExpenses += amt
+                        }
+                    }
+                }
+            } catch (e: Exception) { }
+        }
+
+        // Collections
+        allCollectionItems.forEach { collection ->
+            try {
+                val date = dateFormat.parse(collection.date)
+                if (date != null) {
+                    calendar.time = date
+                    val itemYear = calendar.get(Calendar.YEAR).toString()
+                    val monthName = monthFormat.format(date)
+                    val amt = collection.amount.replace("₹", "").replace(",", "").trim().toDoubleOrNull() ?: 0.0
+                    
+                    if (itemYear == selectedYearStr) {
+                        yearlyCollections += amt
+                        if (monthName.equals(selectedMonth, ignoreCase = true)) {
+                            monthlyCollections += amt
+                        }
+                    }
+                }
+            } catch (e: Exception) { }
+        }
+
+        val monthlyRemaining = monthlyCollections - monthlyExpenses
+        val yearlyRemaining = yearlyCollections - yearlyExpenses
+
+        binding.tvMonthlyExpenses.text = "₹${formatAmount(monthlyExpenses)}"
+        binding.tvMonthlyCollections.text = "₹${formatAmount(monthlyCollections)}"
+        binding.tvMonthlyRemaining.text = "₹${formatAmount(monthlyRemaining)}"
+        
+        binding.tvYearlyExpenses.text = "₹${formatAmount(yearlyExpenses)}"
+        binding.tvYearlyCollections.text = "₹${formatAmount(yearlyCollections)}"
+        binding.tvYearlyRemaining.text = "₹${formatAmount(yearlyRemaining)}"
+    }
+
+    private fun formatAmount(amount: Double): String {
+        return if (amount % 1.0 == 0.0) {
+            String.format(Locale.getDefault(), "%,.0f", amount)
+        } else {
+            String.format(Locale.getDefault(), "%,.2f", amount)
+        }
+    }
+
     private fun setupViewMoreBtn() {
         binding.btnViewMoreExpenses.setOnClickListener {
             if (isExpanded) {
@@ -214,6 +336,13 @@ class ExpensesFragment : Fragment() {
                 binding.btnViewMoreExpenses.text = "View less"
             }
             isExpanded = !isExpanded
+        }
+    }
+
+    private fun setupFab() {
+        binding.fabFestivalBills.setOnClickListener {
+            val appNavigator = activity as? com.livein.tenant.core.navigation.AppNavigator
+            appNavigator?.navigateTo(com.livein.tenant.core.navigation.Destination.FestivalBillsFragment)
         }
     }
 

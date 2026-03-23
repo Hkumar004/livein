@@ -28,7 +28,7 @@
         android:icon="@drawable/ic_selector_food" />
     
     <item
-        android:title="Maintenance"
+        android:title="Bills"
         android:id="@+id/billsFragment"
         android:icon="@drawable/ic_selector_bills" />
 

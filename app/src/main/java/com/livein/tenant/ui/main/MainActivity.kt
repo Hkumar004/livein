@@ -851,6 +851,8 @@ class MainActivity :
             }
             Destination.BillsFragment ->
                     navController.navigate(R.id.action_global_billsFragment, null, navOptions)
+            Destination.FestivalBillsFragment ->
+                    navController.navigate(R.id.action_global_festivalBillsFragment, null, navOptionsSlide)
             Destination.BookingsFragment ->
                     navController.navigate(
                             R.id.action_global_bookingsFragment,

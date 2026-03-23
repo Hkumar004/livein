@@ -18,6 +18,7 @@ sealed class Destination {
     object BookingsFragment : Destination()
     object PollsFragment : Destination()
     object BillsFragment : Destination()
+    object FestivalBillsFragment : Destination()
     object EventDetailsFragment : Destination()
     object SettingsFragment : Destination()
     object PayBillsFragment : Destination()
